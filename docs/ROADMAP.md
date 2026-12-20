@@ -89,12 +89,12 @@ Later extensions:
 
 ## 4. Phases
 
-1. **Core hardening** (next): compact implicit LX/LU representation (R2) with the
+1. **Core hardening** (DONE 2026-12-20): compact implicit LX/LU representation (R2) with the
    n^3/3 cost; reprojection as a generic option; ABS iterative refinement; null-space and
    factor outputs; property tests from section 1 run on every algorithm.
-2. **All named subclasses** of section 3 with their theoretical properties as tests
+2. **All named subclasses** (DONE: `cpp/tests/test_subclasses.cpp`) of section 3 with their theoretical properties as tests
    (orthogonality, A-conjugacy, A^T A-conjugacy, monotone error in the right norm).
-3. **Least squares and KT solvers**, reproducing the experiments of MP93, the low-rank
+3. **Least squares and KT solvers** (DONE: `least_squares.hpp`, `kkt.hpp`, `examples/mp93_family_b.cpp`), reproducing the experiments of MP93, the low-rank
    table of CEJOR10 §11 and the ABSPACK reports on arXiv (`papers/pdf`).
 4. **Modern benchmark** against LAPACK (gesv, gels, gelsy, gelss), Eigen and, for
    iterative variants, CG/GMRES/LSQR/Craig; accuracy on ill-conditioned and rank-deficient

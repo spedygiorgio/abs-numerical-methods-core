@@ -1,0 +1,70 @@
+// test_least_squares.cpp - Phase 3a: the least-squares algorithms of Spedicato-Bodon (MP93).
+// Every algorithm is compared with an independent Householder-QR solution (ref::qr_least_squares)
+// or, for rank-deficient problems, with the defining properties of the minimum-norm solution.
+#include "testing.hpp"
+using namespace absla;
+using namespace testing;
+
+// The residual VECTOR A x - b.
+static Vector residual_vec(const Matrix& A, const Vector& x, const Vector& b) {
+    Vector r = matvec(A, x);
+    for (std::size_t i = 0; i < r.size(); ++i) r[i] -= b[i];
+    return r;
+}
+
+int main() {
+    // ---- full column rank, overdetermined ------------------------------------------------------
+    {
+        Matrix A = random_matrix(25, 7, 1);
+        Vector b = random_vector(25, 2);
+        Vector xref = ref::qr_least_squares(A, b);
+        check(max_abs_diff(least_squares_min_norm(A, b).x, xref) < 1e-9, "Alg 1 (extended system) matches Householder QR");
+        check(max_abs_diff(least_squares_abs(A, b, LsMethod::StewartHuang).x, xref) < 1e-8, "Alg 2 (Stewart-Huang) matches QR");
+        check(max_abs_diff(least_squares_abs(A, b, LsMethod::StewartCholesky).x, xref) < 1e-8, "Alg 3 (Stewart-Cholesky) matches QR");
+        check(max_abs_diff(least_squares_abs(A, b, LsMethod::ImplicitQR).x, xref) < 1e-9, "Alg 4 (implicit QR) matches QR");
+        MgsFactorization F(A);
+        check(F.rank == 7, "Alg 5 finds rank 7");
+        check(max_abs_diff(F.solve(b), xref) < 1e-9, "Alg 5 (MGS factorisation) matches QR");
+        // Alg 6: factors from ONE implicit-QR run reused for several right-hand sides
+        Options opt; opt.reprojections = 1;
+        GenericResult g = solve_generic(A, b, params::implicit_qr(), opt, {}, 7);
+        double worst = 0;
+        for (unsigned s = 10; s < 14; ++s) {
+            Vector b2 = random_vector(25, s);
+            worst = std::max(worst, max_abs_diff(least_squares_from_qr_factors(g, b2), ref::qr_least_squares(A, b2)));
+        }
+        check(worst < 1e-9, "Alg 6 (factors reused for 4 right-hand sides) matches QR (" + num(worst) + ")");
+    }
+    // ---- rank deficient: minimum-norm solution -------------------------------------------------
+    {
+        Matrix A = random_matrix(15, 6, 5);
+        for (std::size_t i = 0; i < 15; ++i) A(i, 3) = A(i, 0) + A(i, 1);   // column 3 = column 0 + column 1
+        Vector n0 = {1, 1, 0, -1, 0, 0};                                      // spans Null(A)
+        Vector b = random_vector(15, 6);
+        LeastSquaresResult r1 = least_squares_min_norm(A, b);
+        MgsFactorization F(A);
+        Vector x5 = F.solve(b);
+        check(r1.rank == 5 && F.rank == 5, "both algorithms find rank 5");
+        check(max_abs_diff(r1.x, x5) < 1e-8, "Alg 1 and Alg 5 agree on the minimum-norm solution");
+        Vector grad = matTvec(A, residual_vec(A, r1.x, b));
+        check(norm(grad) < 1e-9, "normal equations A^T(Ax-b)=0 hold");
+        check(std::fabs(dot(r1.x, n0)) < 1e-9, "x is orthogonal to the null space (minimum norm)");
+        // pseudoinverse: the four Moore-Penrose conditions
+        Matrix X = F.pseudoinverse();
+        Matrix AXA = matmul(matmul(A, X), A), XAX = matmul(matmul(X, A), X);
+        double e1 = 0, e2 = 0;
+        for (std::size_t k = 0; k < A.data.size(); ++k) e1 = std::max(e1, std::fabs(AXA.data[k] - A.data[k]));
+        for (std::size_t k = 0; k < X.data.size(); ++k) e2 = std::max(e2, std::fabs(XAX.data[k] - X.data[k]));
+        check(e1 < 1e-9 && e2 < 1e-9, "pseudoinverse satisfies A X A = A and X A X = X");
+    }
+    // ---- underdetermined consistent: x = A^T (A A^T)^-1 b ---------------------------------------
+    {
+        Matrix A = random_matrix(4, 10, 8);
+        Vector b = random_vector(4, 9);
+        Vector y = ref::lu_solve(matmul(A, transpose(A)), b);
+        Vector xmin = matTvec(A, y);
+        check(max_abs_diff(least_squares_min_norm(A, b).x, xmin) < 1e-9, "Alg 1 on an underdetermined system gives A^T (A A^T)^-1 b");
+        check(max_abs_diff(MgsFactorization(A).solve(b), xmin) < 1e-9, "Alg 5 on an underdetermined system gives the same");
+    }
+    return finish();
+}

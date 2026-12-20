@@ -23,3 +23,18 @@ target_link_libraries(test_core absla)
 add_test(NAME test_core COMMAND test_core)
 add_executable(lx_speed examples/lx_speed.cpp)
 target_link_libraries(lx_speed absla)
+
+add_executable(test_subclasses tests/test_subclasses.cpp)
+target_link_libraries(test_subclasses absla)
+add_test(NAME test_subclasses COMMAND test_subclasses)
+
+add_executable(test_least_squares tests/test_least_squares.cpp)
+target_link_libraries(test_least_squares absla)
+add_test(NAME test_least_squares COMMAND test_least_squares)
+
+add_executable(test_kkt tests/test_kkt.cpp)
+target_link_libraries(test_kkt absla)
+add_test(NAME test_kkt COMMAND test_kkt)
+
+add_executable(mp93_family_b examples/mp93_family_b.cpp)
+target_link_libraries(mp93_family_b absla)

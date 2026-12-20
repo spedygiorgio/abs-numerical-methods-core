@@ -103,10 +103,55 @@ Note: the papers print IDF3 as |i+j-(m+n)/2|, but with the absolute value the ma
 rank while all the codes in the papers found rank 2; without it the rank is exactly 2, so the
 absolute value looks like a typo (`--abs` tests the literal formula).
 
+## Library layout (`cpp/include/absla/`)
+
+| Header | Content |
+|---|---|
+| `matrix.hpp` | tiny dense `Matrix` / `Vector` and BLAS-1/2 helpers |
+| `core.hpp` | the generic scaled ABS engine `solve_generic`, `Parameters`, reprojection, `refine` |
+| `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
+| `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
+| `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
+| `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
+| `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
+
+All code is commented for readers who do not know the ABS literature.
+
+## Tests (`ctest`, 6 programs)
+
+* `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
+  triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
+  compact versus dense LX, reprojection (Hilbert 10x10: loss of orthogonality 1.0 -> 1e-8),
+  iterative refinement.
+* `test_subclasses`: Hestenes-Stiefel iterates equal textbook CG, GMRES parameters give the
+  Krylov minimum residual, Huang is minimum norm with orthogonal directions, weighted Huang equals
+  `G^-1 A^T (A G^-1 A^T)^-1 b`, implicit QR has orthogonal `v_i`.
+* `test_least_squares`: Algorithms 1-6 against Householder QR; rank-deficient (minimum norm,
+  Moore-Penrose conditions) and underdetermined cases.
+* `test_kkt`: null-space and full-system solvers against dense LU, positive definite and indefinite `G`,
+  redundant and incompatible constraints.
+* `test_abs`, `test_generic`: earlier regression tests.
+
+Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
+for the generic engine, same residual (`examples/lx_speed.cpp`).
+
+## Least-squares experiment of the paper (`examples/mp93_family_b.cpp`)
+
+Family B of Spedicato-Bodon (Math. Prog. 58, 1993): 243 well and 45 ill-conditioned integer
+problems with known solution (random numbers differ from the paper, so only the ranking is
+comparable). Mean log10 of the relative error in x:
+
+| | A1 | A2 | A3 | A4 | A5 | A6 | Householder QR |
+|---|---|---|---|---|---|---|---|
+| well conditioned | -9.8 | -9.8 | -9.8 | -13.8 | -13.8 | -9.9 | -13.8 |
+| ill conditioned | -6.4 | -4.0 | -3.6 | -11.1 | -10.8 | -6.1 | -10.6 |
+
+As in the paper the Gram-Schmidt form (A5) and implicit QR (A4) are as accurate as Householder QR
+(A5 best, A2/A3 worst on the ill-conditioned set).
+
 ## Next steps
 
-- Exploit the structure of H in implicit LU (storage n x i, ~n^3/3 flops instead of dense updates).
-- Huang variants 6/7 for least squares (Algorithms 4-7 of math/0105075), implicit LX, KKT solvers for overdetermined systems, KKT solvers (see math/0105075, 0105076).
+- Phase 4 of `docs/ROADMAP.md`: benchmark against LAPACK/Eigen and iterative solvers.
 - Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
-- Reproduce the benchmark tables in `papers/` (IDF2, IDF3, IR50, IR500 matrices).
-- Possible Rust port of the same API.
+- Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
+- Python bindings, possible Rust port of the same API.
