@@ -47,6 +47,14 @@ implement pivoting or any rule from the literature. Ready-made choices in `absla
 | `huang()` | basic | z = w = a_i (minimum-norm solution) |
 | `abs_cholesky()` | conjugate direction (v = p_i) | z = w = e_i, A SPD |
 | `implicit_qr()` | orthogonally scaled (v = A p_i) | z = w = e_i, least squares if m > n |
+| `os_huang()` | optimally stable (v = A^-T p_i) | z = a_i, via `solve_optimally_stable` |
+| `craig()` | optimally stable (v = A^-T p_i) | z = A^T r_i (ABS Craig), via `solve_optimally_stable` |
+
+**Optimally stable subclass** (`solve_optimally_stable`): v_i = A^-T p_i without ever
+computing the inverse. The user chooses z_i = A^T t_i and w_i = A^T u_i (t, u in R^m); the
+code keeps an m x m matrix T_i with H_i^T A^T = A^T T_i, so p_i = A^T y_i with y_i = T_i t_i
+known, and v_i = y_i. Tests check the theory: orthogonal search vectors, monotone decrease
+of ||x_i - x*||, Huang identical to the basic-class Huang.
 
 Note: any admissible choice solves the system in exact arithmetic, but arbitrary choices
 (e.g. random z, w without pivoting) lose accuracy quickly as n grows; that is why the
@@ -75,10 +83,29 @@ Micchelli-Fiedler test (a_ij = |i-j|, n = 1000), the one from math/0105167:
 | Huang | 1000 | 3.1e-10 | 1.1 s |
 | modified Huang | 1000 | 3.5e-11 | 1.8 s |
 
+## Check against the papers
+
+`cpp/examples/paper_benchmarks.cpp` rebuilds the deterministic test matrices of the
+Bergamo/Prague experiments (IDF2: a_ij = (i-j)^2, IDF3: a_ij = i+j-(m+n)/2) and compares the
+numerical rank found with the tables in `papers/` (the papers' random x* cannot be rebuilt,
+so errors are only comparable qualitatively):
+
+| problem | paper mod. Huang | ours mod. Huang | LAPACK gqr (paper) |
+|---|---|---|---|
+| IDF2 2000x2000 | 4 | 4 | 3 |
+| IDF3 1050x950 | 2 | 2 | 2 |
+| IDF3 2000x400 | 2 | 2 | 2 |
+| IDF2 400x2000 | 3 | 4 | 3 |
+| IDF3 950x1050 | 2 | 2 | 2 |
+
+Note: the papers print IDF3 as |i+j-(m+n)/2|, but with the absolute value the matrix has full
+rank while all the codes in the papers found rank 2; without it the rank is exactly 2, so the
+absolute value looks like a typo (`--abs` tests the literal formula).
+
 ## Next steps
 
 - Exploit the structure of H in implicit LU (storage n x i, ~n^3/3 flops instead of dense updates).
-- Optimally stable subclass (v = A^-T p, Gram-Schmidt, Craig), Huang variants 6/7 for overdetermined systems, KKT solvers (see math/0105075, 0105076).
+- Huang variants 6/7 for least squares (Algorithms 4-7 of math/0105075), implicit LX, KKT solvers for overdetermined systems, KKT solvers (see math/0105075, 0105076).
 - Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
 - Reproduce the benchmark tables in `papers/` (IDF2, IDF3, IR50, IR500 matrices).
 - Possible Rust port of the same API.

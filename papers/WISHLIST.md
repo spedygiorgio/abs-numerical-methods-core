@@ -1,0 +1,25 @@
+# Literature to recover
+
+Priority order. Items marked CODE probably contain source listings.
+
+1. CODE - Abaffy J., Spedicato E. (1983), *A code for general linear systems*, Monografia di
+   Software Matematico 21, IAC (CNR), Rome.
+2. CODE - Abaffy J., Broyden C.G., Spedicato E. (1984), *A class of direct methods of
+   quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome.
+3. Abaffy J., Broyden C.G., Spedicato E. (1984), *A class of direct methods for linear
+   systems*, Numerische Mathematik 45, 361-376. (founding paper)
+4. Abaffy J., Spedicato E. (1989), *ABS Projection Algorithms: Mathematical Techniques for
+   Linear and Nonlinear Algebraic Equations*, Ellis Horwood, Chichester. (the book)
+5. Abaffy J., Spedicato E. (1990), *A class of scaled direct methods for linear systems*,
+   Annals of the Institute of Statistical Mathematics 42, 187-201. (scaled class)
+6. Spedicato E., Huang Z. (1995), *Optimally stable ABS methods for nonlinear underdetermined
+   systems*, Optimization Methods and Software 5, 17-26 (also QDMSIA 20/92).
+7. Spedicato E., Vespucci M.T. (1993), *Variations on the Gram-Schmidt and the Huang
+   algorithms for linear systems: a numerical study*, Applications of Mathematics 2, 81-100.
+8. Spedicato E., Xia Z., Zhang L. (1997), *The implicit LX method of the ABS class*, OMS 8, 99-110.
+9. CODE? - Spedicato E., Bodon E., Luksan L. (2000), *ABSPACK: computational performance of ABS
+   methods for linear general systems and KT systems* (and Bodon's listing of the ABS codes
+   cited in math/0105075).
+10. Abaffy J. (1987), *The description of a package for sparse linear systems using six
+    algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield.
+11. Galantai A., Spedicato E. (2007), ABS methods for nonlinear systems (Unibg working paper, Aisberg).

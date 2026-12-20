@@ -52,7 +52,7 @@ enum class Method { ImplicitLU, ImplicitLUColPivot, Huang, ModifiedHuang };
 
 struct Options {
     double dep_tol = 1e-10;   // row i is dependent if ||H_i a_i|| <= dep_tol * ||a_i||
-    double res_tol = 1e-8;    // dependent row is compatible if |r_i| <= res_tol * (1 + |b_i|)
+    double res_tol = 1e-8;    // dependent row is compatible if |r_i| <= res_tol * (|b_i| + ||a_i|| ||x_i||)
 };
 
 struct Result {
@@ -91,9 +91,16 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
         for (std::size_t r = 0; r < n; ++r) s[r] = detail::dot(H.row(r), a, n);
         const double ri = detail::dot(a, res.x.data(), n) - b[i];
         const double na = detail::norm(a, n);
-        const double ns = detail::norm(s.data(), n);
-        if (ns <= opt.dep_tol * std::max(na, 1e-300)) {
-            if (std::fabs(ri) <= opt.res_tol * (1.0 + std::fabs(b[i]))) {
+        double ns = detail::norm(s.data(), n);
+        if (method == Method::ModifiedHuang) {
+            // re-projection p = H (H a); its norm is the reliable dependency measure
+            for (std::size_t r = 0; r < n; ++r) p[r] = detail::dot(H.row(r), s.data(), n);
+            ns = detail::norm(p.data(), n);
+        }
+        // once rank == n, H = 0 in exact arithmetic: every further row is dependent
+        if (res.rank == n || ns <= opt.dep_tol * std::max(na, 1e-300)) {
+            const double scale = std::fabs(b[i]) + na * detail::norm(res.x.data(), n);
+            if (std::fabs(ri) <= opt.res_tol * std::max(scale, 1e-300)) {
                 res.dependent_rows.push_back(i);
                 continue;
             }
@@ -131,17 +138,17 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
                 p = s;  // H symmetric: H^T a = H a
                 q = p;
                 break;
-            case Method::ModifiedHuang: {
-                for (std::size_t r = 0; r < n; ++r) p[r] = detail::dot(H.row(r), s.data(), n);
-                q = p;
+            case Method::ModifiedHuang:
+                q = p;  // p already computed above
                 break;
-            }
         }
         const double ap = detail::dot(a, p.data(), n);
         const double alpha = ri / ap;
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
         // H <- H - s q^T / (q^T a)   (q = H^T w, so w^T H a = q^T a)
-        const double qa = detail::dot(q.data(), a, n);
+        // modified Huang: H <- H - p p^T / p^T p (keeps H an orthogonal projector)
+        const double qa = (method == Method::ModifiedHuang) ? detail::dot(p.data(), p.data(), n)
+                                                            : detail::dot(q.data(), a, n);
         const Vector& u = (method == Method::ModifiedHuang) ? p : s;  // H a (re-projected for MH)
         for (std::size_t r = 0; r < n; ++r) {
             const double f = u[r] / qa;
@@ -263,8 +270,9 @@ inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Param
         for (std::size_t k = 0; k < n; ++k) s[k] = dot(H.row(k), u.data(), n);
         const double tau = dot(v.data(), r.data(), m);
         const double nu = norm(u.data(), n);
-        if (norm(s.data(), n) <= opt.dep_tol * std::max(nu, 1e-300)) {
-            if (std::fabs(tau) <= opt.res_tol * (1.0 + norm(v.data(), m) * norm(b.data(), m))) {
+        if (res.rank == n || norm(s.data(), n) <= opt.dep_tol * std::max(nu, 1e-300)) {
+            const double scale = norm(v.data(), m) * norm(b.data(), m) + nu * norm(res.x.data(), n);
+            if (std::fabs(tau) <= opt.res_tol * std::max(scale, 1e-300)) {
                 res.dependent_steps.push_back(i);
                 continue;
             }
@@ -363,6 +371,124 @@ inline Parameters implicit_qr() {
     return P;
 }
 
+}  // namespace params
+
+// ---------------------------------------------------------------------------
+// Optimally stable subclass: v_i = A^{-T} p_i (Spedicato-Huang).
+//
+// The inverse never appears. With H_1 = I and parameters chosen in the range of A^T,
+//   z_i = A^T t_i,  w_i = A^T u_i     (t_i, u_i in R^m chosen by the user),
+// every search vector is p_i = A^T y_i, so v_i = A^{-T} p_i = y_i is known.
+// We track an m x m matrix T_i with H_i^T A^T = A^T T_i:
+//   T_1 = I,  T_{i+1} = T_i - (T_i u_i)(A s_i)^T / (w_i^T s_i),
+// and get y_i = T_i t_i, v_i = y_i, tau_i = y_i^T r_i, s_i = H_i p_i.
+// Search vectors are orthogonal; with x_1 = 0, x_{i+1} is the least-norm vector in
+// span(p_1..p_i) consistent with the data, and ||x_i - x*|| decreases monotonically.
+// Members: Huang (t_i = e_i), ABS Craig (t_i = r_i, the current residual).
+// ---------------------------------------------------------------------------
+struct OptimallyStableParameters {
+    ParamFn t;              // in R^m: z_i = A^T t_i (required)
+    ParamFn u;              // in R^m: w_i = A^T u_i (empty -> u = t)
+    std::string name = "optimally stable (custom)";
+};
+
+inline GenericResult solve_optimally_stable(const Matrix& A, const Vector& b,
+                                            const OptimallyStableParameters& prm,
+                                            Options opt = {}, std::size_t max_steps = 0) {
+    using detail::dot;
+    using detail::norm;
+    const std::size_t m = A.rows, n = A.cols;
+    if (b.size() != m) throw std::invalid_argument("absla::solve_optimally_stable: size of b != rows of A");
+    if (!prm.t) throw std::invalid_argument("absla::solve_optimally_stable: parameter t is required");
+    GenericResult res;
+    res.x.assign(n, 0.0);
+    Matrix H = Matrix::identity(n);
+    Matrix T = Matrix::identity(m);
+    const std::size_t steps = max_steps ? max_steps : m;
+    Vector r(m), s, p, empty;
+
+    auto AT = [&](const Vector& y) {  // A^T y
+        Vector out(n, 0.0);
+        for (std::size_t k = 0; k < m; ++k)
+            if (y[k] != 0.0)
+                for (std::size_t c = 0; c < n; ++c) out[c] += y[k] * A(k, c);
+        return out;
+    };
+    auto Tmul = [&](const Vector& t) {  // T t
+        Vector out(m);
+        for (std::size_t k = 0; k < m; ++k) out[k] = dot(T.row(k), t.data(), m);
+        return out;
+    };
+
+    for (std::size_t i = 0; i < steps; ++i) {
+        for (std::size_t k = 0; k < m; ++k) r[k] = dot(A.row(k), res.x.data(), n) - b[k];
+        Vector t = prm.t(State{i, A, b, H, res.x, r, empty, empty});
+        if (t.size() != m) throw std::invalid_argument("absla::solve_optimally_stable: t must have size m");
+        Vector y = Tmul(t);  // p = A^T y, v = y
+        p = AT(y);
+        const double np = norm(p.data(), n);
+        const double tau = dot(y.data(), r.data(), m);
+        const double nz = norm(AT(t).data(), n);
+        if (res.rank == n || np <= opt.dep_tol * std::max(nz, 1e-300)) {
+            // z_i lies in span of previous directions: no new information
+            const double scale = norm(y.data(), m) * norm(b.data(), m) + np * norm(res.x.data(), n);
+            if (std::fabs(tau) <= opt.res_tol * std::max(scale, 1e-300)) {
+                res.dependent_steps.push_back(i);
+                continue;
+            }
+            res.compatible = false; res.failed_step = i; res.message = "incompatible system";
+            break;
+        }
+        s.assign(n, 0.0);  // s = H A^T v = H p
+        for (std::size_t k = 0; k < n; ++k) s[k] = dot(H.row(k), p.data(), n);
+        const double vAp = dot(p.data(), p.data(), n);  // v^T A p = p^T p
+        const double alpha = tau / vAp;
+        for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
+        Vector u = prm.u ? prm.u(State{i, A, b, H, res.x, r, s, p}) : t;
+        Vector Tu = Tmul(u);
+        Vector q = AT(Tu);  // q = H^T w = A^T T u
+        const double ws = dot(AT(u).data(), s.data(), n);
+        if (std::fabs(ws) <= 1e-14 * nz * norm(s.data(), n)) {
+            res.breakdown = true; res.failed_step = i;
+            res.message = "condition w_i^T H_i A^T v_i != 0 violated";
+            break;
+        }
+        for (std::size_t k = 0; k < n; ++k) {
+            const double f = s[k] / ws;
+            if (f == 0.0) continue;
+            double* Hk = &H.data[k * n];
+            for (std::size_t c = 0; c < n; ++c) Hk[c] -= f * q[c];
+        }
+        Vector As(m);
+        for (std::size_t k = 0; k < m; ++k) As[k] = dot(A.row(k), s.data(), n);
+        for (std::size_t k = 0; k < m; ++k) {
+            const double f = Tu[k] / ws;
+            if (f == 0.0) continue;
+            double* Tk = &T.data[k * m];
+            for (std::size_t c = 0; c < m; ++c) Tk[c] -= f * As[c];
+        }
+        res.P.push_back(p);
+        ++res.rank;
+    }
+    res.H = std::move(H);
+    return res;
+}
+
+namespace params {
+// Huang as a member of the optimally stable subclass: t_i = e_i (z_i = a_i).
+inline OptimallyStableParameters os_huang() {
+    OptimallyStableParameters P;
+    P.name = "optimally stable: Huang (t_i = e_i)";
+    P.t = [](const State& st) { return unit(st.A.rows, st.i); };
+    return P;
+}
+// ABS version of Craig's method: t_i = r_i (z_i = A^T r_i, current residual).
+inline OptimallyStableParameters craig() {
+    OptimallyStableParameters P;
+    P.name = "optimally stable: Craig (t_i = r_i)";
+    P.t = [](const State& st) { return st.r; };
+    return P;
+}
 }  // namespace params
 
 // Residual 2-norm ||Ax - b||.

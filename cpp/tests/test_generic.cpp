@@ -123,6 +123,35 @@ int main() {
         auto r = absla::solve_generic(A, b, P);
         check(r.breakdown, "zero z_i reported as breakdown: " + r.message);
     }
+    // 8. optimally stable subclass (v_i = A^{-T} p_i, no inverse computed)
+    for (auto P : {absla::params::os_huang(), absla::params::craig()}) {
+        auto r = absla::solve_optimally_stable(A, b, P);
+        double e = maxdiff(r.x, xs);
+        double c = 0;  // search vectors must be orthogonal
+        for (std::size_t i = 0; i < r.P.size(); ++i)
+            for (std::size_t j = i + 1; j < r.P.size(); ++j) {
+                double t = 0;
+                for (std::size_t k = 0; k < n; ++k) t += r.P[i][k] * r.P[j][k];
+                c = std::max(c, std::fabs(t) / (absla::detail::norm(r.P[i].data(), n) *
+                                                absla::detail::norm(r.P[j].data(), n)));
+            }
+        bool mono = true;  // ||x_i - x*|| decreases monotonically
+        double prev = 1e300;
+        for (std::size_t k = 1; k <= n; k += 5) {
+            auto rk = absla::solve_optimally_stable(A, b, P, {}, k);
+            double d = 0;
+            for (std::size_t i = 0; i < n; ++i) d += (rk.x[i] - xs[i]) * (rk.x[i] - xs[i]);
+            if (d > prev * (1 + 1e-9)) mono = false;
+            prev = d;
+        }
+        check(r.rank == n && e < 1e-9 && c < 1e-10 && mono,
+              P.name + ": solves, orthogonal p_i, monotone error, err=" + std::to_string(e));
+    }
+    {
+        auto h = absla::solve(A, b, absla::Method::Huang);
+        auto o = absla::solve_optimally_stable(A, b, absla::params::os_huang());
+        check(maxdiff(h.x, o.x) < 1e-11, "optimally stable Huang == basic-class Huang");
+    }
     std::printf(failures ? "\n%d FAILURE(S)\n" : "\nall tests passed\n", failures);
     return failures ? 1 : 0;
 }
