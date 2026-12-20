@@ -149,9 +149,36 @@ comparable). Mean log10 of the relative error in x:
 As in the paper the Gram-Schmidt form (A5) and implicit QR (A4) are as accurate as Householder QR
 (A5 best, A2/A3 worst on the ill-conditioned set).
 
+## Benchmark against LAPACK and Eigen (`cpp/examples/benchmark_modern.cpp`)
+
+Matrices with prescribed condition number (n = 300, least squares 1200x300), known solution,
+relative forward error. LAPACK (OpenBLAS) and Eigen are optional (CMake detects them).
+
+| square, cond | compact LX | LX, `dep_tol=1e-16` | LAPACK dgesv | Eigen LU |
+|---|---|---|---|---|
+| 1e2 | 2.4e-14 | 2.4e-14 | 1.8e-14 | 1.9e-14 |
+| 1e6 | 9.9e-11 | 9.9e-11 | 2.9e-11 | 2.5e-11 |
+| 1e10 | 4.7e-07 | 4.7e-07 | 2.0e-07 | 1.8e-07 |
+| 1e14 | 2.2 (!) | 2.6e-03 | 1.4e-03 | 1.5e-03 |
+
+| least squares, cond | implicit QR + reproj. | MGS (A5) | MGS `tol=1e-15` | dgels | Eigen QR |
+|---|---|---|---|---|---|
+| 1e2 | 7e-15 | 8e-15 | 8e-15 | 4e-15 | 5e-15 |
+| 1e8 | 1.5e-09 | 1.5e-09 | 1.5e-09 | 9e-10 | 9e-10 |
+| 1e12 | 1.0e-05 | 2e-01 | 1.0e-05 | 6e-06 | 6e-06 |
+
+Findings: accuracy of ABS LX / implicit QR / MGS is the same order as LU / Householder QR
+(within a factor 2-3); the failures at the largest condition numbers come only from the default
+rank-detection tolerances (`dep_tol`, MGS `tol` = 1e-10), which declare nearly dependent rows
+"dependent": lower them when the matrix is very ill conditioned. The normal-equation style
+algorithms (A1 extended system, A3) lose accuracy as cond^2, as in the 1993 paper. For rank-deficient
+problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solution to 2e-13, like SVD (dgelsd).
+Speed: the scalar library is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
+at n = 300); a BLAS-3 blocked version is future work.
+
 ## Next steps
 
-- Phase 4 of `docs/ROADMAP.md`: benchmark against LAPACK/Eigen and iterative solvers.
+- Phase 4 (rest): iterative variants against CG/GMRES/LSQR, Hilbert/Kahan families, larger sizes, BLAS-3 blocking.
 - Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Python bindings, possible Rust port of the same API.

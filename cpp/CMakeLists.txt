@@ -38,3 +38,18 @@ add_test(NAME test_kkt COMMAND test_kkt)
 
 add_executable(mp93_family_b examples/mp93_family_b.cpp)
 target_link_libraries(mp93_family_b absla)
+
+# Phase 4: benchmark against LAPACK and Eigen when they are installed (both optional).
+add_executable(benchmark_modern examples/benchmark_modern.cpp)
+target_link_libraries(benchmark_modern absla)
+find_package(Eigen3 QUIET)
+if(Eigen3_FOUND)
+  target_link_libraries(benchmark_modern Eigen3::Eigen)
+  target_compile_definitions(benchmark_modern PRIVATE HAVE_EIGEN)
+endif()
+find_library(LAPACKE_LIB lapacke)
+find_library(LAPACK_LIB lapack)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_modern ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_modern PRIVATE HAVE_LAPACKE)
+endif()
