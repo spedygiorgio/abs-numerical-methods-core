@@ -121,7 +121,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 11 programs)
+## Tests (`ctest`, 13 programs)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -142,6 +142,8 @@ All code is commented for readers who do not know the ABS literature.
   model problems, redundant / incompatible / underdetermined systems, fill-in counts against the
   theory, and the growth monitor flags the unstable Markowitz threshold 0.1.
 * `test_blocked`, `test_incremental`, `test_limited_memory`: blocked LX, streaming LX, limited memory.
+* `test_craig`: ABS-Craig in limited memory = dense optimally stable Craig = textbook Craig, iterate by iterate.
+* `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
@@ -351,6 +353,45 @@ All residuals are 1e-14 or better, except one case below. Findings:
   reports `growth = max |C|` as a warning flag.
 * Real-world matrices: `./benchmark_sparse file.mtx` runs the comparison on any Matrix Market file
   (e.g. from the SuiteSparse collection, not reachable from the build machine used here).
+
+## Craig's method: textbook vs ABS optimally stable form (`examples/benchmark_craig.cpp`)
+
+`craig()` (CGNE, optionally with full re-orthogonalisation) and `abs_craig()` (optimally stable
+subclass, t = r, with the Abaffian H and its m x m companion T both stored as low-rank lists) in
+`krylov.hpp`; `test_craig` checks that ABS-Craig equals the dense optimally stable engine and the
+textbook Craig iterate by iterate (differences 1e-16). Consistent 200 x 400 systems, tolerance 1e-10:
+
+| cond(A) | Craig | Craig + full reorth. | ABS-Craig | ABS-Craig restart 20 |
+|---|---|---|---|---|
+| 1e1 | 101 it, 0.007 s | 93 it, 0.008 s | 93 it, 0.014 s | 126 it |
+| 1e2 | 614 it, 0.044 s | 165 it, 0.014 s | 165 it, 0.032 s | not converged |
+| 1e3 | 3030 it, 0.21 s | 184 it, 0.016 s | 184 it, 0.031 s | not converged |
+| 1e4 | not converged (error 1e-2) | 190 it, 0.020 s | 190 it, 0.038 s | not converged |
+
+Same picture as ABS-CG: the Abaffian gives termination in at most m steps where the short
+recurrence fails (cond 1e4), but textbook Craig with explicit re-orthogonalisation achieves the same
+with 6x less memory and half the time. Restarting destroys the advantage.
+
+## Large sparse KKT / QP with few constraints (`kkt_sparse.hpp`, `examples/benchmark_kkt_sparse.cpp`)
+
+`solve_kkt_projected_cg`: Huang on the k constraints (one orthonormal vector each, `StreamingHuang`)
+gives the projector H = I - Q Q^T onto Null(C); conjugate gradients run on G inside the feasible set
+without ever forming a null-space basis or factoring G (projected CG). G = 2D Poisson, C = k random
+sparse rows, tolerance 1e-10 (`test_kkt_sparse` checks it against the dense ABS null-space solver):
+
+| n, k | ABS projected CG | Eigen SparseLU on KKT | UMFPACK on KKT |
+|---|---|---|---|
+| 900, 10 | 0.004 s, 14 k numbers | 0.003 s, 41 k | 0.006 s, 24 k |
+| 10,000, 10 | 0.10 s, 0.16 M | 0.035 s, 0.75 M | 0.023 s, 0.42 M |
+| 10,000, 100 | 0.62 s, 1.1 M | 0.077 s, 1.5 M | 0.036 s, 0.60 M |
+| 10,000, 500 | 4.2 s, 5.1 M | 1.7 s, 8.6 M | 0.26 s, 4.0 M |
+| 40,000, 10 | 0.96 s, 0.64 M | 0.21 s, 3.9 M | 0.12 s, 2.0 M |
+| 40,000, 100 | 4.4 s, 4.2 M | 0.38 s, 5.8 M | 0.22 s, 2.6 M |
+
+(memory = extra numbers beyond G and C: Huang vectors for ABS, non-zeros of L+U for the LU codes.)
+Reading: correct (KKT residual 2e-10, set by the CG tolerance; the LU codes reach 1e-14) and with
+3x less memory than UMFPACK when k is small, but 4-20x slower: unpreconditioned CG needs hundreds of
+iterations on Poisson. A preconditioner on G would be the next step; without one sparse direct LU wins.
 
 ## Next steps
 

@@ -410,4 +410,130 @@ template <class Op> IterativeResult abs_lsqr(const Op& A, const Vector& b, Itera
     return abs_krylov(A, b, AbsKrylov::NormalEquations, o);
 }
 
+// =============================================================================================
+// 5. CRAIG's method (CGNE): minimum-norm solution of a CONSISTENT system A x = b (any shape),
+//    i.e. CG applied to A A^T y = b with x = A^T y, without forming A A^T.
+//    Textbook version: 2 products per iteration (A p and A^T r), 3 work vectors.
+//    opt.reorthogonalize: full re-orthogonalisation of the residuals (the fair competitor of ABS-Craig).
+// =============================================================================================
+template <class Op>
+IterativeResult craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
+    using namespace detail_krylov;
+    const auto t0 = clock::now();
+    const std::size_t m = A.rows, n = A.cols;
+    const std::size_t max_iter = opt.max_iter ? opt.max_iter : 2 * std::max(m, n);
+    IterativeResult R;
+    R.method = "Craig";
+    R.x.assign(n, 0.0);
+    Vector r = b;                                  // r = b - A x  (x = 0)
+    Vector p = matTvec(A, r);
+    ++R.matvecs;
+    const double scale = norm(b);
+    R.history.push_back(1.0);
+    if (scale == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
+    double rr = dot(r, r);
+    R.memory_doubles = 2 * n + m;
+    std::vector<Vector> basis;                 // normalised previous residuals (reorthogonalize only)
+    if (opt.reorthogonalize) { R.method = "Craig+reorth"; basis.push_back(r); for (double& v : basis.back()) v /= std::sqrt(rr); }
+    for (std::size_t it = 1; it <= max_iter; ++it) {
+        const double pp = dot(p, p);
+        if (pp == 0.0) { R.message = "breakdown: A^T r = 0 (inconsistent system?)"; break; }
+        const double alpha = rr / pp;
+        axpy(alpha, p, R.x);
+        const Vector Ap = matvec(A, p);
+        axpy(-alpha, Ap, r);
+        if (opt.reorthogonalize) {             // FULL re-orthogonalisation: in exact arithmetic the
+            for (const Vector& q : basis) {    // residuals of Craig are mutually orthogonal
+                const double c = dot(q, r);
+                for (std::size_t k = 0; k < m; ++k) r[k] -= c * q[k];
+            }
+        }
+        const double rr2 = dot(r, r);
+        const Vector ATr = matTvec(A, r);
+        R.matvecs += 2;
+        for (std::size_t k = 0; k < n; ++k) p[k] = ATr[k] + (rr2 / rr) * p[k];
+        rr = rr2;
+        if (opt.reorthogonalize && rr > 0) {
+            basis.push_back(r);
+            for (double& v : basis.back()) v /= std::sqrt(rr);
+            R.memory_doubles = 2 * n + m * (basis.size() + 1);
+        }
+        R.iterations = it;
+        R.history.push_back(std::sqrt(rr) / scale);
+        if (opt.observer) opt.observer(it, R.x, r);
+        if (std::sqrt(rr) <= opt.tol * scale) { R.converged = true; break; }
+    }
+    R.seconds = since(t0);
+    return R;
+}
+
+// =============================================================================================
+// 6. ABS-CRAIG: Craig's method as a member of the OPTIMALLY STABLE subclass (v_i = A^-T p_i,
+//    z_i = A^T t_i with t_i = r_i), in limited-memory form.
+//
+//    The dense version is solve_optimally_stable + params::craig() (subclasses.hpp).  It keeps two
+//    matrices: the Abaffian H (n x n) and its m x m companion T with H^T A^T = A^T T.  Both are
+//    "identity minus rank-one corrections", so both are stored as lists of vectors:
+//        H = I - sum_j s_j g_j^T            g_j = p_j / (w_j^T s_j)
+//        T = I - sum_j a_j c_j^T            a_j = y_j / (w_j^T s_j),   c_j = A s_j
+//    One step (t = residual, u = t so that T u = y and H^T w = A^T T u = p):
+//        y = T t,  p = A^T y,  s = H p,  alpha = y^T r / p^T p,  x <- x - alpha p,
+//        w^T s = t^T (A s),  then store the four vectors.
+//    Products with A per step: 3 (A^T y, A p for the residual update, A s for T).
+//    By Broyden's 1985 theorem (V^T A A^T V diagonal) the error propagation of this subclass
+//    is optimal; the comparison with the textbook Craig shows what that is worth in practice.
+// =============================================================================================
+template <class Op>
+IterativeResult abs_craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
+    using namespace detail_krylov;
+    const auto t0 = clock::now();
+    const std::size_t m = A.rows, n = A.cols;
+    const std::size_t max_iter = opt.max_iter ? opt.max_iter : 2 * std::max(m, n);
+    IterativeResult R;
+    R.method = opt.restart ? "ABS-Craig(restart " + std::to_string(opt.restart) + ")" : "ABS-Craig";
+    R.x.assign(n, 0.0);
+    Vector r(m);
+    for (std::size_t i = 0; i < m; ++i) r[i] = -b[i];          // ABS convention r = A x - b
+    LowRankAbaffian H(n);
+    std::vector<Vector> Ta, Tc;                                // T = I - sum a_j c_j^T
+    const double scale = norm(b);
+    R.history.push_back(1.0);
+    if (scale == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
+    for (std::size_t it = 1; it <= max_iter; ++it) {
+        const Vector t = r;                                    // t_i = r_i (copy: r changes below)
+        Vector y = t;                                          // y = T t (plain sum: exact form)
+        for (std::size_t j = 0; j < Ta.size(); ++j) {
+            const double c = dot(Tc[j], t);
+            for (std::size_t k = 0; k < m; ++k) y[k] -= c * Ta[j][k];
+        }
+        Vector p = matTvec(A, y);
+        Vector s = H.apply(p);
+        for (int q = 0; q < opt.reprojections; ++q) s = H.apply(s);
+        const double np = norm(p), ns = norm(s);
+        if (np == 0.0 || ns <= opt.dep_tol * np) { R.message = "Krylov space exhausted (H p = 0)"; break; }
+        const double alpha = dot(y, r) / dot(p, p);            // v^T A p = y^T A A^T y = p^T p
+        axpy(-alpha, p, R.x);
+        const Vector Ap = matvec(A, p);
+        axpy(-alpha, Ap, r);
+        const Vector As = matvec(A, s);
+        R.matvecs += 3;
+        const double ws = dot(t, As);                          // w^T s = (A^T t)^T s = t^T A s
+        if (ws == 0.0) { R.message = "breakdown: w^T s = 0"; break; }
+        for (double& v : p) v /= ws;
+        for (double& v : y) v /= ws;
+        H.S.push_back(std::move(s));
+        H.G.push_back(std::move(p));
+        Ta.push_back(std::move(y));
+        Tc.push_back(As);
+        R.memory_doubles = std::max(R.memory_doubles, H.memory_doubles() + 2 * m * Ta.size() + n + 3 * m);
+        R.iterations = it;
+        R.history.push_back(norm(r) / scale);
+        if (opt.observer) opt.observer(it, R.x, r);
+        if (norm(r) <= opt.tol * scale) { R.converged = true; break; }
+        if (opt.restart && H.S.size() == opt.restart) { H.S.clear(); H.G.clear(); Ta.clear(); Tc.clear(); }
+    }
+    R.seconds = since(t0);
+    return R;
+}
+
 }  // namespace absla
