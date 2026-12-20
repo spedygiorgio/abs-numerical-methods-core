@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
             refine(A, b, h, 2);
             return h.x;
         }, xs);
-        run("ABS compact LX, dep_tol=1e-16", [&] { ImplicitOptions o; o.dep_tol = 1e-16; return solve_implicit(A, b, o).x; }, xs);
+        run("ABS compact LX, auto_tol", [&] { ImplicitOptions o; o.dep_tol = auto_tol; return solve_implicit(A, b, o).x; }, xs);
         run("ABS implicit QR (reproj.)", [&] { Options o; o.reprojections = 1; return solve_generic(A, b, params::implicit_qr(), o).x; }, xs);
         run("ABS optimally stable Huang", [&] { return solve_optimally_stable(A, b, params::os_huang(), {}, 0).x; }, xs);
         run("ABS modified Huang", [&] { return solve(A, b, Method::ModifiedHuang).x; }, xs);
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
         std::printf("\nLEAST SQUARES %zux%zu full rank, cond = %.0e\n", m, n, cond);
         run("ABS implicit QR (reproj.)", [&] { return least_squares_abs(A, b, LsMethod::ImplicitQR, [] { Options o; o.reprojections = 1; return o; }()).x; }, xs);
         run("ABS MGS factorisation (A5)", [&] { return MgsFactorization(A).solve(b); }, xs);
-        run("ABS MGS, tol=1e-15", [&] { return MgsFactorization(A, 1e-15).solve(b); }, xs);
+        run("ABS MGS, auto_tol", [&] { return MgsFactorization(A, auto_tol).solve(b); }, xs);
         run("ABS extended system (A1)", [&] { return least_squares_min_norm(A, b).x; }, xs);
         run("ABS Stewart-Cholesky (A3)", [&] { return least_squares_abs(A, b, LsMethod::StewartCholesky).x; }, xs);
         run("Householder QR (ref)", [&] { return testing::ref::qr_least_squares(A, b); }, xs);
@@ -137,7 +137,9 @@ int main(int argc, char** argv) {
         }
         std::printf("\nRANK DEFICIENT %zux%zu, true rank %zu (exact minimum-norm solution known)\n", m, n, r);
         run("ABS extended system (A1)", [&] { return least_squares_min_norm(A, b).x; }, ref);
+        run("ABS A1, auto_tol", [&] { return least_squares_min_norm(A, b, auto_tol).x; }, ref);
         run("ABS MGS factorisation (A5)", [&] { return MgsFactorization(A).solve(b); }, ref);
+        run("ABS MGS, auto_tol", [&] { return MgsFactorization(A, auto_tol).solve(b); }, ref);
         std::printf("  ABS ranks found: A1 %zu, A5 %zu\n", least_squares_min_norm(A, b).rank, MgsFactorization(A).rank);
 #ifdef HAVE_LAPACKE
         run("LAPACK dgelsd (SVD)", [&] {

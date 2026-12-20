@@ -124,4 +124,25 @@ using absla::dot;
 using absla::norm;
 }  // namespace detail
 
+// ---------------------------------------------------------------------------------------------
+// ADAPTIVE (automatic) rank-detection tolerance.
+//
+// Every ABS method must decide when an equation (or a column) is "dependent" on the previous
+// ones, i.e. when the part of it that is NEW is rounding noise.  A fixed tolerance such as 1e-10
+// is a poor choice: too loose for very ill-conditioned matrices (it throws away information that
+// is still meaningful) and, for huge matrices, too tight.  Rounding noise grows slowly with the
+// size of the problem, so the standard choice in numerical linear algebra (e.g. LAPACK's rcond,
+// MATLAB's rank) is a multiple of  machine epsilon * (a size factor).
+//
+// Pass  absla::auto_tol  (any negative number) wherever a tolerance is asked, and the library
+// replaces it with   10 * eps * sqrt(max(m, n))   (eps = 2.2e-16; about 1e-14 for n = 100).
+// Passing a positive number keeps the old behaviour (it is used as given).
+// ---------------------------------------------------------------------------------------------
+inline constexpr double auto_tol = -1.0;
+inline double resolve_tol(double tol, std::size_t m, std::size_t n) {
+    if (tol >= 0) return tol;
+    const double eps = 2.220446049250313e-16;
+    return 10.0 * eps * std::sqrt(static_cast<double>(std::max(m, n)));
+}
+
 }  // namespace absla

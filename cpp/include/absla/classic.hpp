@@ -38,6 +38,7 @@ struct Result {
 inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt = {},
                     Vector x0 = {}) {
     const std::size_t m = A.rows, n = A.cols;
+    opt.dep_tol = resolve_tol(opt.dep_tol, m, n);   // negative (auto_tol) -> adaptive value
     if (b.size() != m) throw std::invalid_argument("absla::solve: size of b != rows of A");
     Result res;
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);

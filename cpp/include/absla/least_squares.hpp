@@ -54,6 +54,7 @@ struct HuangResult {
 
 inline HuangResult huang_min_norm(const Matrix& A, const Vector& b, double tol = 1e-10) {
     const std::size_t m = A.rows, n = A.cols;
+    tol = resolve_tol(tol, m, n);   // negative (auto_tol) -> adaptive value
     HuangResult out;
     out.x.assign(n, 0.0);
     // Working copies W of the rows: W[k] = H a_k (starts as a_k, loses the q-components).
@@ -198,6 +199,7 @@ struct MgsFactorization {
 
     explicit MgsFactorization(const Matrix& A, double tol = 1e-10) {
         const std::size_t m = A.rows, n = A.cols;
+        tol = resolve_tol(tol, m, n);   // negative (auto_tol) -> adaptive value
         std::vector<Vector> q;              // orthonormal columns found so far
         std::vector<Vector> rcols(n);       // column j of R, length grows with q.size()
         for (std::size_t j = 0; j < n; ++j) {

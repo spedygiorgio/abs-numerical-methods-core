@@ -25,7 +25,7 @@ public:
     enum class Status { Added, Redundant, Incompatible };
 
     explicit IncrementalLX(std::size_t n, double dep_tol = 1e-10, double res_tol = 1e-8)
-        : n_(n), dep_tol_(dep_tol), res_tol_(res_tol), C_(n, n), x_(n, 0.0), s_(n, 0.0), pk_(n, 0.0) {
+        : n_(n), dep_tol_(resolve_tol(dep_tol, n, n)), res_tol_(res_tol), C_(n, n), x_(n, 0.0), s_(n, 0.0), pk_(n, 0.0) {
         for (std::size_t j = 0; j < n; ++j) free_.push_back(j);
     }
 

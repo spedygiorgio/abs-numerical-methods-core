@@ -49,6 +49,11 @@ int main() {
         Vector grad = matTvec(A, residual_vec(A, r1.x, b));
         check(norm(grad) < 1e-9, "normal equations A^T(Ax-b)=0 hold");
         check(std::fabs(dot(r1.x, n0)) < 1e-9, "x is orthogonal to the null space (minimum norm)");
+        // adaptive tolerance (absla::auto_tol) must reach the same rank decisions
+        check(MgsFactorization(A, auto_tol).rank == 5, "auto_tol: MGS still finds rank 5");
+        ImplicitOptions io; io.dep_tol = auto_tol;
+        Vector bc = matvec(A, random_vector(6, 77));             // a compatible right-hand side
+        check(solve_implicit(A, bc, io).rank == 5, "auto_tol: implicit LX still finds rank 5");
         // pseudoinverse: the four Moore-Penrose conditions
         Matrix X = F.pseudoinverse();
         Matrix AXA = matmul(matmul(A, X), A), XAX = matmul(matmul(X, A), X);

@@ -48,7 +48,7 @@ enum class Pivoting {
 
 struct ImplicitOptions {
     Pivoting pivoting = Pivoting::Column;
-    double dep_tol = 1e-10;   // dependency test, same meaning as Options::dep_tol
+    double dep_tol = 1e-10;   // dependency test, same meaning as Options::dep_tol; absla::auto_tol = adaptive
     double res_tol = 1e-8;    // compatibility test, same meaning as Options::res_tol
     bool factors = false;     // also build P and L  (costs n x rank storage, rank^2 n flops)
     bool null_space = false;  // also build a basis Z of Null(A)
@@ -90,6 +90,7 @@ inline ImplicitResult solve_implicit(const Matrix& A, const Vector& b, ImplicitO
     const std::size_t m = A.rows, n = A.cols;
     if (b.size() != m) throw std::invalid_argument("absla::solve_implicit: size of b != rows of A");
     ImplicitResult res;
+    opt.dep_tol = resolve_tol(opt.dep_tol, m, n);   // negative (auto_tol) -> adaptive value
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
     if (res.x.size() != n) throw std::invalid_argument("absla::solve_implicit: size of x0 != cols of A");
 

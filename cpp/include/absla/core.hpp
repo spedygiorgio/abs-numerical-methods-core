@@ -71,7 +71,7 @@ struct Options {
     // Zero test for  s_i = H_i A^T v_i :  the equation is declared DEPENDENT on the previous
     // ones when  ||s_i|| <= dep_tol * ||A^T v_i||.  (The papers use "machine precision" level
     // tolerances; this is the main knob to decide the numerical rank of A.)
-    double dep_tol = 1e-10;
+    double dep_tol = 1e-10;   // use absla::auto_tol for an adaptive value (see matrix.hpp)
 
     // A dependent equation must also be COMPATIBLE: its residual must be (numerically) zero,
     // |tau_i| <= res_tol * scale, where scale measures the size of the terms in the equation.
@@ -172,6 +172,7 @@ struct GenericResult {
 inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Parameters& prm,
                                    Options opt = {}, Vector x0 = {}, std::size_t max_steps = 0) {
     const std::size_t m = A.rows, n = A.cols;
+    opt.dep_tol = resolve_tol(opt.dep_tol, m, n);   // negative (auto_tol) -> adaptive value
     if (b.size() != m) throw std::invalid_argument("absla::solve_generic: size of b != rows of A");
     if (!prm.z) throw std::invalid_argument("absla::solve_generic: parameter z is required");
     if (opt.reprojections > 0 && prm.H1.rows != 0)
