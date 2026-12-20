@@ -1,0 +1,135 @@
+== I1. SPD Strakos spectrum, n = 1000, rho = 0.95: loss of orthogonality in CG ==
+ cond 1e+02
+  CG                         its     68  A-products     68  mem     0.02 MB  time   0.0008 s  relres 6.6e-09  A-err 2.0e-08
+                             loss of orthogonality of the residuals: 7.3e-01
+  CG + full reorth.          its     59  A-products     59  mem     0.50 MB  time   0.0026 s  relres 7.3e-09  A-err 2.0e-08
+                             loss of orthogonality of the residuals: 3.2e-16
+  ABS-CG                     its     59  A-products     59  mem     0.98 MB  time   0.0047 s  relres 7.3e-09  A-err 2.0e-08
+                             loss of orthogonality of the residuals: 4.8e-08
+  ABS-CG(window 1)           its     68  A-products     68  mem     0.05 MB  time   0.0008 s  relres 6.6e-09  A-err 2.0e-08
+                             loss of orthogonality of the residuals: 4.6e-01
+  ABS-CG(window 20)          its     68  A-products     68  mem     0.35 MB  time   0.0031 s  relres 6.9e-09  A-err 1.9e-08
+                             loss of orthogonality of the residuals: 4.0e-01
+ cond 1e+04
+  CG                         its    392  A-products    392  mem     0.02 MB  time   0.0040 s  relres 8.0e-09  A-err 1.3e-07
+                             loss of orthogonality of the residuals: 8.8e-01
+  CG + full reorth.          its    133  A-products    133  mem     1.10 MB  time   0.0096 s  relres 9.6e-09  A-err 3.0e-07
+                             loss of orthogonality of the residuals: 4.1e-16
+  ABS-CG                     its    133  A-products    133  mem     2.16 MB  time   0.0202 s  relres 9.6e-09  A-err 3.0e-07
+                             loss of orthogonality of the residuals: 1.1e-08
+  ABS-CG(window 1)           its    397  A-products    397  mem     0.05 MB  time   0.0062 s  relres 7.9e-09  A-err 1.3e-07
+                             loss of orthogonality of the residuals: 8.7e-01
+  ABS-CG(window 20)          its    383  A-products    383  mem     0.35 MB  time   0.0195 s  relres 9.7e-09  A-err 1.8e-07
+                             loss of orthogonality of the residuals: 8.9e-01
+ cond 1e+06
+  CG                         its   2051  A-products   2051  mem     0.02 MB  time   0.0152 s  relres 1.0e-08  A-err 1.1e-06
+                             loss of orthogonality of the residuals: 9.2e-01
+  CG + full reorth.          its    205  A-products    205  mem     1.67 MB  time   0.0246 s  relres 8.8e-09  A-err 2.2e-06
+                             loss of orthogonality of the residuals: 3.4e-16
+  ABS-CG                     its    205  A-products    205  mem     3.31 MB  time   0.0453 s  relres 8.8e-09  A-err 2.2e-06
+                             loss of orthogonality of the residuals: 2.3e-08
+  ABS-CG(window 1)           its   2221  A-products   2221  mem     0.05 MB  time   0.0276 s  relres 9.2e-09  A-err 5.9e-07
+                             loss of orthogonality of the residuals: 9.3e-01
+  ABS-CG(window 20)          its   2146  A-products   2146  mem     0.35 MB  time   0.1127 s  relres 6.9e-09  A-err 7.7e-07
+                             loss of orthogonality of the residuals: 9.3e-01
+ cond 1e+08
+  CG                         its   6000  A-products   6000  mem     0.02 MB  time   0.0326 s  relres 7.7e-07  A-err 5.8e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.3e-01
+  CG + full reorth.          its    267  A-products    267  mem     2.17 MB  time   0.0312 s  relres 8.9e-09  A-err 1.6e-05
+                             loss of orthogonality of the residuals: 4.4e-16
+  ABS-CG                     its    267  A-products    267  mem     4.30 MB  time   0.0646 s  relres 8.9e-09  A-err 1.6e-05
+                             loss of orthogonality of the residuals: 2.5e-08
+  ABS-CG(window 1)           its   6000  A-products   6000  mem     0.05 MB  time   0.0587 s  relres 1.1e-06  A-err 6.7e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.0e-01
+  ABS-CG(window 20)          its   6000  A-products   6000  mem     0.35 MB  time   0.2659 s  relres 5.5e-07  A-err 6.6e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.2e-01
+ cond 1e+10
+  CG                         its   6000  A-products   6000  mem     0.02 MB  time   0.0305 s  relres 4.6e-07  A-err 8.0e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.0e-01
+  CG + full reorth.          its    274  A-products    274  mem     2.22 MB  time   0.0325 s  relres 9.5e-09  A-err 6.2e-05
+                             loss of orthogonality of the residuals: 4.4e-16
+  ABS-CG                     its    274  A-products    274  mem     4.42 MB  time   0.0710 s  relres 9.5e-09  A-err 6.2e-05
+                             loss of orthogonality of the residuals: 7.1e-09
+  ABS-CG(window 1)           its   6000  A-products   6000  mem     0.05 MB  time   0.0656 s  relres 1.7e-07  A-err 8.1e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.1e-01
+  ABS-CG(window 20)          its   6000  A-products   6000  mem     0.35 MB  time   0.2588 s  relres 9.2e-08  A-err 8.0e-05  (NOT converged)
+                             loss of orthogonality of the residuals: 9.1e-01
+
+== I2. SPD 2D Poisson (CSR): the price of the Abaffian when CG needs no help ==
+ n = 2500 (grid 50 x 50), nnz = 12300
+  ABS-CG                     its    139  A-products    139  mem     5.64 MB  time   0.0500 s  relres 8.3e-09  A-err 2.3e-08
+  ABS-CG(window 1)           its    139  A-products    139  mem     0.12 MB  time   0.0042 s  relres 8.3e-09  A-err 2.3e-08
+  ABS-CG(window 10)          its    139  A-products    139  mem     0.48 MB  time   0.0093 s  relres 8.3e-09  A-err 2.3e-08
+  CG                         its    139  A-products    139  mem     0.06 MB  time   0.0020 s  relres 8.3e-09  A-err 2.3e-08
+  CG + full reorth.          its    139  A-products    139  mem     2.86 MB  time   0.0234 s  relres 8.3e-09  A-err 2.3e-08
+  Eigen ConjugateGradient    its    138                                        time   0.0022 s  relres 8.3e-09  A-err 2.3e-08
+ n = 10000 (grid 100 x 100), nnz = 49600
+  ABS-CG                     its    261  A-products    261  mem    42.08 MB  time   0.7770 s  relres 9.6e-09  A-err 3.5e-08
+  ABS-CG(window 1)           its    261  A-products    261  mem     0.48 MB  time   0.0384 s  relres 9.6e-09  A-err 3.5e-08
+  ABS-CG(window 10)          its    261  A-products    261  mem     1.92 MB  time   0.0870 s  relres 9.6e-09  A-err 3.5e-08
+  CG                         its    261  A-products    261  mem     0.24 MB  time   0.0224 s  relres 9.6e-09  A-err 3.5e-08
+  CG + full reorth.          its    261  A-products    261  mem    21.20 MB  time   0.3811 s  relres 9.6e-09  A-err 3.5e-08
+  Eigen ConjugateGradient    its    260                                        time   0.0137 s  relres 9.6e-09  A-err 3.5e-08
+ n = 22500 (grid 150 x 150), nnz = 111900
+  ABS-CG                     its    363  A-products    363  mem   131.40 MB  time   5.3424 s  relres 1.0e-08  A-err 4.6e-08
+  ABS-CG(window 1)           its    363  A-products    363  mem     1.08 MB  time   0.1113 s  relres 1.0e-08  A-err 4.6e-08
+  ABS-CG(window 10)          its    363  A-products    363  mem     4.32 MB  time   0.2703 s  relres 1.0e-08  A-err 4.6e-08
+  CG                         its    363  A-products    363  mem     0.54 MB  time   0.0590 s  relres 1.0e-08  A-err 4.6e-08
+  CG + full reorth.          its    363  A-products    363  mem    66.06 MB  time   1.5694 s  relres 1.0e-08  A-err 4.6e-08
+  Eigen ConjugateGradient    its    362                                        time   0.0353 s  relres 1.0e-08  A-err 4.6e-08
+
+== I3. Nonsymmetric 2D convection-diffusion, n = 4096 (64 x 64 grid) ==
+ Peclet 0.1
+  GMRES                      its    153  A-products    153  mem     5.24 MB  time   0.0511 s  relres 8.5e-09  err 5.6e-07
+  ABS-GMRES                  its    153  A-products    306  mem    10.16 MB  time   0.1111 s  relres 8.5e-09  err 5.6e-07
+  GMRES(30)                  its    246  A-products    254  mem     1.02 MB  time   0.0196 s  relres 9.8e-09  err 1.3e-06
+  ABS-GMRES(restart 30)      its    246  A-products    492  mem     2.10 MB  time   0.0453 s  relres 9.8e-09  err 1.3e-06
+  ABS-GMRES(window 30)       its    259  A-products    518  mem     2.10 MB  time   0.0772 s  relres 9.5e-09  err 1.7e-06
+  Eigen BiCGSTAB             its    109  A-products    218                       time   0.0045 s  relres 7.4e-09  err 2.7e-06
+ Peclet 0.5
+  GMRES                      its    133  A-products    133  mem     4.53 MB  time   0.0507 s  relres 7.0e-09  err 5.8e-08
+  ABS-GMRES                  its    133  A-products    266  mem     8.85 MB  time   0.1015 s  relres 7.0e-09  err 5.8e-08
+  GMRES(30)                  its    287  A-products    296  mem     1.02 MB  time   0.0303 s  relres 9.8e-09  err 2.9e-07
+  ABS-GMRES(restart 30)      its    287  A-products    574  mem     2.10 MB  time   0.0502 s  relres 9.8e-09  err 2.9e-07
+  ABS-GMRES(window 30)       its    285  A-products    570  mem     2.10 MB  time   0.0800 s  relres 9.4e-09  err 2.0e-07
+  Eigen BiCGSTAB             its    115  A-products    230                       time   0.0050 s  relres 2.8e-09  err 3.4e-08
+ Peclet 1.0
+  GMRES                      its    127  A-products    127  mem     4.33 MB  time   0.0327 s  relres 3.9e-15  err 4.2e-15
+  ABS-GMRES                  its    127  A-products    254  mem     8.45 MB  time   0.0739 s  relres 1.3e-15  err 1.2e-15
+  GMRES(30)                  its    329  A-products    339  mem     1.02 MB  time   0.0273 s  relres 9.9e-09  err 1.3e-07
+  ABS-GMRES(restart 30)      its    329  A-products    658  mem     2.10 MB  time   0.0584 s  relres 9.9e-09  err 1.3e-07
+  ABS-GMRES(window 30)       its    290  A-products    580  mem     2.10 MB  time   0.0876 s  relres 9.6e-09  err 1.1e-07
+  Eigen BiCGSTAB             its    123  A-products    246                       time   0.0053 s  relres 6.4e-09  err 2.9e-08
+ Peclet 2.0
+  GMRES                      its    140  A-products    140  mem     4.78 MB  time   0.0467 s  relres 6.5e-09  err 1.1e-08
+  ABS-GMRES                  its    140  A-products    280  mem     9.31 MB  time   0.1014 s  relres 6.5e-09  err 1.1e-08
+  GMRES(30)                  its    359  A-products    370  mem     1.02 MB  time   0.0341 s  relres 9.3e-09  err 7.4e-08
+  ABS-GMRES(restart 30)      its    359  A-products    718  mem     2.10 MB  time   0.0733 s  relres 9.3e-09  err 7.4e-08
+  ABS-GMRES(window 30)       its    315  A-products    630  mem     2.10 MB  time   0.1037 s  relres 8.5e-09  err 2.8e-08
+  Eigen BiCGSTAB             its    232  A-products    464                       time   0.0098 s  relres 2.6e-09  err 5.9e-09
+
+== I4. Sparse least squares 3000 x 1000, 8 non-zeros per row, geometric column scaling ==
+ column scaling 1 .. 1e-02
+  dense Householder QR (Eigen): 0.143 s, cond(A) = 2.3e+02
+  LSQR                       its   1391  A-products   2783  mem     0.05 MB  time   0.0796 s  relres 9.4e-11  err vs QR 4.1e-08
+                             ||A^T r||/||A^T b|| 9.4e-11   excess residual (||r|| - ||r_QR||)/||r_QR|| = 2.8e-13
+  ABS-LSQR                   its    532  A-products   1597  mem     8.56 MB  time   0.3149 s  relres 9.9e-11  err vs QR 7.9e-08
+                             ||A^T r||/||A^T b|| 9.9e-11   excess residual (||r|| - ||r_QR||)/||r_QR|| = 1.0e-12
+ column scaling 1 .. 1e-04
+  dense Householder QR (Eigen): 0.150 s, cond(A) = 1.9e+04
+  LSQR                       its  10000  A-products  20001  mem     0.05 MB  time   0.6369 s  relres 1.4e-06  err vs QR 2.4e-01  (NOT converged)
+                             ||A^T r||/||A^T b|| 1.4e-06   excess residual (||r|| - ||r_QR||)/||r_QR|| = 2.1e-03
+  ABS-LSQR                   its    756  A-products   2269  mem    12.14 MB  time   0.5919 s  relres 9.2e-11  err vs QR 3.9e-04
+                             ||A^T r||/||A^T b|| 9.2e-11   excess residual (||r|| - ||r_QR||)/||r_QR|| = 4.5e-09
+ column scaling 1 .. 1e-06
+  dense Householder QR (Eigen): 0.133 s, cond(A) = 1.7e+06
+  LSQR                       its  10000  A-products  20001  mem     0.05 MB  time   0.5555 s  relres 3.0e-06  err vs QR 1.0e+00  (NOT converged)
+                             ||A^T r||/||A^T b|| 3.0e-06   excess residual (||r|| - ||r_QR||)/||r_QR|| = 6.1e-02
+  ABS-LSQR                   its    804  A-products   2413  mem    12.91 MB  time   0.7043 s  relres 9.0e-11  err vs QR 4.6e-02
+                             ||A^T r||/||A^T b|| 9.0e-11   excess residual (||r|| - ||r_QR||)/||r_QR|| = 2.3e-05
+ column scaling 1 .. 1e-08
+  dense Householder QR (Eigen): 0.135 s, cond(A) = 1.6e+08
+  LSQR                       its  10000  A-products  20001  mem     0.05 MB  time   0.7485 s  relres 1.1e-06  err vs QR 1.0e+00  (NOT converged)
+                             ||A^T r||/||A^T b|| 1.1e-06   excess residual (||r|| - ||r_QR||)/||r_QR|| = 9.6e-02
+  ABS-LSQR                   its    734  A-products   2203  mem    11.79 MB  time   0.6408 s  relres 9.7e-11  err vs QR 8.7e-01
+                             ||A^T r||/||A^T b|| 9.7e-11   excess residual (||r|| - ||r_QR||)/||r_QR|| = 1.5e-02

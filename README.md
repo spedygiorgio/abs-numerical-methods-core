@@ -114,10 +114,14 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
+| `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
+| `krylov.hpp` | textbook CG (optionally with full re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
+| `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
+| `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 6 programs)
+## Tests (`ctest`, 11 programs)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -130,6 +134,14 @@ All code is commented for readers who do not know the ABS literature.
   Moore-Penrose conditions) and underdetermined cases.
 * `test_kkt`: null-space and full-system solvers against dense LU, positive definite and indefinite `G`,
   redundant and incompatible constraints.
+* `test_krylov`: ABS-CG / ABS-GMRES / ABS-LSQR in operator form give the same iterates as the
+  dense ABS engine and as textbook CG / GMRES / LSQR (differences 1e-16 after 6 steps); all
+  solvers converge on sparse Poisson, convection-diffusion and least-squares problems, also
+  restarted; CSR products and Matrix Market round trip.
+* `test_sparse_lx`: sparse LX equals the dense compact LX (same pivots), every pivot rule on
+  model problems, redundant / incompatible / underdetermined systems, fill-in counts against the
+  theory, and the growth monitor flags the unstable Markowitz threshold 0.1.
+* `test_blocked`, `test_incremental`, `test_limited_memory`: blocked LX, streaming LX, limited memory.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
@@ -239,9 +251,111 @@ All ABS solutions agree with dgels to 1e-17. Reading: limited memory turns ABS f
 copy of A (rows can be discarded once processed), but it is 1.5-4x slower than OpenBLAS' blocked LQ on
 large sizes. The general limited-memory engine costs 2x memory because it stores s_j and g_j for any subclass.
 
+## Iterative methods: ABS forms against CG, GMRES, LSQR (`examples/benchmark_iterative.cpp`)
+
+CG, GMRES and LSQR are members of the ABS class (`v = p, z = r`; `v = A p, z = r`;
+`v = A p, z = A^T r`). `krylov.hpp` runs the ABS forms with the limited-memory Abaffian on any
+matrix (dense, CSR or an implicit operator) and compares them with textbook implementations.
+Full output: `docs/results/benchmark_iterative.txt`. Single thread, x_0 = 0, stop at
+`||r|| <= 1e-8 ||b||` (least squares: `||A^T r|| <= 1e-10 ||A^T b||`).
+
+**I1. SPD with the Strakos spectrum (n = 1000), where CG loses orthogonality.** Iterations
+(time):
+
+| cond | CG | CG + full reorth. | ABS-CG (full H) | ABS-CG window 20 |
+|---|---|---|---|---|
+| 1e2 | 68 (0.8 ms) | 59 (2.6 ms) | 59 (4.7 ms) | 68 |
+| 1e4 | 392 (4 ms) | 133 (10 ms) | 133 (20 ms) | 383 |
+| 1e6 | 2051 (15 ms) | 205 (25 ms) | 205 (45 ms) | 2146 |
+| 1e8 | not converged in 6000 | 267 (31 ms) | 267 (65 ms) | not converged |
+| 1e10 | not converged in 6000 | 274 (33 ms) | 274 (71 ms) | not converged |
+
+Loss of orthogonality of the residuals: about 0.9 for CG, 1e-8 for ABS-CG. The Abaffian does
+what it promises: it acts as a full re-orthogonalisation and cuts the iterations by up to 10x,
+and it converges where CG stalls. But the honest comparison is with **CG plus explicit full
+re-orthogonalisation**, a standard trick: same iterations, **half the memory** (one vector per
+step instead of two) and **half the time**. A sliding window (truncated ABS) does not help: the
+lost orthogonality is global. Curiosity confirmed by the tests: with a window of ONE correction
+ABS-CG gives exactly the CG iterates, i.e. CG's short recurrence is the 1-term truncation of the
+Abaffian.
+
+**I2. 2D Poisson (sparse, CG has no orthogonality problem).** All variants need the same
+iterations (139, 261, 363 for n = 2,500 / 10,000 / 22,500); full ABS-CG costs 25-100x the time
+of CG (5.3 s vs 0.06 s at n = 22,500) and 131 MB instead of 0.5 MB. Eigen's CG matches ours.
+
+**I3. Nonsymmetric convection-diffusion (n = 4096).** Iterations / products with A:
+
+| Peclet | GMRES | ABS-GMRES | GMRES(30) | ABS-GMRES restart 30 | ABS-GMRES window 30 | Eigen BiCGSTAB |
+|---|---|---|---|---|---|---|
+| 0.1 | 153 / 153 | 153 / 306 | 246 / 254 | 246 / 492 | 259 / 518 | 109 / 218 |
+| 0.5 | 133 / 133 | 133 / 266 | 287 / 296 | 287 / 574 | 285 / 570 | 115 / 230 |
+| 1.0 | 127 / 127 | 127 / 254 | 329 / 339 | 329 / 658 | 290 / 580 | 123 / 246 |
+| 2.0 | 140 / 140 | 140 / 280 | 359 / 370 | 359 / 718 | 315 / 630 | 232 / 464 |
+
+ABS-GMRES reproduces GMRES exactly (same iterations, restarted too) at twice the products, memory
+and time: GMRES already stores an orthonormal basis, the Abaffian adds nothing. The sliding window
+is 10-12% better than restarting at the same memory for larger Peclet numbers, but still costs
+more time than GMRES(30).
+
+**I4. Sparse least squares 3000 x 1000 (8 non-zeros per row), cond(A) 2e2 ... 2e8:**
+
+| cond(A) | LSQR | ABS-LSQR | excess residual LSQR / ABS-LSQR vs dense QR |
+|---|---|---|---|
+| 2.3e2 | 1391 its, 0.08 s | 532 its, 0.31 s | 3e-13 / 1e-12 |
+| 1.9e4 | not converged (10,000 its) | 756 its, 0.59 s | 2e-3 / 5e-9 |
+| 1.7e6 | not converged | 804 its, 0.70 s | 6e-2 / 2e-5 |
+| 1.6e8 | not converged | 734 its, 0.64 s | 1e-1 / 2e-2 |
+
+This is the clearest ABS win: LSQR loses orthogonality and stalls, ABS-LSQR terminates in fewer
+than n steps (exact finite termination survives thanks to H) with 12 MB of memory. Again an
+LSQR with full re-orthogonalisation would close most of the gap, and at this size a dense QR
+(0.14 s) is faster than both; the iterative route matters when A is too large to factor.
+
+**Verdict on part A.** The ABS forms are correct members of the Krylov family and the Abaffian
+gives robustness on ill-conditioned problems (up to 10x fewer iterations, convergence where CG/LSQR
+stall). The same robustness is available more cheaply from explicit re-orthogonalisation, so ABS
+does not beat the state of the art here; its value is a unified derivation (one engine, a
+parameter choice per method) and the by-products of H (null space, general solution).
+
+## Sparsity: sparse implicit LX against sparse LU (`examples/benchmark_sparse.cpp`)
+
+`solve_sparse_lx` reads A by rows (CSR) and stores the compact Abaffian block C sparsely.
+Theory derived in `sparse_lx.hpp` and confirmed by the tests: the rows of C are a basis of the
+null space of the processed equations, `[-B^-1 N; I]`, which fills much more than the LU factors.
+For a tridiagonal matrix C has ONE non-empty row (peak n entries, fine) but the search directions
+are dense (nnz(P) = n^2/2), so the work is O(w n^2) for half-bandwidth w instead of O(w^2 n) for
+band LU. Full output: `docs/results/benchmark_sparse.txt`. Time and fill (ABS: nnz of all search
+directions P; LU: nnz(L+U)):
+
+| matrix | ABS natural | ABS + AMD ordering | dense LX | Eigen SparseLU COLAMD | UMFPACK |
+|---|---|---|---|---|---|
+| tridiagonal n = 8000 | 0.86 s, 32M | 0.81 s, 32M | - | 0.002 s, 32k | 0.006 s, 32k |
+| band w = 5, n = 4000 | 0.37 s, 8M | 0.40 s, 8M | 14.8 s | 0.003 s, 48k | 0.005 s, 48k |
+| Poisson 60x60 | 2.06 s, 6.5M | 0.24 s, 0.66M | 10.8 s | 0.008 s, 180k | 0.008 s, 120k |
+| Poisson 100x100 | 27.2 s, 50M | 1.96 s, 3.3M | - | 0.025 s, 646k | 0.027 s, 413k |
+| conv-diff 60x60 | 1.99 s, 6.5M | 0.24 s, 0.66M | 10.8 s | 0.007 s, 180k | 0.007 s, 120k |
+| random 2000, 5/row | 3.35 s (largest pivot), 1.6M | 2.27 s, 1.3M | 1.7 s | 0.12 s, 986k | 0.10 s, 559k |
+
+All residuals are 1e-14 or better, except one case below. Findings:
+
+* Sparse storage makes ABS 5-40x faster than the dense compact LX on structured matrices (on the
+  random matrix it is slower than dense LX: the fill is almost complete), and a fill-reducing
+  ordering (AMD on `A + A^T`, applied to equations and unknowns) gives another 8-14x on 2D grids.
+  Even so, the best ABS variant stays **20-140x slower than UMFPACK / Eigen SparseLU** and keeps
+  2-1000x more non-zeros: the plan's hypothesis that bands stay bands is **false** for implicit LU
+  (P = U^-1 fills), and modern multifrontal codes win clearly on every matrix tried.
+* Markowitz-style pivot choice (shortest row of C among `|s_k| >= u max|s|`) cuts nnz(P) by
+  15-60% with u = 0.1, but **u = 0.1 is numerically unsafe**: on convection-diffusion 60x60 the
+  entries of C grew to 1e15 and the residual to 1e5 (a replay of the same pivots with the dense
+  engine fails identically, so it is real growth). Default is therefore u = 0.5 and the result
+  reports `growth = max |C|` as a warning flag.
+* Real-world matrices: `./benchmark_sparse file.mtx` runs the comparison on any Matrix Market file
+  (e.g. from the SuiteSparse collection, not reachable from the build machine used here).
+
 ## Next steps
 
-- Phase 4 (rest): iterative variants against CG/GMRES/LSQR, Hilbert/Kahan families, larger sizes, BLAS-3 blocking.
+- Sparse: run `benchmark_sparse` on SuiteSparse matrices; KKT systems with sparse constraints in limited memory (plan C3).
+- Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Python bindings, possible Rust port of the same API.
