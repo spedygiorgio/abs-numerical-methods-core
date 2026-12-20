@@ -15,6 +15,7 @@
 #include "classic.hpp"
 #include "core.hpp"
 #include "implicit_lx.hpp"
+#include "incremental.hpp"
 #include "kkt.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"

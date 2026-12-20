@@ -53,3 +53,12 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_link_libraries(benchmark_modern ${LAPACKE_LIB} ${LAPACK_LIB})
   target_compile_definitions(benchmark_modern PRIVATE HAVE_LAPACKE)
 endif()
+
+add_executable(test_incremental tests/test_incremental.cpp)
+target_link_libraries(test_incremental absla)
+add_test(NAME test_incremental COMMAND test_incremental)
+
+if(Eigen3_FOUND)
+  add_executable(benchmark_niches examples/benchmark_niches.cpp)
+  target_link_libraries(benchmark_niches absla Eigen3::Eigen)
+endif()

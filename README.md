@@ -176,6 +176,27 @@ problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solutio
 Speed: the scalar library is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
 at n = 300); a BLAS-3 blocked version is future work.
 
+## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)
+
+**Streaming equations** (`incremental.hpp`, `IncrementalLX`): n = 1000 unknowns, equations arrive
+one at a time and after each one x must satisfy all of them. One ABS step costs O(n k):
+
+| equations so far k | ABS, per new equation | Eigen ColPivQR re-solve from scratch |
+|---|---|---|
+| 200 | 0.09 ms | 11 ms |
+| 400 | 0.21 ms | 43 ms |
+| 600 | 0.23 ms | 91 ms |
+| 800 | 0.18 ms | 165 ms |
+
+(100-1000x cheaper per update; the residual is about 5-10x larger, 1e-12 vs 1e-13. A classical QR with
+Givens/Gram-Schmidt updating also achieves O(nk) per row; the ABS advantage is that no extra machinery
+is needed: the same step that solves also updates.)
+
+**KKT** (n = 800, 200 constraints): ABS null-space 0.23 s, ABS full LX 0.17 s, Eigen QR null-space 0.14 s,
+Eigen LU on the full KKT matrix 0.05 s. Residuals 5e-12 (ABS null-space) vs 5e-14. So the ABS KKT solver
+is correct but NOT faster than dense LU/QR at these sizes; its interest is the by-products and the
+possibility of adding constraints one by one.
+
 ## Next steps
 
 - Phase 4 (rest): iterative variants against CG/GMRES/LSQR, Hilbert/Kahan families, larger sizes, BLAS-3 blocking.
