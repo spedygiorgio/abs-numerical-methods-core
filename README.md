@@ -14,21 +14,48 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 ## The C++ library (`cpp/`)
 
-```cpp
-#include "absla/absla.hpp"
-auto r = absla::solve(A, b, absla::Method::ModifiedHuang);
-// r.x, r.rank, r.dependent_rows, r.compatible, r.H (Abaffian: null-space information)
+The library implements the **general scaled ABS class** as a single parametric algorithm:
+every method is obtained by choosing the parameters `H_1`, `v_i`, `z_i`, `w_i`
+(see astro-ph/0209241, section 2).
+
+```
+s_i = H_i A^T v_i                     tau_i = v_i^T (A x_i - b)
+p_i = H_i^T z_i
+x_{i+1} = x_i - tau_i / (v_i^T A p_i) p_i
+H_{i+1} = H_i - s_i w_i^T H_i / (w_i^T s_i)
 ```
 
-Methods implemented (all from the general unscaled ABS class):
+### Generic class: choose your own parameters
 
-- `ImplicitLU` (z = w = e_i)
-- `ImplicitLUColPivot` (z = w = e_k, k = largest |H a_i| component)
-- `Huang` (z = w = a_i, minimum-norm solution)
-- `ModifiedHuang` (Huang with re-projection, more stable)
+```cpp
+#include "absla/absla.hpp"
+absla::Parameters P;
+P.H1 = ...;                                              // optional, default I
+P.v  = [](const absla::State& st) { return ...; };      // optional, default e_i (basic class)
+P.z  = [](const absla::State& st) { return st.s; };     // any z with v^T A H^T z != 0
+P.w  = [](const absla::State& st) { return ...; };      // optional, default w = z
+auto r = absla::solve_generic(A, b, P);   // r.x, r.rank, r.H, r.P (search directions), r.breakdown
+```
 
-They handle any m x n system, detect linearly dependent rows and incompatible systems, and
-return the final Abaffian matrix.
+The callbacks see the whole state (step i, A, b, H_i, x_i, residual, s_i, p_i), so they can
+implement pivoting or any rule from the literature. Ready-made choices in `absla::params`:
+
+| Function | Subclass | Parameters |
+|---|---|---|
+| `implicit_lu()` | basic (v = e_i) | z = w = e_i |
+| `implicit_lu_pivot()` | basic | z = w = e_k, k = argmax abs(s_i) |
+| `huang()` | basic | z = w = a_i (minimum-norm solution) |
+| `abs_cholesky()` | conjugate direction (v = p_i) | z = w = e_i, A SPD |
+| `implicit_qr()` | orthogonally scaled (v = A p_i) | z = w = e_i, least squares if m > n |
+
+Note: any admissible choice solves the system in exact arithmetic, but arbitrary choices
+(e.g. random z, w without pivoting) lose accuracy quickly as n grows; that is why the
+literature studies specific subclasses.
+
+### Fast fixed methods
+
+`absla::solve(A, b, absla::Method::...)` is a faster dedicated path for `ImplicitLU`,
+`ImplicitLUColPivot`, `Huang` and `ModifiedHuang` (Huang with re-projection).
 
 Build and test:
 
@@ -51,7 +78,7 @@ Micchelli-Fiedler test (a_ij = |i-j|, n = 1000), the one from math/0105167:
 ## Next steps
 
 - Exploit the structure of H in implicit LU (storage n x i, ~n^3/3 flops instead of dense updates).
-- Implicit QR, Huang variants 6/7 for overdetermined systems, KKT solvers (see math/0105075, 0105076).
+- Optimally stable subclass (v = A^-T p, Gram-Schmidt, Craig), Huang variants 6/7 for overdetermined systems, KKT solvers (see math/0105075, 0105076).
 - Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
 - Reproduce the benchmark tables in `papers/` (IDF2, IDF3, IR50, IR500 matrices).
 - Possible Rust port of the same API.

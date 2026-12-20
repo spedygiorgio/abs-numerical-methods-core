@@ -23,6 +23,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <functional>
+#include <memory>
+#include <string>
 #include <stdexcept>
 #include <vector>
 
@@ -151,6 +154,216 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
     res.H = std::move(H);
     return res;
 }
+
+// ---------------------------------------------------------------------------
+// The general (scaled) ABS class, fully parametric.
+//
+// Scaled ABS algorithm (Abaffy, Broyden, Spedicato; see astro-ph/0209241, sec. 2):
+//   (A) x_1 arbitrary, H_1 nonsingular arbitrary
+//   (B) v_i in R^m (linearly independent of v_1..v_{i-1}),  s_i = H_i A^T v_i,
+//       tau_i = v_i^T (A x_i - b).  If s_i = 0: redundant if tau_i = 0, else incompatible.
+//   (C) p_i = H_i^T z_i            with v_i^T A p_i != 0
+//   (D) x_{i+1} = x_i - tau_i / (v_i^T A p_i) * p_i
+//   (E) H_{i+1} = H_i - s_i w_i^T H_i / (w_i^T s_i)   with w_i^T s_i != 0
+// Every choice of (H_1, v_i, z_i, w_i) is a different method. The basic ABS
+// class is v_i = e_i. Known subclasses:
+//   v_i = e_i                 basic class (implicit LU, Huang, implicit Gram-Schmidt, ...)
+//   v_i = p_i                 conjugate direction subclass (Cholesky, Hestenes-Stiefel, Lanczos)
+//   v_i = A p_i               orthogonally scaled subclass (implicit QR, GMRES, CR)
+// The callbacks below receive the full current state, so z_i, w_i, v_i may depend
+// on anything computed so far (e.g. pivoting on s_i).
+// This is a reference implementation: clarity over speed (O(m n^2 + m^2 n)).
+// ---------------------------------------------------------------------------
+
+struct State {
+    std::size_t i;        // 0-based step (equation) index
+    const Matrix& A;
+    const Vector& b;
+    const Matrix& H;      // current Abaffian H_i
+    const Vector& x;      // current iterate x_i
+    const Vector& r;      // current residual A x_i - b
+    const Vector& s;      // s_i = H_i A^T v_i (empty when not yet computed)
+    const Vector& p;      // p_i (empty when not yet computed)
+};
+using ParamFn = std::function<Vector(const State&)>;
+
+struct Parameters {
+    Matrix H1;               // empty -> identity
+    ParamFn v;               // scaling vector in R^m; empty -> e_i (basic ABS class)
+    ParamFn z;               // in R^n; required
+    ParamFn w;               // in R^n; empty -> same as z
+    bool v_depends_on_p = false;  // true for v_i = p_i or v_i = A p_i: p_i is computed first
+                                  // (then z cannot use s), and v sees state.p
+    std::string name = "custom";
+};
+
+struct GenericResult {
+    Vector x;
+    std::size_t rank = 0;
+    std::vector<std::size_t> dependent_steps;
+    bool compatible = true;
+    std::size_t failed_step = 0;
+    bool breakdown = false;      // a parameter condition (v^T A p != 0 or w^T s != 0) failed
+    std::string message;
+    Matrix H;
+    std::vector<Vector> P;       // search directions p_i actually used
+};
+
+// Unit vector e_k in R^n.
+inline Vector unit(std::size_t n, std::size_t k) {
+    Vector e(n, 0.0);
+    e[k] = 1.0;
+    return e;
+}
+
+inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Parameters& prm,
+                                   Options opt = {}, Vector x0 = {},
+                                   std::size_t max_steps = 0) {
+    using detail::dot;
+    using detail::norm;
+    const std::size_t m = A.rows, n = A.cols;
+    if (b.size() != m) throw std::invalid_argument("absla::solve_generic: size of b != rows of A");
+    if (!prm.z) throw std::invalid_argument("absla::solve_generic: parameter z is required");
+    GenericResult res;
+    res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
+    Matrix H = prm.H1.rows ? prm.H1 : Matrix::identity(n);
+    if (H.rows != n || H.cols != n) throw std::invalid_argument("absla::solve_generic: H1 must be n x n");
+    const std::size_t steps = max_steps ? max_steps : m;
+    Vector r(m), s, p, v, u(n), z, w, q(n);
+
+    auto HT_times = [&](const Vector& y) {  // H^T y
+        Vector out(n, 0.0);
+        for (std::size_t k = 0; k < n; ++k) {
+            const double yk = y[k];
+            if (yk == 0.0) continue;
+            const double* Hk = H.row(k);
+            for (std::size_t c = 0; c < n; ++c) out[c] += yk * Hk[c];
+        }
+        return out;
+    };
+
+    for (std::size_t i = 0; i < steps; ++i) {
+        for (std::size_t k = 0; k < m; ++k) r[k] = dot(A.row(k), res.x.data(), n) - b[k];
+        s.clear();
+        p.clear();
+        if (prm.v_depends_on_p) {
+            z = prm.z(State{i, A, b, H, res.x, r, s, p});
+            p = HT_times(z);
+            v = prm.v(State{i, A, b, H, res.x, r, s, p});
+        } else {
+            v = prm.v ? prm.v(State{i, A, b, H, res.x, r, s, p}) : unit(m, i);
+        }
+        if (v.size() != m) throw std::invalid_argument("absla::solve_generic: v must have size m");
+        // u = A^T v, s = H u, tau = v^T r
+        std::fill(u.begin(), u.end(), 0.0);
+        for (std::size_t k = 0; k < m; ++k)
+            if (v[k] != 0.0)
+                for (std::size_t c = 0; c < n; ++c) u[c] += v[k] * A(k, c);
+        s.assign(n, 0.0);
+        for (std::size_t k = 0; k < n; ++k) s[k] = dot(H.row(k), u.data(), n);
+        const double tau = dot(v.data(), r.data(), m);
+        const double nu = norm(u.data(), n);
+        if (norm(s.data(), n) <= opt.dep_tol * std::max(nu, 1e-300)) {
+            if (std::fabs(tau) <= opt.res_tol * (1.0 + norm(v.data(), m) * norm(b.data(), m))) {
+                res.dependent_steps.push_back(i);
+                continue;
+            }
+            res.compatible = false;
+            res.failed_step = i;
+            res.message = "incompatible system";
+            break;
+        }
+        if (!prm.v_depends_on_p) {
+            z = prm.z(State{i, A, b, H, res.x, r, s, p});
+            p = HT_times(z);
+        }
+        const double vAp = dot(u.data(), p.data(), n);  // v^T A p = (A^T v)^T p
+        if (std::fabs(vAp) <= 1e-14 * nu * norm(p.data(), n)) {
+            res.breakdown = true; res.failed_step = i;
+            res.message = "condition v_i^T A p_i != 0 violated (bad choice of z_i)";
+            break;
+        }
+        const double alpha = tau / vAp;
+        for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
+        w = prm.w ? prm.w(State{i, A, b, H, res.x, r, s, p}) : z;
+        q = HT_times(w);                          // q = H^T w
+        const double ws = dot(w.data(), s.data(), n);  // w^T H A^T v
+        if (std::fabs(ws) <= 1e-14 * norm(w.data(), n) * norm(s.data(), n)) {
+            res.breakdown = true; res.failed_step = i;
+            res.message = "condition w_i^T H_i A^T v_i != 0 violated (bad choice of w_i)";
+            break;
+        }
+        for (std::size_t k = 0; k < n; ++k) {
+            const double f = s[k] / ws;
+            if (f == 0.0) continue;
+            double* Hk = &H.data[k * n];
+            for (std::size_t c = 0; c < n; ++c) Hk[c] -= f * q[c];
+        }
+        res.P.push_back(p);
+        ++res.rank;
+    }
+    res.H = std::move(H);
+    return res;
+}
+
+// ---- Ready-made parameter choices (named subclasses / algorithms) ----------
+namespace params {
+
+// Implicit LU (basic class): z_i = w_i = e_i.  (Abaffy-Spedicato)
+inline Parameters implicit_lu() {
+    Parameters P;
+    P.name = "implicit LU";
+    P.z = [](const State& st) { return unit(st.A.cols, std::min(st.i, st.A.cols - 1)); };
+    return P;
+}
+// Implicit LU with column pivoting: z_i = w_i = e_k, k = argmax |s_i(k)| over unused k.
+inline Parameters implicit_lu_pivot() {
+    Parameters P;
+    P.name = "implicit LU, column pivoting";
+    auto used = std::make_shared<std::vector<char>>();
+    P.z = [used](const State& st) {
+        if (used->size() != st.A.cols) used->assign(st.A.cols, 0);
+        std::size_t k = 0; double best = -1;
+        for (std::size_t j = 0; j < st.A.cols; ++j)
+            if (!(*used)[j] && std::fabs(st.s[j]) > best) best = std::fabs(st.s[j]), k = j;
+        (*used)[k] = 1;
+        return unit(st.A.cols, k);
+    };
+    return P;
+}
+// Huang: z_i = w_i = a_i (basic class); gives the minimum Euclidean norm solution.
+inline Parameters huang() {
+    Parameters P;
+    P.name = "Huang";
+    P.z = [](const State& st) { return Vector(st.A.row(st.i), st.A.row(st.i) + st.A.cols); };
+    return P;
+}
+// Conjugate direction subclass, ABS Cholesky: v_i = p_i, z_i = w_i = e_i (A symmetric pos. def.).
+inline Parameters abs_cholesky() {
+    Parameters P;
+    P.name = "conjugate direction (ABS Cholesky)";
+    P.v_depends_on_p = true;
+    P.z = [](const State& st) { return unit(st.A.cols, st.i); };
+    P.v = [](const State& st) { return st.p; };
+    return P;
+}
+// Orthogonally scaled subclass, implicit QR: v_i = A p_i, z_i = w_i = e_i.
+// Works for m >= n (full column rank); with m > n it returns the least-squares solution
+// after n steps.
+inline Parameters implicit_qr() {
+    Parameters P;
+    P.name = "orthogonally scaled (implicit QR)";
+    P.v_depends_on_p = true;
+    P.z = [](const State& st) { return unit(st.A.cols, std::min(st.i, st.A.cols - 1)); };
+    P.v = [](const State& st) {
+        Vector v(st.A.rows);
+        for (std::size_t k = 0; k < st.A.rows; ++k) v[k] = detail::dot(st.A.row(k), st.p.data(), st.A.cols);
+        return v;
+    };
+    return P;
+}
+
+}  // namespace params
 
 // Residual 2-norm ||Ax - b||.
 inline double residual_norm(const Matrix& A, const Vector& x, const Vector& b) {
