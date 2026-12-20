@@ -124,6 +124,12 @@ struct Parameters {
     // remembering the columns already used) reset itself so the same Parameters can be reused.
     std::function<void()> on_start;
 
+    // Does any parameter function read State::r (the full residual A x - b)?  Computing r costs
+    // O(m n) per step, which dominates the LIMITED-MEMORY engine for m << n.  Ready-made
+    // parameter sets that never read r set this to false; leave it true for your own lambdas
+    // unless you are sure (State::r is then EMPTY in solve_limited_memory).
+    bool uses_residual = true;
+
     std::string name = "custom";
 };
 

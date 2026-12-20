@@ -17,6 +17,7 @@
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
 #include "incremental.hpp"
+#include "limited_memory.hpp"
 #include "kkt.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"

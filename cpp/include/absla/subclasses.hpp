@@ -44,6 +44,7 @@ namespace params {
 // GenericResult::breakdown) if a zero pivot appears.
 inline Parameters implicit_lu() {
     Parameters P;
+    P.uses_residual = false;
     P.name = "implicit LU";
     P.z = [](const State& st) { return unit(st.A.cols, std::min(st.executed, st.A.cols - 1)); };
     return P;
@@ -54,6 +55,7 @@ inline Parameters implicit_lu() {
 // of the same algorithm is solve_implicit() in implicit_lx.hpp.)
 inline Parameters implicit_lu_pivot() {
     Parameters P;
+    P.uses_residual = false;
     P.name = "implicit LX (column pivoting)";
     auto used = std::make_shared<std::vector<char>>();   // which columns were already chosen
     P.on_start = [used]() { used->clear(); };            // forget them when a new solve starts
@@ -75,6 +77,7 @@ inline Parameters implicit_lu_pivot() {
 // accurate "modified Huang" variant.
 inline Parameters huang() {
     Parameters P;
+    P.uses_residual = false;
     P.name = "Huang";
     P.z = [](const State& st) { return Vector(st.A.row(st.i), st.A.row(st.i) + st.A.cols); };
     return P;
@@ -94,6 +97,7 @@ inline Parameters weighted_huang(const Matrix& G_inverse) {
 // Implicit Cholesky (A symmetric positive definite): v_i = p_i, z_i = w_i = e_i.
 inline Parameters abs_cholesky() {
     Parameters P;
+    P.uses_residual = false;
     P.name = "conjugate direction (ABS Cholesky)";
     P.v_depends_on_p = true;
     P.z = [](const State& st) { return unit(st.A.cols, std::min(st.executed, st.A.cols - 1)); };
@@ -119,6 +123,7 @@ inline Parameters hestenes_stiefel() {
 // solve_generic) to obtain the least-squares solution.
 inline Parameters implicit_qr() {
     Parameters P;
+    P.uses_residual = false;
     P.name = "orthogonally scaled (implicit QR)";
     P.v_depends_on_p = true;
     P.z = [](const State& st) { return unit(st.A.cols, std::min(st.executed, st.A.cols - 1)); };

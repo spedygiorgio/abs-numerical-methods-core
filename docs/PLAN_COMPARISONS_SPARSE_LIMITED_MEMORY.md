@@ -30,7 +30,7 @@ A5. Expected outcome (hypothesis to verify): ABS forms converge in fewer iterati
 Effort: ~1 day of work. Dependencies: none.
 
 ---------------------------------------------------------------------------------------------
-## B. Limited-memory representation (R3 in ROADMAP)
+## B. Limited-memory representation (R3 in ROADMAP) - B1-B4 DONE 2026-12-20 (see README)
 
 Why: today H is n x n (generic engine) or the compact block n x rank (LX). For m << n
 (underdetermined systems, few constraints, active sets, KKT with many variables) storing H is

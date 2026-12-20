@@ -216,6 +216,29 @@ possibility of adding constraints one by one.
 So the gap to LAPACK drops from 8-10x to about 1.3x with threads (about 3x on one thread). Build with
 `cmake -DABSLA_NATIVE=ON` to use `-march=native`; OpenMP is picked up automatically.
 
+## Limited memory: few equations, many unknowns (`limited_memory.hpp`)
+
+With H_1 = I the Abaffian after k steps is `H = I - sum_j s_j g_j^T`: only 2k vectors are stored
+and H, H^T are applied on the fly in O(nk) (in modified-Gram-Schmidt order, exact by the ABS
+relation g_j . s_l = 0 for l < j). `solve_limited_memory` accepts every subclass with H_1 = I and
+gives the same iterates as the dense engine (`test_limited_memory`, differences 1e-16).
+`StreamingHuang` keeps the minimum-norm solution while equations arrive, one vector per equation.
+
+Minimum-norm solution of a random m x n system (`examples/benchmark_limited_memory.cpp`):
+
+| m x n | dense ABS H would need | LAPACK dgels (LQ) | ABS StreamingHuang | ABS Huang, limited memory |
+|---|---|---|---|---|
+| 50 x 2,000 | 32 MB, 0.57 s | 0.014 s, 0.8 MB | 0.004 s, 0.8 MB | 0.009 s, 1.6 MB |
+| 50 x 20,000 | 3.2 GB | 0.085 s, 8 MB | 0.056 s, 8 MB | 0.11 s, 16 MB |
+| 100 x 200,000 | 320 GB | 2.6 s, 160 MB | 4.3 s, 160 MB | 7.9 s, 320 MB |
+| 200 x 200,000 | 320 GB | 4.1 s, 320 MB | 17.8 s, 320 MB | 29 s, 640 MB |
+| 100 x 1,000,000 | 8 TB | 14.2 s, 800 MB | 25 s, 800 MB | 40 s, 1.6 GB |
+
+All ABS solutions agree with dgels to 1e-17. Reading: limited memory turns ABS from impossible
+(dense H) into feasible for n = 10^6; StreamingHuang uses the same memory as LQ and needs no
+copy of A (rows can be discarded once processed), but it is 1.5-4x slower than OpenBLAS' blocked LQ on
+large sizes. The general limited-memory engine costs 2x memory because it stores s_j and g_j for any subclass.
+
 ## Next steps
 
 - Phase 4 (rest): iterative variants against CG/GMRES/LSQR, Hilbert/Kahan families, larger sizes, BLAS-3 blocking.
