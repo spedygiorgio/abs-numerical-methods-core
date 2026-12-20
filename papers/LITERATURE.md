@@ -20,3 +20,5 @@ is in `.gitignore`). The arXiv preprints in `papers/pdf/` are freely redistribut
 | SIAM91 | Ariyawansa, review of the ABS book, SIAM Review 33 (1991) | `Ariyawansa-SIAMReview-1991.pdf` | context |
 
 `DSP_MaMIMO_Trans_published.pdf` (Massive MIMO, IEEE TSP 2018) does not mention ABS methods.
+
+| BROY85 | Broyden, On the numerical stability of Huang's and related methods, JOTA 47 (1985) 401-412 | papers/BF00942188.pdf (local only) |
