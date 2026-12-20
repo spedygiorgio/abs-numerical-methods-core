@@ -13,6 +13,7 @@
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
+//   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
 #pragma once
 #include "classic.hpp"
@@ -22,6 +23,7 @@
 #include "incremental.hpp"
 #include "limited_memory.hpp"
 #include "kkt.hpp"
+#include "kkt_sparse.hpp"
 #include "krylov.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"

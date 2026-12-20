@@ -1,0 +1,24 @@
+
+m = 200, n = 400, cond(A) = 1e+01 (cond(A A^T) = 1e+02)
+  Craig                    101 iter (conv.)     error 1.8e-10   0.007 s   memory    1000 numbers
+  Craig+reorth              93 iter (conv.)     error 1.6e-10   0.008 s   memory   19800 numbers
+  ABS-Craig                 93 iter (conv.)     error 1.6e-10   0.014 s   memory  112600 numbers
+  ABS-Craig(restart 20)    126 iter (conv.)     error 1.4e-10   0.019 s   memory   25000 numbers
+
+m = 200, n = 400, cond(A) = 1e+02 (cond(A A^T) = 1e+04)
+  Craig                    614 iter (conv.)     error 7.3e-10   0.044 s   memory    1000 numbers
+  Craig+reorth             165 iter (conv.)     error 1.2e-09   0.014 s   memory   34200 numbers
+  ABS-Craig                165 iter (conv.)     error 1.2e-09   0.032 s   memory  199000 numbers
+  ABS-Craig(restart 20)   4000 iter (NOT conv.)  error 2.2e-09   0.564 s   memory   25000 numbers
+
+m = 200, n = 400, cond(A) = 1e+03 (cond(A A^T) = 1e+06)
+  Craig                   3030 iter (conv.)     error 3.8e-09   0.208 s   memory    1000 numbers
+  Craig+reorth             184 iter (conv.)     error 1.1e-08   0.016 s   memory   38000 numbers
+  ABS-Craig                184 iter (conv.)     error 1.1e-08   0.031 s   memory  221800 numbers
+  ABS-Craig(restart 20)   4000 iter (NOT conv.)  error 2.2e-01   0.516 s   memory   25000 numbers
+
+m = 200, n = 400, cond(A) = 1e+04 (cond(A A^T) = 1e+08)
+  Craig                   4000 iter (NOT conv.)  error 1.0e-02   0.302 s   memory    1000 numbers
+  Craig+reorth             190 iter (conv.)     error 1.4e-07   0.020 s   memory   39200 numbers
+  ABS-Craig                190 iter (conv.)     error 1.4e-07   0.038 s   memory  229000 numbers
+  ABS-Craig(restart 20)   4000 iter (NOT conv.)  error 5.0e-01   0.538 s   memory   25000 numbers

@@ -1,0 +1,37 @@
+
+n = 900 (Poisson 30x30), k = 10 constraints
+  ABS projected CG                0.004 s   KKT res 1.9e-10    113 CG iter   extra memory    14400 numbers
+  ABS dense null-space            0.194 s   KKT res 2.2e-14                  extra memory   810000 numbers
+  Eigen SparseLU (COLAMD)         0.003 s   KKT res 3.2e-15                  extra memory    41440 numbers (L+U)
+  UMFPACK                         0.006 s   KKT res 1.6e-15                  extra memory    24334 numbers (L+U)
+
+n = 900 (Poisson 30x30), k = 100 constraints
+  ABS projected CG                0.022 s   KKT res 1.7e-10     64 CG iter   extra memory    95400 numbers
+  ABS dense null-space            0.118 s   KKT res 2.6e-14                  extra memory   810000 numbers
+  Eigen SparseLU (COLAMD)         0.014 s   KKT res 5.3e-15                  extra memory   205770 numbers (L+U)
+  UMFPACK                         0.007 s   KKT res 7.8e-16                  extra memory   112837 numbers (L+U)
+
+n = 10000 (Poisson 100x100), k = 10 constraints
+  ABS projected CG                0.104 s   KKT res 2.1e-10    375 CG iter   extra memory   160000 numbers
+  Eigen SparseLU (COLAMD)         0.035 s   KKT res 1.5e-14                  extra memory   745466 numbers (L+U)
+  UMFPACK                         0.023 s   KKT res 4.0e-15                  extra memory   423027 numbers (L+U)
+
+n = 10000 (Poisson 100x100), k = 100 constraints
+  ABS projected CG                0.622 s   KKT res 2.2e-10    233 CG iter   extra memory  1060000 numbers
+  Eigen SparseLU (COLAMD)         0.077 s   KKT res 1.1e-14                  extra memory  1487520 numbers (L+U)
+  UMFPACK                         0.036 s   KKT res 3.1e-15                  extra memory   603079 numbers (L+U)
+
+n = 10000 (Poisson 100x100), k = 500 constraints
+  ABS projected CG                4.225 s   KKT res 1.9e-10    113 CG iter   extra memory  5060000 numbers
+  Eigen SparseLU (COLAMD)         1.728 s   KKT res 1.3e-14                  extra memory  8602451 numbers (L+U)
+  UMFPACK                         0.260 s   KKT res 1.3e-15                  extra memory  3970157 numbers (L+U)
+
+n = 40000 (Poisson 200x200), k = 10 constraints
+  ABS projected CG                0.963 s   KKT res 2.7e-10    739 CG iter   extra memory   640000 numbers
+  Eigen SparseLU (COLAMD)         0.205 s   KKT res 1.9e-14                  extra memory  3911282 numbers (L+U)
+  UMFPACK                         0.119 s   KKT res 8.0e-15                  extra memory  2020038 numbers (L+U)
+
+n = 40000 (Poisson 200x200), k = 100 constraints
+  ABS projected CG                4.447 s   KKT res 2.4e-10    470 CG iter   extra memory  4240000 numbers
+  Eigen SparseLU (COLAMD)         0.376 s   KKT res 2.2e-14                  extra memory  5811474 numbers (L+U)
+  UMFPACK                         0.216 s   KKT res 4.7e-15                  extra memory  2554099 numbers (L+U)

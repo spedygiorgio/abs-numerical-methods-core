@@ -33,8 +33,9 @@ Outcome (2026-12-20, `krylov.hpp`, `benchmark_iterative.cpp`): hypothesis A5 CON
 iterations (ABS-CG 205 vs CG 2051 iterations at cond 1e6 on the Strakos matrix; ABS-LSQR
 converges where LSQR stalls) but CG with explicit full re-orthogonalisation reaches the same
 iterations with half the memory and time; on well-behaved problems (Poisson) the Abaffian is pure
-overhead (25-100x slower); ABS-GMRES = GMRES at 2x cost. Craig not done (optimally stable form
-needs an m x m companion matrix in limited memory).
+overhead (25-100x slower); ABS-GMRES = GMRES at 2x cost. Craig DONE later (abs_craig: H and its m x m
+companion T both in limited memory): same pattern, ABS-Craig converges in <= m steps where Craig fails
+(cond 1e4), but Craig with full re-orthogonalisation matches it at half the time.
 
 ---------------------------------------------------------------------------------------------
 ## B. Limited-memory representation (R3 in ROADMAP) - B1-B4 DONE 2026-12-20 (see README)
@@ -59,7 +60,7 @@ Expected: decisive advantage in memory for m << n, which is exactly the KKT/acti
 Effort: ~1 day. Dependencies: none (A2 reuses B5).
 
 ---------------------------------------------------------------------------------------------
-## C. Sparsity - C1, C2, C4 (generated matrices), C5 DONE 2026-12-20 (README, "Sparsity"); C3 KKT and SuiteSparse runs open
+## C. Sparsity - C1, C2, C4 (generated matrices), C5 DONE 2026-12-20 (README, "Sparsity"); C3 KKT DONE (kkt_sparse.hpp, projected CG with the Huang projector); SuiteSparse runs still open (download host blocked)
 
 Why: real problems (optimisation, PDEs, networks) are sparse. ABS processes one equation at a
 time, so it can read sparse rows directly; the risk is FILL-IN in H (the compact block C fills
