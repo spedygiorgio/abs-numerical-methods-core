@@ -99,7 +99,7 @@ Later extensions:
 4. **Modern benchmark** against LAPACK (gesv, gels, gelsy, gelss), Eigen and, for
    iterative variants, CG/GMRES/LSQR/Craig; accuracy on ill-conditioned and rank-deficient
    families (IDF1-3, IR50/IR500, Hilbert, Kahan, random with prescribed spectrum).
-5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking).
+5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking). Blocked LX DONE; detailed plan for comparisons, sparsity and limited memory in `PLAN_COMPARISONS_SPARSE_LIMITED_MEMORY.md`.
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
 7. **Packaging**: Python bindings (pybind11 / nanobind), documentation, possible Rust port,
    then contact with open-source projects depending on where ABS shows an advantage.
