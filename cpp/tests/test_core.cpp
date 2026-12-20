@@ -195,7 +195,9 @@ int main() {
         auto r = solve_generic(Hh, bh, params::implicit_lu_pivot(), o);
         const double before = residual_norm(Hh, r.x, bh);
         const double after = refine(Hh, bh, r, 1);
-        check(after <= before, "refinement does not increase the residual: " + num(before) + " -> " + num(after));
+        // Both residuals are at rounding level (~1e-16); with fused multiply-add (-march=native) they can swap
+        // order by a few ulp, so "not larger" is tested up to 1e-14 instead of exactly.
+        check(after <= std::max(before, 1e-14), "refinement does not increase the residual: " + num(before) + " -> " + num(after));
         check(after < 1e-13, "after one sweep the residual is at rounding level: " + num(after));
     }
     return finish();

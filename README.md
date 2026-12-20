@@ -174,7 +174,7 @@ rank-detection tolerances (`dep_tol`, MGS `tol` = 1e-10), which declare nearly d
 algorithms (A1 extended system, A3) lose accuracy as cond^2, as in the 1993 paper. For rank-deficient
 problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solution to 2e-13, like SVD (dgelsd).
 Speed: the scalar library is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
-at n = 300); a BLAS-3 blocked version is future work.
+at n = 300); see the blocked LX below.
 
 ## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)
 
@@ -196,6 +196,25 @@ is needed: the same step that solves also updates.)
 Eigen LU on the full KKT matrix 0.05 s. Residuals 5e-12 (ABS null-space) vs 5e-14. So the ABS KKT solver
 is correct but NOT faster than dense LU/QR at these sizes; its interest is the by-products and the
 possibility of adding constraints one by one.
+
+## Adaptive tolerances and the blocked LX
+
+* `absla::auto_tol` (pass it as `dep_tol` / `tol`): rank-detection threshold `10 eps sqrt(max(m,n))`
+  instead of a fixed 1e-10. With it the compact LX matches LAPACK at cond = 1e14 (error 2.6e-3 vs 1.4e-3
+  for dgesv; the fixed tolerance gave 2.2) and MGS least squares matches dgels at cond = 1e12 (1e-5);
+  rank-deficient problems still get the exact rank (150 of 300) and the minimum-norm solution.
+* `solve_implicit_blocked` (`blocked_lx.hpp`): same algorithm and pivots as the compact LX, but b = 24
+  equations are processed per panel so the compact block is read and written once per panel instead of once per
+  equation (matrix-matrix instead of matrix-vector memory traffic), with optional OpenMP. Square system,
+  random, `-O3 -march=native`, 4 cores:
+
+| n | plain LX | blocked, 1 thread | blocked, 4 threads | LAPACK dgesv (OpenBLAS) |
+|---|---|---|---|---|
+| 1000 | 0.18 s | 0.08 s | n/a | 0.03 s |
+| 2000 | 1.6 s | 0.73 s | 0.27 s | 0.20 s |
+
+So the gap to LAPACK drops from 8-10x to about 1.3x with threads (about 3x on one thread). Build with
+`cmake -DABSLA_NATIVE=ON` to use `-march=native`; OpenMP is picked up automatically.
 
 ## Next steps
 

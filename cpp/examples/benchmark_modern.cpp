@@ -68,6 +68,7 @@ int main(int argc, char** argv) {
         Vector xs = testing::random_vector(n, 3), b = matvec(A, xs);
         std::printf("\nSQUARE %zux%zu, cond = %.0e\n", n, n, cond);
         run("ABS compact LX", [&] { return solve_implicit(A, b).x; }, xs);
+        run("ABS blocked LX (24)", [&] { return solve_implicit_blocked(A, b).x; }, xs);
         run("ABS LX + 2 refinements", [&] {
             GenericResult h = solve_generic(A, b, params::implicit_lu_pivot());   // keeps P, V, U for refinement
             refine(A, b, h, 2);
