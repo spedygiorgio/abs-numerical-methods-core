@@ -11,6 +11,9 @@
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
+//   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
+//   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
+//   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
@@ -19,6 +22,9 @@
 #include "incremental.hpp"
 #include "limited_memory.hpp"
 #include "kkt.hpp"
+#include "krylov.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"
+#include "sparse.hpp"
+#include "sparse_lx.hpp"
 #include "subclasses.hpp"

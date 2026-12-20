@@ -8,7 +8,7 @@ The guiding question for every package: **where does ABS give something modern s
 (accuracy, memory, incremental updates, by-products), measured honestly against the best tool.
 
 ---------------------------------------------------------------------------------------------
-## A. Comparisons with modern iterative solvers (CG, GMRES, LSQR, Craig)
+## A. Comparisons with modern iterative solvers (CG, GMRES, LSQR, Craig) - DONE 2026-12-20 (README, "Iterative methods")
 
 Why: Hestenes-Stiefel, GMRES and Craig are members of the ABS class (verified in
 `test_subclasses`). The ABS forms carry the Abaffian H, i.e. full re-orthogonalisation "for free"
@@ -28,6 +28,13 @@ A5. Expected outcome (hypothesis to verify): ABS forms converge in fewer iterati
     break-even depends on k << n. Deliverable: `benchmark_iterative.cpp` + table.
 
 Effort: ~1 day of work. Dependencies: none.
+
+Outcome (2026-12-20, `krylov.hpp`, `benchmark_iterative.cpp`): hypothesis A5 CONFIRMED for
+iterations (ABS-CG 205 vs CG 2051 iterations at cond 1e6 on the Strakos matrix; ABS-LSQR
+converges where LSQR stalls) but CG with explicit full re-orthogonalisation reaches the same
+iterations with half the memory and time; on well-behaved problems (Poisson) the Abaffian is pure
+overhead (25-100x slower); ABS-GMRES = GMRES at 2x cost. Craig not done (optimally stable form
+needs an m x m companion matrix in limited memory).
 
 ---------------------------------------------------------------------------------------------
 ## B. Limited-memory representation (R3 in ROADMAP) - B1-B4 DONE 2026-12-20 (see README)
@@ -52,7 +59,7 @@ Expected: decisive advantage in memory for m << n, which is exactly the KKT/acti
 Effort: ~1 day. Dependencies: none (A2 reuses B5).
 
 ---------------------------------------------------------------------------------------------
-## C. Sparsity
+## C. Sparsity - C1, C2, C4 (generated matrices), C5 DONE 2026-12-20 (README, "Sparsity"); C3 KKT and SuiteSparse runs open
 
 Why: real problems (optimisation, PDEs, networks) are sparse. ABS processes one equation at a
 time, so it can read sparse rows directly; the risk is FILL-IN in H (the compact block C fills
@@ -74,6 +81,13 @@ C5. Comparisons: Eigen `SparseLU`, `SparseQR`, and if installable SuiteSparse UM
 
 Expected: competitive only on banded/structured problems; on general sparse matrices modern
 multifrontal codes (UMFPACK) will win clearly. The point is to know where the boundary is.
+
+Outcome (2026-12-20, `sparse.hpp`, `sparse_lx.hpp`, `benchmark_sparse.cpp`): NOT competitive
+even on banded matrices. The compact block C stays small for bands (peak w n), but the search
+directions are dense (P = U^-1, nnz n^2/2), so the work is O(w n^2). With AMD ordering ABS is
+8-14x faster than in natural order on 2D grids, still 20-140x slower than UMFPACK. Markowitz
+threshold 0.1 can be unstable (growth 1e15 measured); default 0.5 with a growth monitor.
+SuiteSparse download blocked from the build machine: the benchmark reads Matrix Market files.
 Effort: 2-3 days (the most uncertain package). Dependencies: B for the KKT case.
 
 ---------------------------------------------------------------------------------------------
