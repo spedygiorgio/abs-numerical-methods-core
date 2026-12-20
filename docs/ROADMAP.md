@@ -1,0 +1,120 @@
+# Roadmap: a complete, modern implementation of the ABS class
+
+Goal: one general engine for the **scaled ABS (Egerváry-ABS) class** in which every known
+algorithm is just a choice of parameters, plus fast specialised paths for the important
+members, validated against the theory and the published experiments, and later compared
+with modern solvers (LAPACK, Eigen, SuiteSparse, Krylov solvers).
+
+References in brackets point to `papers/LITERATURE.md`.
+
+## 1. What the literature says the class is
+
+Scaled ABS class [ABS84, AS90, CEJOR10 §3]. Data: `A` (m x n), `b`. Parameters:
+`H_1` (n x n nonsingular), `v_i` (in R^m, independent), `z_i`, `w_i` (in R^n).
+
+```
+(B) r_i = A x_i - b,  s_i = H_i A^T v_i,  tau_i = v_i^T r_i
+    s_i = 0 and tau_i = 0  -> equation redundant, skip
+    s_i = 0 and tau_i != 0 -> incompatible, stop
+(C) p_i = H_i^T z_i                     (z_i^T s_i != 0)
+    x_{i+1} = x_i - tau_i / (p_i^T A^T v_i) p_i
+    H_{i+1} = H_i - s_i w_i^T H_i / (w_i^T s_i)   (w_i^T s_i != 0)
+```
+
+Properties that must hold for *every* parameter choice (and become property tests)
+[ABS84 Thm 1-4, CEJOR10 §3.1]:
+
+- `H_i A_j^T = 0` for j < i (in the scaled class: `H_{i+1} A^T V_i = 0`), rank(H_i) = n - (i-1)
+- `H_i H_1^{-1} H_i = H_i` (generalised projector)
+- `x_{i+1}` solves the first i scaled equations `V_i^T A x = V_i^T b`
+- general solution `x = x_{m+1} + H_{m+1}^T q`; rows of `H_{m+1}` span Null(A) (null-space method)
+- implicit factorisation `V^T A P = L` lower triangular; `A^{-1} = P L^{-1} V^T` when m = n
+- well defined iff `Q = V^T A H_1^T W` is strongly nonsingular
+
+## 2. Architecture
+
+Separate three independent choices:
+
+1. **Parameter policy** (which algorithm): `H_1`, `v_i`, `z_i`, `w_i`, given the state.
+   Done: `absla::Parameters` with callbacks (`solve_generic`). Add a compile-time policy
+   version (templates) so that named methods are as fast as hand-written code.
+2. **Representation of the Egervarian H_i** (how it is stored and updated):
+   - R1 dense n x n (done, reference implementation)
+   - R2 implicit LU/LX compact form: only the `K_i` block, n^2/4 storage, n^3/3 flops
+     [JCAM00 §3, CEJOR10 §9-10]
+   - R3 limited memory / Gram-Schmidt form `H_{i+1} = H_1 - S_i U_i^T` with 2i vectors,
+     best for m << n (underdetermined, constrained optimisation) [CEJOR10 §6]
+   - R4 n-i vector (Sloboda) form, best for m = n [CEJOR10 §6]
+   - R5 block ABS (several equations per step) [Galántai, in AS89] — later
+3. **Numerical options**: tolerances for the zero tests in step (B) (the papers use
+   `||s_i|| <= eps ||A^T v_i||`, eps ~ 1e-6 single, machine-eps order double [MP93 §6]),
+   reprojection `Hq -> H(Hq)` valid when `H_1 = I` [JCAM00 §4, CEJOR10 §5], ABS iterative
+   refinement with stored `p_i, v_i` [CEJOR10 §5], row selection / pivoting rules.
+
+Outputs: solution, numerical rank, redundant equations, incompatibility flag, null-space
+basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / ||H_i A^T v_i||`).
+
+## 3. Algorithms to implement (by subclass)
+
+| Subclass | Choice | Algorithms | Status |
+|---|---|---|---|
+| basic (V = I) | z = w = e_i | implicit LU (Gaussian elimination) | done (dense); R2 compact to do |
+| basic | z = w = e_k, k = argmax abs((H_i a_i)_k) | **implicit LX** (no pivoting needed, claimed most efficient) | done as LU col-pivot (dense); R2 to do |
+| basic | z = w = a_i | Huang / implicit Gram-Schmidt, modified Huang (reprojection) | done |
+| basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do |
+| basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's QP / Goldfarb-Idnani link | to do |
+| conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
+| conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | to do |
+| orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done (no reprojection yet) |
+| orthogonally scaled | Krylov z | ABS GMRES, conjugate residual | to do |
+| optimally stable (v = A^-T p) | z = A^T t | Huang, ABS Craig, Gram-Schmidt | done |
+| variational (Bodon) | V = A^-T Y P | unifies the three subclasses: x_{i+1} minimises the Y-norm error [CEJOR10 §4] | test only |
+
+Least squares [MP93 Alg. 1-6, Comp89]: extended system `Ax = y, A^T y = A^T b` with
+modified Huang (Alg. 1); Stewart-modified Huang (2); Stewart-implicit Gauss-Cholesky (3);
+implicit QR (4); modified Huang explicit factorisation (5, pseudocode in the appendix);
+QR factorisation via implicit QR (6); Moore-Penrose pseudoinverse [Comp89].
+
+KT / KKT systems [JCAM00 §7]: four ABS classes (A1/A2 x B1/B2) built on the null space of
+the constraints; reuse of `H_{m+1}` when only G changes (interior point methods).
+
+Later extensions:
+- truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
+- linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07])
+- integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, CEJOR10 §12]
+- nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
+  optimisation [NATO94 ch. 11]
+- feasible-direction methods, simplex via implicit LX, quasi-Newton general solutions
+  [JCAM00 §5-9, CEJOR10 §13-15]
+
+## 4. Phases
+
+1. **Core hardening** (next): compact implicit LX/LU representation (R2) with the
+   n^3/3 cost; reprojection as a generic option; ABS iterative refinement; null-space and
+   factor outputs; property tests from section 1 run on every algorithm.
+2. **All named subclasses** of section 3 with their theoretical properties as tests
+   (orthogonality, A-conjugacy, A^T A-conjugacy, monotone error in the right norm).
+3. **Least squares and KT solvers**, reproducing the experiments of MP93, the low-rank
+   table of CEJOR10 §11 and the ABSPACK reports on arXiv (`papers/pdf`).
+4. **Modern benchmark** against LAPACK (gesv, gels, gelsy, gelss), Eigen and, for
+   iterative variants, CG/GMRES/LSQR/Craig; accuracy on ill-conditioned and rank-deficient
+   families (IDF1-3, IR50/IR500, Hilbert, Kahan, random with prescribed spectrum).
+5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking).
+6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
+7. **Packaging**: Python bindings (pybind11 / nanobind), documentation, possible Rust port,
+   then contact with open-source projects depending on where ABS shows an advantage.
+
+## 5. Literature still missing (most useful first)
+
+1. Abaffy, Spedicato (1989) *ABS Projection Algorithms*, Ellis Horwood: the nine subclasses,
+   alternative formulations, block methods. Essential.
+2. Bodon E. (1987) PhD dissertation, Univ. of Genoa, *Algoritmi ABS per minimi quadrati ed
+   equazioni nonlineari*: contains the **list of the FORTRAN codes** of MP93.
+3. Spedicato, Xia, Zhang (1997) *The implicit LX method of the ABS class*, OMS 8, 99-110.
+4. Broyden (1985) *On the numerical stability of Huang's and related methods*, JOTA 47, 401-412.
+5. Spedicato, Bodon (1992) *Numerical behaviour of the implicit QR algorithm in the ABS class
+   for linear least squares*, Ricerca Operativa 22, 43-55.
+6. Galántai, Spedicato (2007) review of nonlinear ABS methods; Galántai (2003) *Projectors and
+   projection methods* (book).
+7. Abaffy, Spedicato (1988) *Orthogonally scaled and optimally stable algorithms in the scaled
+   ABS class*, Report DMSIA 88/8, Bergamo.

@@ -8,7 +8,8 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 | Folder | Content |
 |---|---|
-| `papers/` | arXiv papers (PDF + TeX source) on ABS methods and ABSPACK, with an index |
+| `papers/` | arXiv papers (PDF + TeX source) on ABS methods and ABSPACK, with an index; `LITERATURE.md` lists the journal papers kept locally |
+| `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
 | `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 

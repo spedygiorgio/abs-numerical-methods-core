@@ -3,3 +3,6 @@ build/
 *.exe
 .vs/
 out/
+
+# local copies of copyrighted journal papers (see papers/LITERATURE.md)
+papers/*.pdf
