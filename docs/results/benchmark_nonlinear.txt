@@ -1,0 +1,274 @@
+=== Part 1: tables of math/0106029, double precision (eps_f = 1e-15 as in the paper) ===
+function                   start  method                         ||F||inf  mark  itF   it   halv    derivs       mult
+extended Rosenbrock n=2    1x0    Huang                          2.22e-16          1    1      0         4         30
+extended Rosenbrock n=2    1x0    modified Huang                 2.22e-16          1    1      0         4         38
+extended Rosenbrock n=2    1x0    Huang (orthonormal, Brent)     2.22e-16          1    1      0         4         28
+extended Rosenbrock n=2    1x0    implicit LU (Brown)            2.22e-16          1    1      0         4          5
+extended Rosenbrock n=2    1x0    Newton                         0.00e+00          2    2      0         8         10
+extended Rosenbrock n=2    1x0    Newton +LS                     0.00e+00         12   12     30        48         60
+extended Rosenbrock n=2    1.1x0  Huang                          2.22e-16          1    1      0         4         30
+extended Rosenbrock n=2    1.1x0  modified Huang                 2.22e-16          1    1      0         4         38
+extended Rosenbrock n=2    1.1x0  Huang (orthonormal, Brent)     2.22e-16          1    1      0         4         28
+extended Rosenbrock n=2    1.1x0  implicit LU (Brown)            2.22e-16          1    1      0         4          5
+extended Rosenbrock n=2    1.1x0  Newton                         0.00e+00          3    3      0        12         15
+extended Rosenbrock n=2    1.1x0  Newton +LS                     0.00e+00          9    9     18        36         45
+extended Rosenbrock n=2    10x0   Huang                          0.00e+00          1    1      0         4         30
+extended Rosenbrock n=2    10x0   modified Huang                 0.00e+00          1    1      0         4         38
+extended Rosenbrock n=2    10x0   Huang (orthonormal, Brent)     0.00e+00          1    1      0         4         28
+extended Rosenbrock n=2    10x0   implicit LU (Brown)            0.00e+00          1    1      0         4          5
+extended Rosenbrock n=2    10x0   Newton                         0.00e+00          2    2      0         8         10
+extended Rosenbrock n=2    10x0   Newton +LS                     0.00e+00          4    4      1        16         20
+extended Rosenbrock n=2    100x0  Huang                          0.00e+00          1    1      0         4         30
+extended Rosenbrock n=2    100x0  modified Huang                 0.00e+00          1    1      0         4         38
+extended Rosenbrock n=2    100x0  Huang (orthonormal, Brent)     0.00e+00          1    1      0         4         28
+extended Rosenbrock n=2    100x0  implicit LU (Brown)            0.00e+00          1    1      0         4          5
+extended Rosenbrock n=2    100x0  Newton                         0.00e+00          2    2      0         8         10
+extended Rosenbrock n=2    100x0  Newton +LS                     0.00e+00          3    3      1        12         15
+
+extended Rosenbrock n=10   1x0    Huang                          2.22e-16          1    1      0       100       1950
+extended Rosenbrock n=10   1x0    modified Huang                 2.22e-16          1    1      0       100       2950
+extended Rosenbrock n=10   1x0    Huang (orthonormal, Brent)     2.22e-16          1    1      0       100       2300
+extended Rosenbrock n=10   1x0    implicit LU (Brown)            2.22e-16          1    1      0       100        385
+extended Rosenbrock n=10   1x0    Newton                         0.00e+00          2    2      0       200        770
+extended Rosenbrock n=10   1x0    Newton +LS                     0.00e+00         12   12     30      1200       4620
+extended Rosenbrock n=10   1.1x0  Huang                          2.22e-16          1    1      0       100       1950
+extended Rosenbrock n=10   1.1x0  modified Huang                 2.22e-16          1    1      0       100       2950
+extended Rosenbrock n=10   1.1x0  Huang (orthonormal, Brent)     2.22e-16          1    1      0       100       2300
+extended Rosenbrock n=10   1.1x0  implicit LU (Brown)            2.22e-16          1    1      0       100        385
+extended Rosenbrock n=10   1.1x0  Newton                         0.00e+00          3    3      0       300       1155
+extended Rosenbrock n=10   1.1x0  Newton +LS                     0.00e+00          9    9     18       900       3465
+extended Rosenbrock n=10   10x0   Huang                          0.00e+00          1    1      0       100       1950
+extended Rosenbrock n=10   10x0   modified Huang                 0.00e+00          1    1      0       100       2950
+extended Rosenbrock n=10   10x0   Huang (orthonormal, Brent)     0.00e+00          1    1      0       100       2300
+extended Rosenbrock n=10   10x0   implicit LU (Brown)            0.00e+00          1    1      0       100        385
+extended Rosenbrock n=10   10x0   Newton                         0.00e+00          2    2      0       200        770
+extended Rosenbrock n=10   10x0   Newton +LS                     0.00e+00          4    4      1       400       1540
+extended Rosenbrock n=10   100x0  Huang                          0.00e+00          1    1      0       100       1950
+extended Rosenbrock n=10   100x0  modified Huang                 0.00e+00          1    1      0       100       2950
+extended Rosenbrock n=10   100x0  Huang (orthonormal, Brent)     0.00e+00          1    1      0       100       2300
+extended Rosenbrock n=10   100x0  implicit LU (Brown)            0.00e+00          1    1      0       100        385
+extended Rosenbrock n=10   100x0  Newton                         0.00e+00          2    2      0       200        770
+extended Rosenbrock n=10   100x0  Newton +LS                     0.00e+00          3    3      1       300       1155
+
+extended Rosenbrock n=100  1x0    Huang                          2.22e-16          1    1      0     10000    1545000
+extended Rosenbrock n=100  1x0    modified Huang                 2.22e-16          1    1      0     10000    2545000
+extended Rosenbrock n=100  1x0    Huang (orthonormal, Brent)     2.22e-16          1    1      0     10000    2030000
+extended Rosenbrock n=100  1x0    implicit LU (Brown)            2.22e-16          1    1      0     10000     338350
+extended Rosenbrock n=100  1x0    Newton                         0.00e+00          2    2      0     20000     676700
+extended Rosenbrock n=100  1x0    Newton +LS                     0.00e+00         12   12     30    120000    4060200
+extended Rosenbrock n=100  1.1x0  Huang                          2.22e-16          1    1      0     10000    1545000
+extended Rosenbrock n=100  1.1x0  modified Huang                 2.22e-16          1    1      0     10000    2545000
+extended Rosenbrock n=100  1.1x0  Huang (orthonormal, Brent)     2.22e-16          1    1      0     10000    2030000
+extended Rosenbrock n=100  1.1x0  implicit LU (Brown)            2.22e-16          1    1      0     10000     338350
+extended Rosenbrock n=100  1.1x0  Newton                         0.00e+00          3    3      0     30000    1015050
+extended Rosenbrock n=100  1.1x0  Newton +LS                     0.00e+00          9    9     18     90000    3045150
+extended Rosenbrock n=100  10x0   Huang                          0.00e+00          1    1      0     10000    1545000
+extended Rosenbrock n=100  10x0   modified Huang                 0.00e+00          1    1      0     10000    2545000
+extended Rosenbrock n=100  10x0   Huang (orthonormal, Brent)     0.00e+00          1    1      0     10000    2030000
+extended Rosenbrock n=100  10x0   implicit LU (Brown)            0.00e+00          1    1      0     10000     338350
+extended Rosenbrock n=100  10x0   Newton                         0.00e+00          2    2      0     20000     676700
+extended Rosenbrock n=100  10x0   Newton +LS                     0.00e+00          4    4      1     40000    1353400
+extended Rosenbrock n=100  100x0  Huang                          0.00e+00          1    1      0     10000    1545000
+extended Rosenbrock n=100  100x0  modified Huang                 0.00e+00          1    1      0     10000    2545000
+extended Rosenbrock n=100  100x0  Huang (orthonormal, Brent)     0.00e+00          1    1      0     10000    2030000
+extended Rosenbrock n=100  100x0  implicit LU (Brown)            0.00e+00          1    1      0     10000     338350
+extended Rosenbrock n=100  100x0  Newton                         0.00e+00          2    2      0     20000     676700
+extended Rosenbrock n=100  100x0  Newton +LS                     0.00e+00          3    3      1     30000    1015050
+
+Powell singular n=4        1x0    Huang                          3.54e-16         30   30      0       480       5040
+Powell singular n=4        1x0    modified Huang                 3.54e-16         30   30      0       480       6960
+Powell singular n=4        1x0    Huang (orthonormal, Brent)     3.54e-16         30   30      0       480       5280
+Powell singular n=4        1x0    implicit LU (Brown)            2.70e-16         31   31      0       496        930
+Powell singular n=4        1x0    Newton                         7.02e-16         27   27      0       432        810
+Powell singular n=4        1.1x0  Huang                          4.28e-16         30   30      0       480       5040
+Powell singular n=4        1.1x0  modified Huang                 4.28e-16         30   30      0       480       6960
+Powell singular n=4        1.1x0  Huang (orthonormal, Brent)     4.28e-16         30   30      0       480       5280
+Powell singular n=4        1.1x0  implicit LU (Brown)            3.26e-16         31   31      0       496        930
+Powell singular n=4        1.1x0  Newton                         8.50e-16         27   27      0       432        810
+Powell singular n=4        10x0   Huang                          6.42e-16         33   33      0       528       5544
+Powell singular n=4        10x0   modified Huang                 6.42e-16         33   33      0       528       7656
+Powell singular n=4        10x0   Huang (orthonormal, Brent)     6.42e-16         33   33      0       528       5808
+Powell singular n=4        10x0   implicit LU (Brown)            4.98e-16         34   34      0       544       1020
+Powell singular n=4        10x0   Newton                         2.74e-16         31   31      0       496        930
+Powell singular n=4        100x0  Huang                          3.01e-16         37   37      0       592       6216
+Powell singular n=4        100x0  modified Huang                 3.01e-16         37   37      0       592       8584
+Powell singular n=4        100x0  Huang (orthonormal, Brent)     3.01e-16         37   37      0       592       6512
+Powell singular n=4        100x0  implicit LU (Brown)            9.07e-16         37   37      0       592       1110
+Powell singular n=4        100x0  Newton                         4.29e-16         34   34      0       544       1020
+
+Brown almost linear n=4    1x0    Huang                          0.00e+00          5    5      0        80        840
+Brown almost linear n=4    1x0    modified Huang                 8.88e-16          5    5      0        80       1160
+Brown almost linear n=4    1x0    Huang (orthonormal, Brent)     0.00e+00          5    5      0        80        880
+Brown almost linear n=4    1x0    implicit LU (Brown)            2.22e-16          6    6      0        96        180
+Brown almost linear n=4    1x0    Newton                         0.00e+00         15   15      0       240        450
+Brown almost linear n=4    1x0    Newton +LS                     8.88e-16          9    9     10       144        270
+Brown almost linear n=4    1.1x0  Huang                          0.00e+00          5    5      0        80        840
+Brown almost linear n=4    1.1x0  modified Huang                 1.11e-16          5    5      0        80       1160
+Brown almost linear n=4    1.1x0  Huang (orthonormal, Brent)     0.00e+00          5    5      0        80        880
+Brown almost linear n=4    1.1x0  implicit LU (Brown)            8.88e-16          6    6      0        96        180
+Brown almost linear n=4    1.1x0  Newton                         9.98e-01   (o)    7   17      0       272        510
+Brown almost linear n=4    1.1x0  Newton +LS                     0.00e+00          7    7      2       112        210
+Brown almost linear n=4    10x0   Huang                          8.88e-16          5    5      0        80        840
+Brown almost linear n=4    10x0   modified Huang                 8.88e-16          5    5      0        80       1160
+Brown almost linear n=4    10x0   Huang (orthonormal, Brent)     8.88e-16          5    5      0        80        880
+Brown almost linear n=4    10x0   implicit LU (Brown)            6.24e+02   (o)    0   10      0       160        300
+Brown almost linear n=4    10x0   Newton                         8.88e-16         23   23      0       368        690
+Brown almost linear n=4    10x0   implicit LU (Brown) +LS        6.24e+02   (o)    0   10     20       160        300
+Brown almost linear n=4    10x0   Newton +LS                     0.00e+00         13   13      5       208        390
+Brown almost linear n=4    100x0  Huang                          8.88e-16         16   16      0       256       2688
+Brown almost linear n=4    100x0  modified Huang                 0.00e+00         16   16      0       256       3712
+Brown almost linear n=4    100x0  Huang (orthonormal, Brent)     8.88e-16         16   16      0       256       2816
+Brown almost linear n=4    100x0  implicit LU (Brown)            1.11e-16         18   18      0       288        540
+Brown almost linear n=4    100x0  Newton                         8.88e-16         25   25      0       400        750
+Brown almost linear n=4    100x0  Huang +LS                      8.88e-16         11   11      1       176       1848
+Brown almost linear n=4    100x0  modified Huang +LS             0.00e+00         11   11      1       176       2552
+Brown almost linear n=4    100x0  Huang (orthonormal, Brent) +LS   0.00e+00         11   11      1       176       1936
+Brown almost linear n=4    100x0  Newton +LS                     0.00e+00          9    9      2       144        270
+
+Brown almost linear n=20   1x0    Huang                          3.55e-15   (o)   12   22      0      8800     303600
+Brown almost linear n=20   1x0    modified Huang                 3.55e-15   (o)    8   18      0      7200     392400
+Brown almost linear n=20   1x0    Huang (orthonormal, Brent)     3.55e-15   (o)    5   15      0      6000     258000
+Brown almost linear n=20   1x0    implicit LU (Brown)            3.55e-15   (o)   11   21      0      8400      60270
+Brown almost linear n=20   1x0    Newton                         1.05e+01 (brk)    0    2      0       800       3250
+Brown almost linear n=20   1x0    Huang +LS                      3.55e-15   (x)    7    9     41      3600     124200
+Brown almost linear n=20   1x0    modified Huang +LS             3.55e-15   (x)    8   10     60      4000     218000
+Brown almost linear n=20   1x0    Huang (orthonormal, Brent) +LS   3.55e-15   (x)    5    7     40      2800     120400
+Brown almost linear n=20   1x0    implicit LU (Brown) +LS        3.55e-15   (x)   10   12     42      4800      34440
+Brown almost linear n=20   1x0    Newton +LS                     1.00e+00 (brk)    3    4     28      1600      11270
+Brown almost linear n=20   1.1x0  Huang                          3.55e-15   (o)   10   20      0      8000     276000
+Brown almost linear n=20   1.1x0  modified Huang                 3.55e-15   (o)    8   18      0      7200     392400
+Brown almost linear n=20   1.1x0  Huang (orthonormal, Brent)     3.55e-15   (o)    7   17      0      6800     292400
+Brown almost linear n=20   1.1x0  implicit LU (Brown)            3.55e-15   (o)    8   18      0      7200      51660
+Brown almost linear n=20   1.1x0  Newton                         9.45e+00 (brk)    0    2      0       800       3250
+Brown almost linear n=20   1.1x0  Huang +LS                      3.55e-15   (x)    6    8     42      3200     110400
+Brown almost linear n=20   1.1x0  modified Huang +LS             3.55e-15   (x)    6    8     41      3200     174400
+Brown almost linear n=20   1.1x0  Huang (orthonormal, Brent) +LS   9.99e-16          6    6      3      2400     103200
+Brown almost linear n=20   1.1x0  implicit LU (Brown) +LS        3.55e-15   (x)    8   10     40      4000      28700
+Brown almost linear n=20   1.1x0  Newton +LS                     8.88e-16         12   12     38      4800      34440
+Brown almost linear n=20   10x0   Huang                          3.55e-15   (o)   11   21      0      8400     289800
+Brown almost linear n=20   10x0   modified Huang                 3.55e-15   (o)   12   22      0      8800     479600
+Brown almost linear n=20   10x0   Huang (orthonormal, Brent)     3.55e-15   (o)   10   20      0      8000     344000
+Brown almost linear n=20   10x0   implicit LU (Brown)            3.55e-15   (o)   20   30      0     12000      86100
+Brown almost linear n=20   10x0   Newton                         9.54e+13 (brk)    0    2      0       800       3250
+Brown almost linear n=20   10x0   Huang +LS                      3.55e-15   (x)    8   10     60      4000     138000
+Brown almost linear n=20   10x0   modified Huang +LS             3.55e-15   (x)    8   10     41      4000     218000
+Brown almost linear n=20   10x0   Huang (orthonormal, Brent) +LS   3.55e-15   (x)    7    9     41      3600     154800
+Brown almost linear n=20   10x0   implicit LU (Brown) +LS        3.55e-15   (x)   20   22     40      8800      63140
+Brown almost linear n=20   10x0   Newton +LS                     7.88e+01 (brk)    1    2      4       800       5530
+Brown almost linear n=20   100x0  Huang                          3.55e-15   (o)   13   23      0      9200     317400
+Brown almost linear n=20   100x0  modified Huang                 3.55e-15   (o)   11   21      0      8400     457800
+Brown almost linear n=20   100x0  Huang (orthonormal, Brent)     3.55e-15   (o)   10   20      0      8000     344000
+Brown almost linear n=20   100x0  implicit LU (Brown)            1.00e+00   (o)   12   22      0      8800      63140
+Brown almost linear n=20   100x0  Newton                         9.54e+33 (brk)    0    1      0       400        380
+Brown almost linear n=20   100x0  Huang +LS                      3.55e-15   (x)   10   12     41      4800     165600
+Brown almost linear n=20   100x0  modified Huang +LS             7.11e-15   (x)    9   11     40      4400     239800
+Brown almost linear n=20   100x0  Huang (orthonormal, Brent) +LS   3.55e-15   (x)   10   12     40      4800     206400
+Brown almost linear n=20   100x0  implicit LU (Brown) +LS        3.55e-15   (x)   21   24     84      9600      68880
+
+Schubert Broyden n=10      1x0    Huang                          8.88e-16          5    5      0       500       9750
+Schubert Broyden n=10      1x0    modified Huang                 8.88e-16          6    6      0       600      17700
+Schubert Broyden n=10      1x0    Huang (orthonormal, Brent)     8.88e-16          6    6      0       600      13800
+Schubert Broyden n=10      1x0    implicit LU (Brown)            4.44e-16          6    6      0       600       2310
+Schubert Broyden n=10      1x0    Newton                         6.66e-16          5    5      0       500       1925
+Schubert Broyden n=10      1.1x0  Huang                          6.66e-16          5    5      0       500       9750
+Schubert Broyden n=10      1.1x0  modified Huang                 6.66e-16          5    5      0       500      14750
+Schubert Broyden n=10      1.1x0  Huang (orthonormal, Brent)     6.66e-16          5    5      0       500      11500
+Schubert Broyden n=10      1.1x0  implicit LU (Brown)            8.88e-16          5    5      0       500       1925
+Schubert Broyden n=10      1.1x0  Newton                         6.66e-16          5    5      0       500       1925
+Schubert Broyden n=10      10x0   Huang                          4.44e-16         10   10      0      1000      19500
+Schubert Broyden n=10      10x0   modified Huang                 4.44e-16         10   10      0      1000      29500
+Schubert Broyden n=10      10x0   Huang (orthonormal, Brent)     8.88e-16          9    9      0       900      20700
+Schubert Broyden n=10      10x0   implicit LU (Brown)            8.88e-16          8    8      0       800       3080
+Schubert Broyden n=10      10x0   Newton                         6.66e-16          8    8      0       800       3080
+Schubert Broyden n=10      100x0  Huang                          8.88e-16         12   12      0      1200      23400
+Schubert Broyden n=10      100x0  modified Huang                 6.66e-16         13   13      0      1300      38350
+Schubert Broyden n=10      100x0  Huang (orthonormal, Brent)     8.88e-16         12   12      0      1200      27600
+Schubert Broyden n=10      100x0  implicit LU (Brown)            8.88e-16         11   11      0      1100       4235
+Schubert Broyden n=10      100x0  Newton                         6.66e-16         11   11      0      1100       4235
+
+Schubert Broyden n=50      1x0    Huang                          4.44e-16          6    6      0     15000    1192500
+Schubert Broyden n=50      1x0    modified Huang                 4.44e-16          6    6      0     15000    1942500
+Schubert Broyden n=50      1x0    Huang (orthonormal, Brent)     6.66e-16          6    6      0     15000    1545000
+Schubert Broyden n=50      1x0    implicit LU (Brown)            6.66e-16          6    6      0     15000     257550
+Schubert Broyden n=50      1x0    Newton                         6.66e-16          5    5      0     12500     214625
+Schubert Broyden n=50      1.1x0  Huang                          8.88e-16          5    5      0     12500     993750
+Schubert Broyden n=50      1.1x0  modified Huang                 8.88e-16          6    6      0     15000    1942500
+Schubert Broyden n=50      1.1x0  Huang (orthonormal, Brent)     8.88e-16          5    5      0     12500    1287500
+Schubert Broyden n=50      1.1x0  implicit LU (Brown)            8.88e-16          5    5      0     12500     214625
+Schubert Broyden n=50      1.1x0  Newton                         6.66e-16          5    5      0     12500     214625
+Schubert Broyden n=50      10x0   Huang                          6.66e-16         10   10      0     25000    1987500
+Schubert Broyden n=50      10x0   modified Huang                 8.88e-16         10   10      0     25000    3237500
+Schubert Broyden n=50      10x0   Huang (orthonormal, Brent)     8.88e-16         10   10      0     25000    2575000
+Schubert Broyden n=50      10x0   implicit LU (Brown)            6.66e-16         10   10      0     25000     429250
+Schubert Broyden n=50      10x0   Newton                         8.88e-16          8    8      0     20000     343400
+Schubert Broyden n=50      100x0  Huang                          6.66e-16         13   13      0     32500    2583750
+Schubert Broyden n=50      100x0  modified Huang                 4.44e-16         14   14      0     35000    4532500
+Schubert Broyden n=50      100x0  Huang (orthonormal, Brent)     8.88e-16         13   13      0     32500    3347500
+Schubert Broyden n=50      100x0  implicit LU (Brown)            8.88e-16         12   12      0     30000     515100
+Schubert Broyden n=50      100x0  Newton                         6.66e-16         11   11      0     27500     472175
+
+Schubert Broyden n=100     1x0    Huang                          8.88e-16          6    6      0     60000    9270000
+Schubert Broyden n=100     1x0    modified Huang                 8.88e-16          6    6      0     60000   15270000
+Schubert Broyden n=100     1x0    Huang (orthonormal, Brent)     8.88e-16          6    6      0     60000   12180000
+Schubert Broyden n=100     1x0    implicit LU (Brown)            6.66e-16          6    6      0     60000    2030100
+Schubert Broyden n=100     1x0    Newton                         6.66e-16          5    5      0     50000    1691750
+Schubert Broyden n=100     1.1x0  Huang                          8.88e-16          5    5      0     50000    7725000
+Schubert Broyden n=100     1.1x0  modified Huang                 8.88e-16          5    5      0     50000   12725000
+Schubert Broyden n=100     1.1x0  Huang (orthonormal, Brent)     8.88e-16          5    5      0     50000   10150000
+Schubert Broyden n=100     1.1x0  implicit LU (Brown)            8.88e-16          5    5      0     50000    1691750
+Schubert Broyden n=100     1.1x0  Newton                         6.66e-16          5    5      0     50000    1691750
+Schubert Broyden n=100     10x0   Huang                          8.88e-16         10   10      0    100000   15450000
+Schubert Broyden n=100     10x0   modified Huang                 8.88e-16         10   10      0    100000   25450000
+Schubert Broyden n=100     10x0   Huang (orthonormal, Brent)     8.88e-16         10   10      0    100000   20300000
+Schubert Broyden n=100     10x0   implicit LU (Brown)            6.66e-16         10   10      0    100000    3383500
+Schubert Broyden n=100     10x0   Newton                         8.88e-16          8    8      0     80000    2706800
+Schubert Broyden n=100     100x0  Huang                          8.88e-16         14   14      0    140000   21630000
+Schubert Broyden n=100     100x0  modified Huang                 8.88e-16         14   14      0    140000   35630000
+Schubert Broyden n=100     100x0  Huang (orthonormal, Brent)     8.88e-16         13   13      0    130000   26390000
+Schubert Broyden n=100     100x0  implicit LU (Brown)            8.88e-16         13   13      0    130000    4398550
+Schubert Broyden n=100     100x0  Newton                         8.88e-16         11   11      0    110000    3721850
+
+=== Part 2: finite-difference Jacobian, cost to reach ||F||inf <= 1e-10 ===
+function                   method / derivatives                 it     derivs    f_i evals  derivs/it
+Schubert Broyden n=50      Newton, FD                            4      10000        10450       2500 
+Schubert Broyden n=50      implicit LU, full FD                  4      10000        10450       2500 
+Schubert Broyden n=50      implicit LU (Brown), reduced FD       4       5100         5550       1275 
+Schubert Broyden n=50      orthonormal Huang (Brent), red. FD    4       5100         5550       1275 
+
+Schubert Broyden n=200     Newton, FD                            4     160000       161800      40000 
+Schubert Broyden n=200     implicit LU, full FD                  4     160000       161800      40000 
+Schubert Broyden n=200     implicit LU (Brown), reduced FD       4      80400        82200      20100 
+Schubert Broyden n=200     orthonormal Huang (Brent), red. FD    4      80400        82200      20100 
+
+Brown almost linear n=20   Newton, FD                            4       1600         2320        400 (brk)
+Brown almost linear n=20   implicit LU, full FD                  8       3200         3540        400 
+Brown almost linear n=20   implicit LU (Brown), reduced FD       8       1680         2020        210 
+Brown almost linear n=20   orthonormal Huang (Brent), red. FD    4        840         1020        210 
+
+extended Rosenbrock n=100  Newton, FD                           12     120000       125500      10000 
+extended Rosenbrock n=100  implicit LU, full FD                  2      20000        20500      10000 
+extended Rosenbrock n=100  implicit LU (Brown), reduced FD       2      10100        10600       5050 
+extended Rosenbrock n=100  orthonormal Huang (Brent), red. FD    2      10100        10600       5050 
+
+=== Part 3: cost per iteration vs n (Schubert Broyden, analytic gradients) ===
+     n method                         it        mult/it     mult/n^3        ms/it
+    50 Huang                           4      1.988e+05        1.590        0.174
+    50 modified Huang                  4      3.238e+05        2.590        0.232
+    50 Huang (orthonormal, Brent)      4      2.575e+05        2.060        0.199
+    50 implicit LU (Brown)             4      4.292e+04        0.343        0.040
+    50 Newton                          4      4.292e+04        0.343        0.031
+   100 Huang                           4      1.545e+06        1.545        1.336
+   100 modified Huang                  4      2.545e+06        2.545        1.760
+   100 Huang (orthonormal, Brent)      4      2.030e+06        2.030        1.377
+   100 implicit LU (Brown)             4      3.384e+05        0.338        0.319
+   100 Newton                          4      3.384e+05        0.338        0.264
+   200 Huang                           4      1.218e+07        1.522        9.482
+   200 modified Huang                  4      2.018e+07        2.522       13.684
+   200 Huang (orthonormal, Brent)      4      1.612e+07        2.015        9.193
+   200 implicit LU (Brown)             4      2.687e+06        0.336        2.138
+   200 Newton                          4      2.687e+06        0.336        1.616
+   400 Huang                           4      9.672e+07        1.511      108.174
+   400 modified Huang                  4      1.607e+08        2.511      114.805
+   400 Huang (orthonormal, Brent)      4      1.285e+08        2.007       56.491
+   400 implicit LU (Brown)             4      2.141e+07        0.335       11.215
+   400 Newton                          4      2.141e+07        0.335        8.310

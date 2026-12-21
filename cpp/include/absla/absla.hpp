@@ -15,6 +15,8 @@
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
+//   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
+//   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
@@ -27,6 +29,8 @@
 #include "krylov.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"
+#include "nonlinear.hpp"
+#include "nonlinear_problems.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
