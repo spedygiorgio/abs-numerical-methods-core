@@ -19,6 +19,52 @@ is in `.gitignore`). The arXiv preprints in `papers/pdf/` are freely redistribut
 | JCAM00b | Luksan, Spedicato, *Variable metric methods for unconstrained optimization and nonlinear least squares*, JCAM 124 (2000) 61-95 | `1-s2.0-S0377042700004209-main.pdf` | background (not ABS) |
 | SIAM91 | Ariyawansa, review of the ABS book, SIAM Review 33 (1991) | `Ariyawansa-SIAMReview-1991.pdf` | context |
 
+| BROY85 | Broyden, *On the numerical stability of Huang's and related methods*, JOTA 47 (1985) 401-412 | `BF00942188.pdf` | stability of Huang, optimally stable methods |
+
 `DSP_MaMIMO_Trans_published.pdf` (Massive MIMO, IEEE TSP 2018) does not mention ABS methods.
 
-| BROY85 | Broyden, On the numerical stability of Huang's and related methods, JOTA 47 (1985) 401-412 | papers/BF00942188.pdf (local only) |
+## Academia.edu download (2026-12-21)
+
+Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also
+contains an installer, `Academia Library Setup.exe`, that is not needed). All files below are
+born-digital or have a good text layer (pdftotext works); none contains a source-code listing.
+
+### New and useful for the project
+
+| Key | Reference | Local file | Use |
+|---|---|---|---|
+| GS07 | Galántai, Spedicato, *ABS methods for nonlinear systems of algebraic equations*, Unibg Serie Ricerca (2007), 27 pp. | `ABS_methods_for_nonlinear_systems_of_alg.pdf` | WISHLIST 11 / ROADMAP 5.6: survey of nonlinear ABS (Brent, Brown, block, reprojection), phase 6 |
+| SY90 | Spedicato, Yang, *Optimally conditioned scaled ABS algorithms for linear systems*, JOTA 67 (1990) | `Optimally_conditioned_scaled_ABS_algorit.pdf` | choice of the scaling parameter that minimises the condition of the update; scaled class, PLSS note |
+| AMP04 | Amini, Mahdavi-Amiri, Peyghami, *ABS-type methods for full row rank systems using a new rank two update*, Bull. Austral. Math. Soc. 70 (2004) 17-34 | `ABS_type_methods_for_solving_full_row_ra.pdf` | two equations per step, ceil(m/2) steps: block / R5 |
+| ASA17 | Asadbeigi, Paripour, Babolian, Javadi, *General solution of full row rank linear systems using a new compression ABS model*, Math. Sci. 11 (2017) 333-343 (open access) | `General_solution_of_full_row_rank_linear.pdf` | two-step ABS, Abaffian shrinks by two rows per step |
+| AM04 | Amini, *Solving rank one revised linear systems by the scaled ABS method*, ANZIAM J. 46 (2004) 225-236 | `Solving_rank_one_revised_linear_systems.pdf` | update of the general solution after a rank-one change: `IncrementalLX`, active sets |
+| BER89 | Bertocchi, *Numerical experiments with ABS algorithms for linear systems on a parallel machine*, JOTA 60 (1989) | `Numerical_experiments_with_ABS_algorithm.pdf` | sequential vs parallel, full and band matrices; historical baseline for the blocked LX |
+| SBD-IPM | Spedicato, Bonomi, Del Popolo, *ABS solution of normal equations of second kind and application to the primal-dual interior point method for LP* (three versions: Serie Ricerca with Bonomi only, and two later drafts) | `Application_of_Abs_Methods_to_the_Primal.pdf`, `ABS_Solution_of_equations_of_second_kind.pdf`, `ABS_Solution_of_Normal_Equations_of_Seco.pdf` | Huang on `A D A^T` in IPM, claims residuals up to 16 orders lower; a testable target for `kkt.hpp` |
+| ESM04 | Esmaeili, Mahdavi-Amiri, Spedicato, *Explicit ABS solution of a class of linear inequality systems and LP problems*, Bull. Iranian Math. Soc. 30 (2004) 21-38 | `Explicit_Abs_Solution_of_a_Class_of_Line.pdf` | inequalities, phase 6 |
+| GRM21 | Golpar-Raboky, Mahdavi-Amiri, *A generalization of the ABS algorithms and its application to some special real and integer matrix factorizations*, IJNAO 12 (2021) 301-314 | `A_generalization_of_the_ABS_algorithms_a.pdf` | factorizations, integer ABS (recent, active group) |
+| SLC18 | Shirabayashi, Lopes, Castelani, *A note on the equivalence of Broyden and block ABS methods*, AMO 20 (2018) | `A_Note_On_The_Equivalence_Of_Broyden_And.pdf` | nonlinear block ABS = Broyden; phase 6 |
+| HDX09 | Han, Del Popolo, Xia, *An ABS algorithm for a class of systems of stochastic linear equations*, arXiv:0901.4036 | `An_Abs_Algorithm_for_a_Class_of_Systems.pdf` | stochastic extension (low priority; free on arXiv) |
+| Fuzzy | Fariborzi Araghi, Hosseinzadeh (2012) fuzzy Sylvester and dual fuzzy systems; Ghanbari, Ghorbani-Moghadam (2019) fuzzy QP | `ABS_Method_for_Solving_Fuzzy_Sylvester_M.pdf`, `Solution_of_General_Dual_Fuzzy_Linear_Sy.pdf`, `Solving_fuzzy_quadratic_programming_prob.pdf` | applications of Huang; low priority |
+| LP-IJSR | Sorosh, Jebran, Fakhri, *Linear programming using ABS method*, IJSR (2019/20), 4 pp. | `Linear_Programming_Using_ABS_Method.pdf` | low-quality venue, low priority |
+
+### Duplicates of files already in the repository
+
+- `ABS_Algorithms_for_Linear_Systems_and_Op.pdf` = arXiv math/0105056 (`papers/pdf`)
+- `Abs_Algorithms_for_Linear_Equations_and.pdf` = arXiv math/0105074
+- `Computational_Experiments_with_Abs_Algor.pdf` = arXiv math/0105076
+- `Numerical_Performance_of_Abs_Codes_for_N.pdf` = arXiv math/0106029
+- `ABS_methods_and_ABSPACK_for_linear_syste.pdf` = arXiv astro-ph/0209241
+- `ABS_methods_for_continuous_and_integer_l.pdf` = CEJOR10
+- `A_class_of_ABS_algorithms_for_Diophantin.pdf` = NM01 (another copy)
+- `The_local_convergence_of_ABS_methods_for.pdf` = NM87
+- the bundle's own main paper (`PDFs/ABS_algorithms_for_linear_equations_and.pdf` in the zip) = JCAM00
+
+### Not about ABS methods
+
+Suggested by Academia because of the word "abs": they are about **absolute value equations**
+`Ax - |x| = b`, unrelated to ABS algorithms. `An_overview_of_absolute_value_equations.pdf`,
+`A_new_concave_minimization_algorithm_for.pdf`, `An_efficient_method_for_optimal_correcti.pdf`,
+`An_improved_generalized_Newton_method_fo.pdf`, `Generalized_AOR_Method_for_Solving_Absol.pdf`,
+`Generalized_symmetric_accelerated_over_r.pdf`, `Mixed_Integer_Linear_Programming_Method.pdf`,
+`On_the_unique_solvability_and_numerical.pdf`, `Some_techniques_for_solving_absolute_val.pdf`.
+They can be deleted.
