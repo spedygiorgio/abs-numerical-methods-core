@@ -138,3 +138,8 @@ add_test(NAME test_craig COMMAND test_craig)
 
 add_executable(benchmark_craig examples/benchmark_craig.cpp)
 target_link_libraries(benchmark_craig absla)
+
+# PLSS (Brust-Saunders 2023) = scaled ABS with H_1 = W, v_i = sketch, z_i = w_i = A^T v_i
+add_executable(test_plss tests/test_plss.cpp)
+target_link_libraries(test_plss absla)
+add_test(NAME test_plss COMMAND test_plss)
