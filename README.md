@@ -119,6 +119,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
 | `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
+| `two_step.hpp` | two equations per step (`solve_two_step`), after Amini et al. 2004 (rank-two update) and Asadbeigi et al. 2017, with a stable rotation in place of the residual scaling. Results in `docs/TWO_STEP.md` |
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
 | `incremental.hpp` | `IncrementalLX`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
 | `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
@@ -143,7 +144,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 28 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 29 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -180,6 +181,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.
 * `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.
+* `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
 * `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
 * `test_abs`, `test_generic`: earlier regression tests.
 

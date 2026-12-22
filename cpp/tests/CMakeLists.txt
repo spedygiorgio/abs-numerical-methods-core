@@ -20,6 +20,7 @@ foreach(name
     test_lp
     test_implicit_qr
     test_block_huang
+    test_two_step
     test_diophantine
     test_xia
     test_qp
