@@ -139,6 +139,14 @@ add_test(NAME test_craig COMMAND test_craig)
 add_executable(benchmark_craig examples/benchmark_craig.cpp)
 target_link_libraries(benchmark_craig absla)
 
+# Nonlinear ABS class (nonlinear.hpp) and its comparison with Newton
+add_executable(test_nonlinear tests/test_nonlinear.cpp)
+target_link_libraries(test_nonlinear absla)
+add_test(NAME test_nonlinear COMMAND test_nonlinear)
+
+add_executable(benchmark_nonlinear examples/benchmark_nonlinear.cpp)
+target_link_libraries(benchmark_nonlinear absla)
+
 # PLSS (Brust-Saunders 2023) = scaled ABS with H_1 = W, v_i = sketch, z_i = w_i = A^T v_i
 add_executable(test_plss tests/test_plss.cpp)
 target_link_libraries(test_plss absla)
