@@ -18,7 +18,8 @@ foreach(name
     test_normal_equations
     test_lp
     test_implicit_qr
-    test_block_huang)
+    test_block_huang
+    test_two_step)
   add_executable(${name} ${name}.cpp)
   target_link_libraries(${name} absla)
   add_test(NAME ${name} COMMAND ${name})

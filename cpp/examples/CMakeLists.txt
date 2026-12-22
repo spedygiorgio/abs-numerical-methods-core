@@ -100,6 +100,14 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_compile_definitions(benchmark_implicit_qr PRIVATE HAVE_LAPACKE)
 endif()
 
+# Two equations per step (two_step.hpp): Amini et al. 2004, Asadbeigi et al. 2017
+add_executable(benchmark_two_step benchmark_two_step.cpp)
+target_link_libraries(benchmark_two_step absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_two_step ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_two_step PRIVATE HAVE_LAPACKE)
+endif()
+
 # The compiled library, through its C interface, against LAPACK
 add_executable(benchmark_abspack benchmark_abspack.cpp)
 target_link_libraries(benchmark_abspack abspack)

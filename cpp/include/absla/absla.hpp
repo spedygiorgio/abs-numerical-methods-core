@@ -11,6 +11,7 @@
 //   implicit_qr.hpp    compact implicit QR for least squares, with reprojection of search and
 //                      scaling vectors                              (implicit_qr_least_squares)
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
+//   two_step.hpp       two equations per step, rank-two update of the Abaffian  (solve_two_step)
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
@@ -47,3 +48,4 @@
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
+#include "two_step.hpp"

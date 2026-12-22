@@ -87,7 +87,8 @@ Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
   (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
 - rank-one revised systems: update of the general solution after a rank-one change [AM04]
-- two equations per step (rank-two update) [AMP04, ASA17]
+- two equations per step (rank-two update) [AMP04, ASA17]: DONE (`two_step.hpp`, `docs/TWO_STEP.md`);
+  it is a scaled ABS method with one-equation steps, same cost as implicit LX
 - linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07]; explicit solution for m <= n [ESM04])
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
