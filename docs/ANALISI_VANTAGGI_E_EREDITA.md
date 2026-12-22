@@ -1,7 +1,7 @@
 # Metodi ABS oggi: dove servono, cosa manca, chi può raccoglierne l'eredità
 
 Documento di lavoro, 20 dicembre 2026. Basato sui benchmark del pacchetto `absla` (README su `main`,
-PR #1 e PR #2 non ancora unite, risultati in `docs/results/`) e su una ricerca sul web (arXiv,
+PR #1 e PR #2, risultati in `docs/results/`) e su una ricerca sul web (arXiv,
 editori, siti universitari, GitHub). Le affiliazioni vengono dalle pubblicazioni citate e possono
 essere cambiate: vanno verificate prima di scrivere a qualcuno.
 
@@ -182,8 +182,8 @@ di Giorgio e inviate da lui.
 
 ## Fonti principali
 
-* Benchmark: `README.md` su `main`, PR [#1](https://github.com/spedygiorgio/abs-numerical-methods/pull/1)
-  e [#2](https://github.com/spedygiorgio/abs-numerical-methods/pull/2), `docs/results/`.
+* Benchmark: `README.md` su `main`, PR [#1](https://github.com/spedygiorgio/abs-numerical-methods-core/pull/1)
+  e [#2](https://github.com/spedygiorgio/abs-numerical-methods-core/pull/2), `docs/results/`.
 * Brust, Saunders, *PLSS: A Projected Linear Systems Solver*, SIAM J. Sci. Comput. 45 (2023),
   [arXiv 2207.07615](https://arxiv.org/abs/2207.07615).
 * Abaffy, Moriggia, Miskolc Math. Notes 25 (2024) 5-19, [real.mtak.hu](https://real.mtak.hu/id/eprint/196488).

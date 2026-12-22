@@ -1,7 +1,7 @@
 # ABS numerical methods
 
 Recovery and modern re-implementation of the **ABS (Abaffy-Broyden-Spedicato) algorithms**
-for linear (and later nonlinear) systems of equations, developed from 1984 by J. Abaffy,
+for linear and nonlinear systems of equations, developed from 1984 by J. Abaffy,
 C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran...).
 
 ## Layout
@@ -14,6 +14,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
 | `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
 | `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
+| `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 
 ## The C++ library (`cpp/`)
@@ -115,6 +116,10 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
+| `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
+| `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
+| `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
+| `incremental.hpp` | `IncrementalLX`: equations added one at a time |
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
 | `normal_equations.hpp` | normal equations of the second kind `A A^T x = b` (interior point methods) without forming `A A^T` (`solve_normal_second_kind`, `ScaledNormalEquations`), after Spedicato-Bonomi 2007. Results in `docs/NORMAL_EQUATIONS.md` |
@@ -127,7 +132,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 17 programs)
+## Tests (`ctest`, 19 programs)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -154,6 +159,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.
+* `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
@@ -407,6 +413,6 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 - Sparse: run `benchmark_sparse` on SuiteSparse matrices; KKT systems with sparse constraints in limited memory (plan C3).
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
-- Nonlinear ABS (math/0106029) once the Fortran 77 sources are recovered.
+- Nonlinear: block and quasi-Newton ABS methods, nonlinear least squares (see `docs/NONLINEAR_ABS.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Python bindings, possible Rust port of the same API.
