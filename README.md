@@ -18,8 +18,12 @@ in a few ill-conditioned cases.
 | Quadratic programming | `quadprog` | Same method (Goldfarb-Idnani), our code about 1.4x slower |
 | Ill-conditioned iterative problems | CG, LSQR | Converges where they stall. Full re-orthogonalisation does the same for less |
 | Linear programming, nearly dependent constraints | refined Cholesky | More accurate with Huang's method; 2-3x slower, no gain on 13 of 14 Netlib problems |
+| Two equations per step | implicit LX, one equation | Same accuracy and cost, if the pair is combined by a rotation. The published scaling loses digits, and the claimed gain in accuracy did not show |
+| Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
+| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. Quasi-Newton ABS is fast on easy problems, not more robust than Broyden |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
+| Integer (Diophantine) systems | not compared | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. FLINT, PARI and NTL are expected to be much faster |
 
 The details, with the measurements, are in the sections below and in `docs/`.
 
