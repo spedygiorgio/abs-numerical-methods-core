@@ -127,6 +127,7 @@ ASA17, equazione 1 per AMP04.
   Huang modificato.
 
 **Nota su Huang a blocchi.** Nella tabella 3 del benchmark `solve_block_huang` con blocco 64 perde
-accuratezza sui sistemi mal condizionati (errore 1.2e-5 a cond 1e10, contro 1.4e-7 con blocco 1 o 2).
-Una causa probabile, non verificata, è che dentro il blocco le righe non vengono riproiettate contro la
-base precedente. Quel codice non è stato toccato qui.
+accuratezza sui sistemi mal condizionati (errore 1.2e-5 a cond 1e10, contro 1.4e-7 con blocco 1 o 2): dentro
+il blocco le righe non venivano riproiettate contro la base precedente. La misura è anteriore alla
+correzione, descritta in `docs/IMPLICIT_QR_BLOCK_HUANG.md` (PR 22), che riporta il blocco 64 all'accuratezza
+del blocco 1.

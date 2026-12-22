@@ -121,10 +121,16 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
 | `two_step.hpp` | two equations per step (`solve_two_step`), after Amini et al. 2004 (rank-two update) and Asadbeigi et al. 2017, with a stable rotation in place of the residual scaling. Results in `docs/TWO_STEP.md` |
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
-| `incremental.hpp` | `IncrementalLX`: equations added one at a time |
+| `incremental.hpp` | `IncrementalLX`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
+| `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
+| `xia.hpp` | **Xia's symmetric algorithm** (`XiaAbaffian`: Huang with `H_1 = G^-1`), rows added and removed in O(n^2), BFGS update of `G` |
+| `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), nearest feasible point |
+| `feasible_direction.hpp` | smooth `f` with linear constraints (`minimize_linear_constraints`): Wolfe, Rosen and Xia as one ABS class. Results of the three headers in `docs/XIA_FEASIBLE_DIRECTIONS.md` |
 | `normal_equations.hpp` | normal equations of the second kind `A A^T x = b` (interior point methods) without forming `A A^T` (`solve_normal_second_kind`, `ScaledNormalEquations`), after Spedicato-Bonomi 2007. Results in `docs/NORMAL_EQUATIONS.md` |
+| `explicit_inequalities.hpp` | **all** the solutions of `A x <= b` (m <= n, full rank) with a formula, and the LP `max c^T x` on that set without iterations (Esmaeili, Mahdavi-Amiri, Spedicato 2004) |
+| `linear_inequalities.hpp` | a point with `A x = b`, `C x <= d`, any size and rank, or a certificate that none exists (after Pang, Spedicato, Xia, Wang 2007). Results of the two headers in `docs/LINEAR_INEQUALITIES.md` |
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG (optionally with full re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
@@ -132,10 +138,13 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
 | `nonlinear_multistep.hpp` | multistep block ABS (order t+2 with one Jacobian per iteration) and quasi-Newton ABS (one Jacobian in total, O(n^2) per iteration), from the Galántai-Spedicato 2007 survey. Results in `docs/NONLINEAR_MULTISTEP.md` |
+| `nonlinear_least_squares.hpp` | **nonlinear least squares** min f^T f (`solve_nonlinear_least_squares`): orthogonally scaled ABS sweeps, with Gauss-Newton and Levenberg-Marquardt as the reference variant of the same code. Automatic derivatives in `forward_ad.hpp`, test problems in `nonlinear_ls_problems.hpp`. Results in `docs/NONLINEAR_LEAST_SQUARES.md` |
+| `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
+| `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 21 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 29 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -148,6 +157,13 @@ All code is commented for readers who do not know the ABS literature.
   Moore-Penrose conditions) and underdetermined cases.
 * `test_kkt`: null-space and full-system solvers against dense LU, positive definite and indefinite `G`,
   redundant and incompatible constraints.
+* `test_explicit_inequalities`, `test_linear_inequalities`: the statements of the two papers one by one;
+  3000 degenerate integer systems where every answer is proved, by substitution or by a Farkas certificate.
+* `test_xia`, `test_qp`, `test_feasible_direction`: Xia's Abaffian against its definition, also after
+  thousands of added and removed rows; QP against exhaustive search over the active sets; the three
+  feasible-direction methods against their classical formulas and on Hock-Schittkowski problems.
+* `test_rank_one`: general solution after a rank-one change for seven ABS methods, every case of Amini's
+  theorem (rank up, down, no solution), thousands of mixed updates of the streaming LX.
 * `test_krylov`: ABS-CG / ABS-GMRES / ABS-LSQR in operator form give the same iterates as the
   dense ABS engine and as textbook CG / GMRES / LSQR (differences 1e-16 after 6 steps); all
   solvers converge on sparse Poisson, convection-diffusion and least-squares problems, also
@@ -160,11 +176,13 @@ All code is commented for readers who do not know the ABS literature.
 * `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
+* `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
 * `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.
 * `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.
 * `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
+* `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
@@ -420,7 +438,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 - Sparse: run `benchmark_sparse` on SuiteSparse matrices; KKT systems with sparse constraints in limited memory (plan C3).
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
-- Nonlinear: block and quasi-Newton ABS methods, nonlinear least squares (see `docs/NONLINEAR_ABS.md`).
+- Nonlinear least squares: quasi-Newton correction of the second-order term, variable ordering (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Python bindings, possible Rust port of the same API.
 

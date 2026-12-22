@@ -14,12 +14,25 @@ foreach(name
     test_kkt_sparse
     test_craig
     test_nonlinear
+    test_nonlinear_least_squares
     test_plss    # PLSS (Brust-Saunders 2023) = scaled ABS method, see notes/plss-abs
     test_normal_equations
     test_lp
     test_implicit_qr
     test_block_huang
-    test_two_step)
+    test_two_step
+    test_diophantine
+    test_xia
+    test_qp
+    test_feasible_direction
+    test_rank_one)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} absla)
+  add_test(NAME ${name} COMMAND ${name})
+endforeach()
+
+# Linear inequalities: the explicit solution (ESM04) and the two-stage method (MCM07)
+foreach(name test_explicit_inequalities test_linear_inequalities)
   add_executable(${name} ${name}.cpp)
   target_link_libraries(${name} absla)
   add_test(NAME ${name} COMMAND ${name})
