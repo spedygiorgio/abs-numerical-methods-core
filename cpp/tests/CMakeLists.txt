@@ -21,7 +21,8 @@ foreach(name
     test_block_huang
     test_xia
     test_qp
-    test_feasible_direction)
+    test_feasible_direction
+    test_rank_one)
   add_executable(${name} ${name}.cpp)
   target_link_libraries(${name} absla)
   add_test(NAME ${name} COMMAND ${name})

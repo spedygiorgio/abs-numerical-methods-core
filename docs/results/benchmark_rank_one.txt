@@ -1,0 +1,28 @@
+# benchmark_rank_one (cmake -DABSLA_NATIVE=ON), OMP_NUM_THREADS=1, Intel(R) Xeon(R) Processor @ 2.80GHz
+
+Table 1. Milliseconds for one change of rank one
+    m     n |  LX update  LX rebuild  ratio |  Amini (Huang)  Huang rebuild
+   50   100 |      0.007        0.10     13 |          0.129            0.9
+  100   100 |      0.023        0.22     10 |          0.212            2.2
+  100   200 |      0.034        0.74     22 |          0.485            8.1
+  200   200 |      0.095        1.65     17 |          1.090           27.7
+  200   400 |      0.171        6.90     40 |             -              -
+  400   400 |      0.420       15.90     38 |             -              -
+  400   800 |      0.786       62.31     79 |             -              -
+  800   800 |      1.885      131.34     70 |             -              -
+
+Table 2. A row replaced k times, m = 50, n = 100 (relative residual |Ax-b| / (|A||x|+|b|))
+     k |  x carried along:  |x|   residual |  solve(b):  |x|   residual |  error of B^-1 | rebuilt: residual
+     1 |               2.6e+00    5.9e-17 |         2.3e+00    7.2e-17 |        9.1e-16 |           5.2e-17
+    10 |               4.5e+00    6.5e-17 |         2.6e+00    9.5e-17 |        1.6e-15 |           4.8e-17
+   100 |               2.3e+02    2.0e-16 |         2.3e+00    2.4e-16 |        4.7e-15 |           5.9e-17
+  1000 |               1.8e+17    8.8e-16 |         2.6e+00    9.1e-16 |        1.6e-14 |           3.3e-17
+  3000 |               2.0e+50    1.2e-15 |         3.4e+00    1.3e-15 |        2.9e-14 |           4.2e-17
+
+Table 3. v = A^T w + eps * noise: s = H v is almost zero.  m = 20, n = 40, Huang
+    eps |  zero test of the paper: |x|  |Ax-b| |  balanced pivot: |x|  |Ax-b| |  LX update: |x|  |Ax-b|
+  1e-01 |                      9.9e+00   1e-14 |              1.8e+00   3e-15 |         2.6e+00   4e-15
+  1e-03 |                      9.9e+02   9e-13 |              1.7e+00   2e-15 |         2.4e+00   3e-15
+  1e-05 |                      9.9e+04   7e-11 |              1.7e+00   3e-15 |         2.4e+00   3e-15
+  1e-07 |                      9.9e+06   8e-09 |              1.7e+00   2e-15 |         2.4e+00   5e-15
+  1e-09 |                      1.7e+00   2e-15 |              1.7e+00   2e-15 |         2.4e+00   4e-15

@@ -11,6 +11,8 @@
 //   implicit_qr.hpp    compact implicit QR for least squares, with reprojection of search and
 //                      scaling vectors                              (implicit_qr_least_squares)
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
+//   rank_one.hpp       general solution of (A + u v^T) x = b from the one of A x = b, for any scaled
+//                      ABS method (Amini 2004); for repeated changes see incremental.hpp
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
@@ -49,6 +51,7 @@
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
 #include "quadratic_programming.hpp"
+#include "rank_one.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
