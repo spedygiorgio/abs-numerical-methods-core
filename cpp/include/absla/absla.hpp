@@ -10,6 +10,7 @@
 //   implicit_lx.hpp    compact implicit LU/LX with factors and null space      (solve_implicit)
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
+//   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
@@ -31,6 +32,7 @@
 #include "matrix.hpp"
 #include "nonlinear.hpp"
 #include "nonlinear_problems.hpp"
+#include "normal_equations.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"

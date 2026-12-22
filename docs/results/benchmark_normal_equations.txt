@@ -1,0 +1,113 @@
+TABLE 1: Micchelli matrix a_ij = |i-j|, first m rows, n = 200
+     m  method          rank      error   normal res normal/||b||  stage 1 res  stage 2 res
+     2  direct Huang       2    4.8e-12      1.3e-10      1.8e-17            -            -
+     2  Cholesky           2    2.5e-16      4.1e-10      5.5e-17            -            -
+     2  ABS paper          2    3.9e-12      1.0e-10      1.3e-17      8.2e-10      4.3e-13
+     2  ABS reuse          2    3.9e-12      4.2e-10      5.6e-17      8.2e-10      3.0e-13
+        ||b|| = 7.4e+06, so storing b in double already costs up to 8.2e-10
+    50  direct Huang      50    3.8e-07      1.5e-07      2.4e-16            -            -
+    50  Cholesky          50    2.8e-07      2.2e-07      3.4e-16            -            -
+    50  ABS paper         50    3.2e-07      2.6e-07      4.0e-16      1.6e-07      3.1e-11
+    50  ABS reuse         50    3.2e-07      1.6e-07      2.5e-16      1.6e-07      2.1e-11
+        ||b|| = 6.4e+08, so storing b in double already costs up to 7.0e-08
+   100  direct Huang     100    7.1e-07      3.6e-07      2.9e-16            -            -
+   100  Cholesky         100    5.9e-07      4.0e-07      3.2e-16            -            -
+   100  ABS paper        100    5.3e-07      5.0e-07      4.1e-16      3.2e-07      4.8e-11
+   100  ABS reuse        100    5.3e-07      3.1e-07      2.5e-16      3.2e-07      4.3e-11
+        ||b|| = 1.2e+09, so storing b in double already costs up to 1.4e-07
+   150  direct Huang     150    1.1e-06      6.2e-07      3.6e-16            -            -
+   150  Cholesky         150    1.2e-06      8.2e-07      4.8e-16            -            -
+   150  ABS paper        150    1.4e-06      5.7e-07      3.3e-16      5.7e-07      7.0e-11
+   150  ABS reuse        150    1.4e-06      6.1e-07      3.6e-16      5.7e-07      7.8e-11
+        ||b|| = 1.7e+09, so storing b in double already costs up to 1.9e-07
+   198  direct Huang     198    1.9e-06      9.6e-07      3.7e-16            -            -
+   198  Cholesky         198    2.2e-06      1.6e-06      6.2e-16            -            -
+   198  ABS paper        198    2.5e-06      1.3e-06      5.1e-16      1.2e-06      1.3e-10
+   198  ABS reuse        198    2.5e-06      2.7e-06      1.0e-15      1.2e-06      2.3e-10
+        ||b|| = 2.6e+09, so storing b in double already costs up to 2.9e-07
+
+TABLE 2: Householder matrix, columns scaled by 10^1, 10^-1, n = 200
+     m  method          rank      error   normal res normal/||b||  stage 1 res  stage 2 res
+     2  direct Huang       2    3.9e-15      2.6e-13      2.6e-15            -            -
+     2  Cholesky           2    3.9e-15      2.5e-13      2.5e-15            -            -
+     2  ABS paper          2    4.2e-15      2.3e-13      2.3e-15      2.4e-13      1.8e-15
+     2  ABS reuse          2    4.2e-15      2.5e-13      2.5e-15      2.4e-13      4.4e-16
+        ||b|| = 9.9e+01, so storing b in double already costs up to 1.1e-14
+    50  direct Huang      50    3.9e-12      7.0e-13      1.8e-15            -            -
+    50  Cholesky          50    9.2e-13      6.9e-13      1.8e-15            -            -
+    50  ABS paper         50    6.8e-13      2.3e-12      5.8e-15      2.1e-12      6.4e-14
+    50  ABS reuse         50    6.8e-13      2.1e-12      5.4e-15      2.1e-12      3.1e-14
+        ||b|| = 4.0e+02, so storing b in double already costs up to 4.3e-14
+   100  direct Huang     100    2.5e-11      1.1e-12      2.3e-15            -            -
+   100  Cholesky         100    2.6e-12      8.2e-13      1.6e-15            -            -
+   100  ABS paper        100    2.3e-12      2.2e-12      4.4e-15      2.2e-12      6.2e-14
+   100  ABS reuse        100    2.3e-12      2.2e-12      4.5e-15      2.2e-12      2.3e-14
+        ||b|| = 5.0e+02, so storing b in double already costs up to 5.5e-14
+   150  direct Huang     150    4.4e-11      2.1e-12      3.1e-15            -            -
+   150  Cholesky         150    1.1e-11      1.6e-12      2.3e-15            -            -
+   150  ABS paper        150    9.6e-12      3.0e-12      4.3e-15      1.7e-12      2.6e-13
+   150  ABS reuse        150    9.6e-12      1.8e-12      2.6e-15      1.7e-12      5.6e-14
+        ||b|| = 6.8e+02, so storing b in double already costs up to 7.5e-14
+   198  direct Huang     198    1.3e-10      4.3e-12      4.3e-15            -            -
+   198  Cholesky         198    1.3e-11      2.1e-12      2.1e-15            -            -
+   198  ABS paper        198    1.3e-11      7.0e-12      7.1e-15      2.3e-12      5.9e-13
+   198  ABS reuse        198    1.3e-11      2.2e-12      2.2e-15      2.3e-12      5.4e-14
+        ||b|| = 9.9e+02, so storing b in double already costs up to 1.1e-13
+
+TABLE 3: Householder matrix, columns scaled by 10^5, 10^-5, n = 200
+     m  method          rank      error   normal res normal/||b||  stage 1 res  stage 2 res
+     2  direct Huang       2    0.0e+00      9.5e-11      9.6e-21            -            -
+     2  Cholesky           2    2.2e-16      2.2e-06      2.2e-16            -            -
+     2  ABS paper          2    1.1e-15      1.1e-07      1.1e-17      1.5e-06      1.6e-11
+     2  ABS reuse          2    9.2e-16      2.2e-06      2.2e-16      1.5e-06      6.5e-12
+        ||b|| = 9.9e+09, so storing b in double already costs up to 1.1e-06
+    50  direct Huang      26    3.5e-15      3.4e-05      8.7e-16            -            -
+    50  Cholesky      breakdown (pivot <= 0)
+    50  ABS paper         50    2.4e+01      1.9e-04      4.9e-15      1.8e-04      6.1e-10
+    50  ABS reuse         50    2.4e+01      1.8e-04      4.5e-15      1.8e-04      1.4e-10
+        ||b|| = 4.0e+10, so storing b in double already costs up to 4.3e-06
+   100  direct Huang      51    1.1e-14      1.1e-04      2.1e-15            -            -
+   100  Cholesky      breakdown (pivot <= 0)
+   100  ABS paper        100    4.9e+01      2.3e-04      4.5e-15      1.9e-04      1.6e-09
+   100  ABS reuse        100    4.9e+01      1.9e-04      3.7e-15      1.9e-04      2.9e-10
+        ||b|| = 5.0e+10, so storing b in double already costs up to 5.5e-06
+   150  direct Huang      76    2.6e-14      2.5e-04      3.6e-15            -            -
+   150  Cholesky      breakdown (pivot <= 0)
+   150  ABS paper        150    7.4e+01      2.0e-04      2.9e-15      1.4e-04      2.6e-09
+   150  ABS reuse        150    7.4e+01      1.3e-04      1.8e-15      1.4e-04      8.0e-10
+        ||b|| = 6.8e+10, so storing b in double already costs up to 7.5e-06
+   198  direct Huang     100    4.7e-14      4.6e-04      4.7e-15            -            -
+   198  Cholesky      breakdown (pivot <= 0)
+   198  ABS paper        198    9.8e+01      6.3e-04      6.4e-15      8.6e-05      6.3e-09
+   198  ABS reuse        198    9.8e+01      9.3e-05      9.5e-16      8.6e-05      5.8e-10
+        ||b|| = 9.9e+10, so storing b in double already costs up to 1.1e-05
+
+TABLE 4a: B random 60 x 150, s_j log-uniform in [10^-k, 10^k]:
+         worst ||A A^T x - b|| / ||b|| over 21 scalings  (worst error in x)
+   k               Cholesky              ABS paper        ABS fixed basis              ABS reuse    reuse, dep_tol 1e-6
+   0      4.2e-16 (1.0e-15)      2.7e-15 (3.8e-15)      2.7e-15 (3.8e-15)      5.4e-16 (7.8e-16)      5.4e-16 (7.8e-16)
+   1      8.5e-16 (3.3e-14)      6.1e-15 (1.6e-14)      6.3e-15 (1.7e-14)      7.4e-16 (1.5e-14)      7.4e-16 (1.5e-14)
+   2      8.8e-16 (2.5e-12)      1.0e-14 (1.5e-12)      1.2e-14 (1.5e-12)      8.1e-16 (1.5e-12)      8.1e-16 (1.5e-12)
+   3      9.2e-16 (5.2e-10)      9.7e-15 (1.2e-10)      7.7e-15 (1.2e-10)      7.4e-16 (1.2e-10)      7.4e-16 (1.2e-10)
+   4      9.7e-16 (2.1e-08)      2.3e-14 (8.0e-09)      2.5e-14 (8.0e-09)      9.6e-16 (8.0e-09)      9.6e-16 (8.0e-09)
+   5      1.7e-15 (4.6e-07)      6.4e-14 (3.0e-07)      8.6e-14 (3.0e-07)      9.6e-16 (3.0e-07)      9.6e-16 (3.0e-07)
+   6      1.4e-15 (4.5e-05)      3.2e-14 (6.1e-05)      2.3e-14 (6.1e-05)      9.8e-16 (6.1e-05)      9.8e-16 (6.1e-05)
+   8      8.9e-16 (5.0e-01)      2.5e-14 (1.7e-01)      2.4e-14 (1.7e-01)      6.5e-16 (1.7e-01)      2.6e-14 (6.3e-01)
+
+TABLE 4b: B random 60 x 150, 40 columns scaled by 10^k and 110 by 10^-k:
+         worst ||A A^T x - b|| / ||b|| over 21 scalings  (worst error in x)
+   k               Cholesky              ABS paper        ABS fixed basis              ABS reuse    reuse, dep_tol 1e-6
+   0      4.2e-16 (1.0e-15)      2.7e-15 (3.8e-15)      2.7e-15 (3.8e-15)      5.4e-16 (7.8e-16)      5.4e-16 (7.8e-16)
+   1      7.4e-16 (2.7e-12)      1.2e-14 (1.4e-12)      1.2e-14 (1.4e-12)      8.3e-16 (1.4e-12)      8.3e-16 (1.4e-12)
+   2      6.9e-16 (2.5e-08)      5.9e-14 (1.5e-08)      5.8e-14 (1.5e-08)      8.0e-16 (1.5e-08)      8.0e-16 (1.5e-08)
+   3      8.1e-16 (2.8e-04)      1.1e-14 (1.7e-04)      1.3e-14 (1.7e-04)      7.0e-16 (1.7e-04)      7.0e-16 (1.7e-04)
+   4     always breaks down      4.4e-14 (1.8e+00)      4.7e-14 (1.8e+00)      1.1e-15 (1.8e+00)      3.1e-14 (7.4e-01)   Cholesky broke down 21/21
+   5     always breaks down      2.1e-09 (1.8e+04)      2.1e-09 (1.8e+04)      5.0e-12 (1.8e+04)      7.3e-15 (7.6e-01)   Cholesky broke down 21/21
+   6     always breaks down      2.8e-06 (1.7e+08)      2.9e-06 (1.7e+08)      4.2e-08 (1.7e+08)      4.0e-15 (7.4e-01)   Cholesky broke down 21/21
+   8     always breaks down      1.7e+00 (1.0e+15)      2.3e+00 (1.0e+15)      2.1e-01 (3.3e+13)      1.9e-14 (7.1e-01)   Cholesky broke down 21/21
+
+TABLE 5: time in ms, random A (best of 3)
+       m x n     Cholesky    ABS paper    ABS reuse
+  100 x 300           0.9          6.7          2.5
+  200 x 600           7.6         54.5         19.8
+  400 x 1200         68.7        461.5        172.7
