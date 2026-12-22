@@ -1,7 +1,7 @@
 # Papers
 
-Downloaded from arXiv on 2026-12-20. `pdf/` holds the PDFs, `tex/` the original TeX sources
-(`tex/math_0105074/` also contains the `annalife.cls` class file).
+Read them on arXiv through the links below. The files are not kept here: these submissions carry
+the arXiv non-exclusive licence, which lets arXiv distribute them but does not extend to others.
 
 | arXiv | Title | Authors | Code inside? |
 |---|---|---|---|

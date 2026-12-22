@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>absla: ABS methods in modern C++</title>
+<meta name="description" content="A header-only C++17 library of the Abaffy-Broyden-Spedicato (ABS) methods for linear systems, least squares, constrained problems and nonlinear equations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232433c4'/%3E%3Cpath d='M25 6v19H7' fill='none' stroke='%23ffd42e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a href="index.html" aria-current=page>absla</a>
+    <a href="guide.html">Guide</a>
+    <a href="benchmarks.html">Benchmarks</a>
+    <a href="history.html">History</a>
+    <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">GitHub</a>
+  </nav>
+</header>
+<main>
+<div class="band hero">
+  <div class="two">
+    <div>
+      <h1>The ABS methods, in modern C++</h1>
+      <p>In 1984 Abaffy, Broyden and Spedicato described a whole family of methods for linear equations with a single recursion. absla is a header-only C++17 library that implements it, with tests, benchmarks and commented code.</p>
+      <p><a href="guide.html">Write your first program</a></p>
+    </div>
+    <figure class="demo">
+      <svg id="projection" viewBox="0 0 560 400" role="img" aria-label="Two lines crossing at the solution. Huang's method reaches it in two steps, Kaczmarz's method zigzags between the lines."></svg>
+      <figcaption>
+        <span class="key" style="background:var(--abs)"></span>Huang, an ABS method, remembers equation 1 and moves along it.<br>
+        <span class="key" style="background:var(--other)"></span>Kaczmarz forgets it and zigzags.
+        <label for="angle">Angle between the equations <input id="angle" type="range" min="8" max="85" value="28"></label>
+        <span id="steps" aria-live="polite"></span>
+      </figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="band">
+  <div class="two top-align">
+    <div>
+      <h2>One equation at a time, never undoing the last</h2>
+      <p>An ABS method reads the equations one by one. After step <i>i</i> the current point satisfies the first <i>i</i> equations exactly, apart from rounding.</p>
+      <p>What makes this possible is a matrix <i>H</i>, the Abaffian. It holds the directions still free to move in without breaking the equations already solved. Each step uses one of those directions and removes it from <i>H</i>.</p>
+      <p>When the equations run out, what is left in <i>H</i> describes every other solution of the system.</p>
+    </div>
+    <div>
+      <h3>Step for equation <i>a</i><sub>i</sub><sup>T</sup><i>x</i> = <i>b</i><sub>i</sub></h3>
+      <math display="block"><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi>H</mi><mi>i</mi><mi>T</mi></msubsup><msub><mi>z</mi><mi>i</mi></msub></math>
+      <math display="block"><msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mfrac><mrow><msubsup><mi>a</mi><mi>i</mi><mi>T</mi></msubsup><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub></mrow><mrow><msubsup><mi>a</mi><mi>i</mi><mi>T</mi></msubsup><msub><mi>p</mi><mi>i</mi></msub></mrow></mfrac><msub><mi>p</mi><mi>i</mi></msub></math>
+      <math display="block"><msub><mi>H</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>H</mi><mi>i</mi></msub><mo>−</mo><mfrac><mrow><msub><mi>H</mi><mi>i</mi></msub><msub><mi>a</mi><mi>i</mi></msub><msubsup><mi>w</mi><mi>i</mi><mi>T</mi></msubsup><msub><mi>H</mi><mi>i</mi></msub></mrow><mrow><msubsup><mi>w</mi><mi>i</mi><mi>T</mi></msubsup><msub><mi>H</mi><mi>i</mi></msub><msub><mi>a</mi><mi>i</mi></msub></mrow></mfrac></math>
+      <p class="note">The vectors <i>z</i> and <i>w</i> are free, within mild conditions. The scaled class adds a third choice, <i>v</i>, which combines the equations.</p>
+    </div>
+  </div>
+</div>
+
+<div class="band field">
+  <h2>Choose the parameters, get a known method</h2>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Choice</th><th>Method obtained</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><th>z = w = e<sub>i</sub></th><td>Implicit LU (Gaussian elimination)</td><td>Square systems</td></tr>
+      <tr><th>z = w = a<sub>i</sub></th><td>Huang (Gram-Schmidt on the rows)</td><td>Solution of minimum norm</td></tr>
+      <tr><th>v = p, z = r</th><td>Conjugate gradients</td><td>Symmetric positive definite systems</td></tr>
+      <tr><th>v = A p, z = e<sub>i</sub></th><td>Implicit QR</td><td>Least squares</td></tr>
+      <tr><th>v = A p, z = r</th><td>GMRES</td><td>Nonsymmetric systems</td></tr>
+      <tr><th>v = A p, z = A<sup>T</sup>r</th><td>LSQR</td><td>Sparse least squares</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Here r is the residual A x − b. The equivalences hold in exact arithmetic, and the test programs check them numerically.</p>
+</div>
+
+<div class="band">
+  <h2>When to use it, and when not to</h2>
+  <div class="two top-align">
+    <div>
+      <h3>Worth trying</h3>
+      <ul>
+        <li>Equations arrive over time and you need an updated solution after each one.</li>
+        <li>You need the solution, the rank and the null space together.</li>
+        <li>There are few equations and very many unknowns, up to a million in our tests.</li>
+        <li>You study or teach numerical linear algebra and want one engine behind many methods.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Use something else</h3>
+      <ul>
+        <li>For one dense square system, LAPACK is as accurate and faster.</li>
+        <li>For sparse direct solves, UMFPACK was 20 to 140 times faster in our tests.</li>
+        <li>For well-behaved large sparse problems, plain conjugate gradients cost far less.</li>
+      </ul>
+      <p><a href="benchmarks.html">See the measurements</a></p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="band field">
+  <p>absla is developed by Giorgio Alfredo Spedicato in the <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">abs-numerical-methods-core</a> repository. Corrections, old ABS codes and test problems are welcome as <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/issues">issues</a>.</p>
+</footer>
+<script src="projection.js"></script>
+</body>
+</html>
