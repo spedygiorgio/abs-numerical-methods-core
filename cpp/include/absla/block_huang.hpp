@@ -1,0 +1,214 @@
+// block_huang.hpp - BLOCK MODIFIED HUANG algorithm (the "MHUANGBLOCK" code of Bodon 1993).
+//
+// =============================================================================================
+// WHAT IT IS
+// =============================================================================================
+// The Huang algorithm is the basic-class ABS method with H_1 = I, z_i = w_i = a_i.  Its Abaffian
+// stays a symmetric ORTHOGONAL PROJECTOR,  H_i = I - Q_i Q_i^T,  where the columns of Q_i are an
+// orthonormal basis of the rows already processed; p_i = H_i a_i is Gram-Schmidt on the rows of A
+// and, from x_1 = 0, the iterates are the solutions of MINIMUM Euclidean norm of the first i
+// equations.  The MODIFIED Huang algorithm applies the projector twice, p_i = H_i (H_i a_i), which
+// is the same in exact arithmetic and much more accurate in floating point (Broyden 1985 / 1991:
+// the i-1 eigenvalues of H_i that should be zero grow two orders less).
+//
+// The BLOCK form (Abaffy-Spedicato 1989, "block ABS") processes k equations A_B x = b_B at once:
+//        H_{B+1} = H_B - H_B A_B^T (A_B H_B A_B^T)^{-1} A_B H_B
+//        x_{B+1} = x_B - H_B A_B^T (A_B H_B A_B^T)^{-1} (A_B x_B - b_B).
+// For Huang this is the same projector, written for k rows.  In exact arithmetic the block and
+// the row-by-row algorithm produce the same x and the same H; only the ORDER of the arithmetic
+// changes.  Spedicato-Xia (NATO ASI 434, 1994, sec. 4.7) report Bodon's measurements (Report
+// DMSIA 9/93, Alliant FX/80, single precision, random integer matrix and solution):
+//
+//        n    ALGORITHM     ER1    ER2    SEC    MFLOP
+//       100   LAPACK        3E-5   1E-6   0.201   3.39
+//             MHUANG        7E-7   2E-7   0.240  21.08
+//             MHUANGBLOCK   4E-6   2E-7   0.155  19.69
+//       500   LAPACK        1E-4   8E-6   6.233  13.43
+//             MHUANG        2E-5   4E-7  14.26   35.06
+//             MHUANGBLOCK   1E-5   3E-7   4.19   66.41
+//
+// (ER1 = relative error of x, ER2 = residual / ||b||).  examples/benchmark_bodon93.cpp repeats
+// that experiment on a modern machine.
+//
+// =============================================================================================
+// HOW IT IS COMPUTED HERE (factored form of the Abaffian)
+// =============================================================================================
+// We never form the n x n matrix H.  We keep Q (one orthonormal vector per independent row) and
+// apply H y = y - Q (Q^T y).  For a block of k rows (the vectors y_1..y_k = a_j):
+//   1. projection against the OLD rows, for the whole block at once ("matrix-matrix"):
+//          G = Q^T Y,   Y <- Y - Q G           (done twice for the modified algorithm)
+//      Every vector of Q is read from memory once per BLOCK instead of once per ROW: this is
+//      where the speed comes from, as in LAPACK's blocked LU (and as in blocked_lx.hpp).
+//   2. inside the block, row by row: project y_j against the vectors created earlier in the
+//      same block (again twice), test for dependence, normalise q = y_j / ||y_j||, and move
+//          x <- x + q (b_j - a_j^T x) / (a_j^T q)              (the Huang step, alpha_j = r_j / a_j^T p_j)
+//      which satisfies equation j while keeping the previous ones (q is orthogonal to them).
+// block = 1 gives the ordinary (row-by-row) modified Huang algorithm in factored form.
+//
+// Cost (n x n system, full rank): about 2 n^3 multiplications for the modified algorithm (two
+// projections, each 2 n i for row i), n^3 for the plain Huang (passes = 1).  The dense-H version
+// of classic.hpp costs about 3 n^3 (s = H a, p = H s, rank-one update of H).
+//
+// DEPENDENT / INCOMPATIBLE ROWS.  If ||H a_j|| <= dep_tol ||a_j|| the row is a combination of the
+// previous ones: it is skipped if its residual is (relatively) zero, otherwise the system has no
+// solution and we stop, exactly as in classic.hpp.
+//
+// PRECISION.  The template parameter T is the arithmetic type (double, or float to repeat the
+// single-precision experiment of Bodon).  The input is always the library's double Matrix.
+// =============================================================================================
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
+#include "matrix.hpp"
+
+namespace absla {
+
+struct BlockHuangOptions {
+    std::size_t block = 64;   // rows per block; 1 = row-by-row (unblocked) algorithm
+    int passes = 2;           // 1 = Huang, 2 = MODIFIED Huang (reprojection), 3 = one more
+    double dep_tol = -1.0;    // dependence test ||H a|| <= dep_tol ||a||; negative = automatic,
+                              // 10 eps sqrt(max(m,n)) with eps of the arithmetic type T (as auto_tol)
+    double res_tol = -1.0;    // compatibility test for dependent rows; negative = automatic,
+                              // max(1e-8, 1000 eps sqrt(max(m,n)))
+};
+
+template <class T>
+struct BlockHuangResultT {
+    std::vector<T> x;                          // minimum-norm solution (if compatible)
+    std::size_t rank = 0;                      // number of independent rows
+    std::vector<std::size_t> dependent_rows;   // rows skipped as dependent and compatible
+    bool compatible = true;
+    std::size_t failed_row = 0;                // first incompatible row (if !compatible)
+    std::vector<std::vector<T>> Q;             // orthonormal basis of the row space of A
+};
+using BlockHuangResult = BlockHuangResultT<double>;
+
+template <class T = double>
+BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHuangOptions opt = {}) {
+    const std::size_t m = A.rows, n = A.cols;
+    if (b.size() != m) throw std::invalid_argument("absla::solve_block_huang: size of b != rows of A");
+    if (opt.passes < 1) throw std::invalid_argument("absla::solve_block_huang: passes must be >= 1");
+    const std::size_t kb = std::max<std::size_t>(opt.block, 1);
+    const T eps = std::numeric_limits<T>::epsilon();
+    const T size = std::sqrt(T(std::max(m, n)));
+    const T dep_tol = opt.dep_tol >= 0 ? T(opt.dep_tol) : T(10) * eps * size;
+    const T res_tol = opt.res_tol >= 0 ? T(opt.res_tol) : std::max(T(1e-8), T(1000) * eps * size);
+
+    auto dotT = [n](const T* a, const T* c) { T s = 0; for (std::size_t k = 0; k < n; ++k) s += a[k] * c[k]; return s; };
+
+    BlockHuangResultT<T> res;
+    res.x.assign(n, T(0));
+    std::vector<std::vector<T>>& Q = res.Q;
+    Q.reserve(std::min(m, n));
+
+    // The block is stored TRANSPOSED, Yt[c * kb + j] = component c of row j, so that both
+    // block operations below have an inner loop over the k rows of the block (contiguous, no
+    // reduction): the compiler vectorises them, as in a matrix-matrix product.
+    std::vector<T> Yt(n * kb);
+    std::vector<std::vector<T>> arow(kb, std::vector<T>(n));  // the rows of the block in type T
+    std::vector<T> G;                                         // G = Q^T Y  (rank x block)
+    std::vector<T> y(n);                                      // one row being finished
+
+    for (std::size_t first = 0; first < m; first += kb) {
+        const std::size_t k = std::min(kb, m - first);
+        for (std::size_t j = 0; j < k; ++j)
+            for (std::size_t c = 0; c < n; ++c) Yt[c * kb + j] = arow[j][c] = T(A(first + j, c));
+
+        // ---- 1. project the whole block against the OLD basis Q: Y <- Y - Q (Q^T Y), `passes` times
+        const std::size_t r0 = Q.size();
+        if (r0 > 0 && r0 < n) {
+            G.assign(r0 * kb, T(0));
+            for (int pass = 0; pass < opt.passes; ++pass) {
+                // G(t, :) = q_t^T Y  -- q_t is read once for the k rows of the block.
+                // Different t are independent: with OpenMP they run on different threads.
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) if (r0 * n * k > 2000000)
+#endif
+                for (std::ptrdiff_t tt = 0; tt < (std::ptrdiff_t)r0; ++tt) {
+                    const std::size_t t = (std::size_t)tt;
+                    const T* q = Q[t].data();
+                    T* g = &G[t * kb];
+                    if (k == 1) {               // a single row: a plain dot product (stride kb)
+                        T acc = 0;
+                        for (std::size_t c = 0; c < n; ++c) acc += q[c] * Yt[c * kb];
+                        g[0] = acc;
+                        continue;
+                    }
+                    std::fill(g, g + k, T(0));
+                    for (std::size_t c = 0; c < n; ++c) {
+                        const T qc = q[c];
+                        const T* yc = &Yt[c * kb];
+                        for (std::size_t j = 0; j < k; ++j) g[j] += qc * yc[j];
+                    }
+                }
+                // Y -= Q G :  y_j loses sum_t G(t, j) q_t.  The components c are split in chunks
+                // of `chunk`: a chunk of Yt stays in cache while all the q_t are subtracted from
+                // it, and different chunks are independent (one per thread with OpenMP).
+                const std::size_t chunk = 128;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) if (r0 * n * k > 2000000)
+#endif
+                for (std::ptrdiff_t cc = 0; cc < (std::ptrdiff_t)((n + chunk - 1) / chunk); ++cc) {
+                    const std::size_t c0 = (std::size_t)cc * chunk, c1 = std::min(n, c0 + chunk);
+                    for (std::size_t t = 0; t < r0; ++t) {
+                        const T* q = Q[t].data();
+                        const T* g = &G[t * kb];
+                        if (k == 1) {
+                            const T g0 = g[0];
+                            for (std::size_t c = c0; c < c1; ++c) Yt[c * kb] -= g0 * q[c];
+                            continue;
+                        }
+                        for (std::size_t c = c0; c < c1; ++c) {
+                            const T qc = q[c];
+                            T* yc = &Yt[c * kb];
+                            for (std::size_t j = 0; j < k; ++j) yc[j] -= qc * g[j];
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- 2. inside the block, row by row ---------------------------------------------------
+        for (std::size_t j = 0; j < k; ++j) {
+            const std::size_t row = first + j;
+            for (std::size_t c = 0; c < n; ++c) y[c] = Yt[c * kb + j];
+            const T* a = arow[j].data();
+            const T na = std::sqrt(dotT(a, a));
+            // project against the vectors created earlier in THIS block (modified Gram-Schmidt)
+            for (int pass = 0; pass < opt.passes; ++pass)
+                for (std::size_t t = r0; t < Q.size(); ++t) {
+                    const T g = dotT(Q[t].data(), y.data());
+                    const T* q = Q[t].data();
+                    for (std::size_t c = 0; c < n; ++c) y[c] -= g * q[c];
+                }
+            const T ri = dotT(a, res.x.data()) - T(b[row]);         // violation of equation `row`
+            const T ny = std::sqrt(dotT(y.data(), y.data()));
+
+            if (Q.size() == n || ny <= dep_tol * std::max(na, std::numeric_limits<T>::min())) {
+                const T scale = std::fabs(T(b[row])) + na * std::sqrt(dotT(res.x.data(), res.x.data()));
+                if (std::fabs(ri) <= res_tol * std::max(scale, std::numeric_limits<T>::min())) {
+                    res.dependent_rows.push_back(row);               // redundant and compatible
+                    continue;
+                }
+                res.compatible = false;                              // dependent but violated
+                res.failed_row = row;
+                return res;
+            }
+            // new orthonormal direction q = H a / ||H a||, and the Huang step along it
+            std::vector<T> q(y);
+            for (T& v : q) v /= ny;
+            const T alpha = ri / dotT(a, q.data());                  // a^T q = ||H a|| in theory
+            for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * q[c];
+            Q.push_back(std::move(q));
+        }
+    }
+    res.rank = Q.size();
+    return res;
+}
+
+}  // namespace absla
