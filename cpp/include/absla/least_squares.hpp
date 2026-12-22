@@ -18,10 +18,12 @@
 //   Alg 5  MgsFactorization                A = Q R by modified Gram-Schmidt on the columns, then
 //                                          solves for any number of right-hand sides and gives the
 //                                          pseudoinverse.  Handles rank deficiency.
-//   Alg 6  least_squares_from_qr_factors() reuse the factors P, V of an implicit QR run:
-//                                          x = sum_i p_i (v_i . b) / (v_i . v_i).
+//   Alg 6  least_squares_from_qr_factors() reuse the factors P, V of an implicit QR run for a new
+//                                          right-hand side (forward substitution with V^T A P, robust
+//                                          to the loss of orthogonality of the v_i; see below).
 #pragma once
 #include "core.hpp"
+#include "implicit_qr.hpp"
 #include "subclasses.hpp"
 
 namespace absla {
@@ -166,19 +168,37 @@ inline LeastSquaresResult least_squares_abs(const Matrix& A, const Vector& b,
 }
 
 // ---------------------------------------------------------------------------------------------
-// Algorithm 6: least squares from the factors of an implicit QR run (v_i = A p_i are mutually
-// orthogonal): the projection of b on the range of A is  sum_i v_i (v_i . b)/(v_i . v_i), and
-// since v_i = A p_i,   x = sum_i p_i (v_i . b) / (v_i . v_i).
-// `g` must come from solve_generic(A, b0, params::implicit_qr(), opt, {}, n).  The vector b may be
-// DIFFERENT from the b0 used in the run: the factors do not depend on it.
+// Algorithm 6: least squares from the factors of an implicit QR run, for ANY right-hand side b
+// (the factors P, V do not depend on the b0 used in the run).
+// `g` must come from solve_generic(A, b0, params::implicit_qr(), opt, {}, n).
+//
+// MP93 writes this step with the orthogonality of the scaling vectors v_i = A p_i:
+//        x = sum_i p_i (v_i . b) / (v_i . v_i)
+// but the computed v_i lose their orthogonality when A is ill conditioned, and that formula
+// then fails completely (relative error 0.4 at cond(A) = 1e8, 1e7 at 1e12; see
+// docs/IMPLICIT_QR_BLOCK_HUANG.md).  This function instead REPLAYS the ABS steps with the
+// stored vectors, i.e. it solves the lower-triangular system  (V^T A P) c = V^T b  by forward
+// substitution, x = P c:
+//        x = 0;   for i = 1..rank:   x <- x - p_i (u_i . x - v_i . b) / (u_i . p_i),   u_i = A^T v_i
+// which is what the original run did and needs no orthogonality: it is as accurate as Householder
+// QR up to cond(A) ~ 1e12 (error 1.3e-5 against 4.5e-6).  Cost O(rank (m + n)) per right-hand
+// side, as before.  For still worse conditioning use the overload below with factors computed
+// with reprojection of the scaling vectors (implicit_qr.hpp).
 // ---------------------------------------------------------------------------------------------
 inline Vector least_squares_from_qr_factors(const GenericResult& g, const Vector& b) {
     Vector x(g.P.empty() ? 0 : g.P[0].size(), 0.0);
     for (std::size_t i = 0; i < g.P.size(); ++i) {
-        const double c = dot(g.V[i], b) / dot(g.V[i], g.V[i]);
-        for (std::size_t j = 0; j < x.size(); ++j) x[j] += c * g.P[i][j];
+        const double alpha = (dot(g.U[i], x) - dot(g.V[i], b)) / dot(g.U[i], g.P[i]);
+        for (std::size_t j = 0; j < x.size(); ++j) x[j] -= alpha * g.P[i][j];
     }
     return x;
+}
+
+// Same, from the factors of the compact implicit QR (implicit_qr.hpp).  With
+// reproject_scaling = true the v_i stay orthogonal to rounding and the MP93 formula is exact
+// again: accurate up to cond(A) ~ 1e14-1e15 (see ImplicitQrResult::solve).
+inline Vector least_squares_from_qr_factors(const ImplicitQrResult& f, const Vector& b) {
+    return f.solve(b);
 }
 
 // ---------------------------------------------------------------------------------------------

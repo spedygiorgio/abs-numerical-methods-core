@@ -174,11 +174,13 @@ comparable). Mean log10 of the relative error in x:
 
 | | A1 | A2 | A3 | A4 | A5 | A6 | Householder QR |
 |---|---|---|---|---|---|---|---|
-| well conditioned | -9.8 | -9.8 | -9.8 | -13.8 | -13.8 | -9.9 | -13.8 |
-| ill conditioned | -6.4 | -4.0 | -3.6 | -11.1 | -10.8 | -6.1 | -10.6 |
+| well conditioned | -9.8 | -9.8 | -9.8 | -13.8 | -13.9 | -14.0 | -13.8 |
+| ill conditioned | -6.6 | -4.0 | -3.6 | -11.1 | -11.1 | -11.2 | -10.6 |
 
 As in the paper the Gram-Schmidt form (A5) and implicit QR (A4) are as accurate as Householder QR
-(A5 best, A2/A3 worst on the ill-conditioned set).
+(A2/A3 worst on the ill-conditioned set).  A6 (implicit QR factors reused for the right-hand side)
+was at -9.9 / -6.1 while it used the formula `sum p_i (v_i.b)/(v_i.v_i)`, which needs orthogonal
+scaling vectors; it now replays the ABS steps with the stored vectors and is the most accurate.
 
 ## Benchmark against LAPACK and Eigen (`cpp/examples/benchmark_modern.cpp`)
 

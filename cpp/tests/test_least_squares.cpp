@@ -35,6 +35,34 @@ int main() {
         }
         check(worst < 1e-9, "Alg 6 (factors reused for 4 right-hand sides) matches QR (" + num(worst) + ")");
     }
+    // ---- Alg 6 on an ill-conditioned matrix: the scaling vectors are no longer orthogonal --------
+    // A = U diag(sigma) W^T, sigma from 1 to 1e-12; the old formula sum p_i (v_i.b)/(v_i.v_i) gave
+    // a relative error of about 1e7 here.
+    {
+        const std::size_t m = 240, n = 60;
+        Matrix U = MgsFactorization(random_matrix(m, n, 11)).Q, W = MgsFactorization(random_matrix(n, n, 12)).Q;
+        Matrix A(m, n, 0.0);
+        for (std::size_t k = 0; k < n; ++k) {
+            const double s = std::pow(1e12, -(double)k / (n - 1));
+            for (std::size_t i = 0; i < m; ++i)
+                for (std::size_t j = 0; j < n; ++j) A(i, j) += U(i, k) * s * W(j, k);
+        }
+        auto rel = [](const Vector& x, const Vector& y) {
+            double a = 0, c = 0;
+            for (std::size_t i = 0; i < y.size(); ++i) a += (x[i] - y[i]) * (x[i] - y[i]), c += y[i] * y[i];
+            return std::sqrt(a / c);
+        };
+        Vector xs = random_vector(n, 13);
+        Vector b2 = matvec(A, xs);
+        GenericResult g = solve_generic(A, random_vector(m, 14), params::implicit_qr(), Options{}, {}, n);
+        const double e_generic = rel(least_squares_from_qr_factors(g, b2), xs);
+        ImplicitQrOptions o;
+        o.reproject_scaling = true;
+        const double e_compact = rel(least_squares_from_qr_factors(implicit_qr_least_squares(A, random_vector(m, 14), o), b2), xs);
+        const double e_hh = rel(ref::qr_least_squares(A, b2), xs);
+        check(e_generic < 1e-3, "Alg 6, cond 1e12, generic factors: error " + num(e_generic) + " (Householder " + num(e_hh) + ")");
+        check(e_compact < 1e-3, "Alg 6, cond 1e12, compact factors with reprojection: error " + num(e_compact));
+    }
     // ---- rank deficient: minimum-norm solution -------------------------------------------------
     {
         Matrix A = random_matrix(15, 6, 5);
