@@ -58,34 +58,43 @@ basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / 
 
 | Subclass | Choice | Algorithms | Status |
 |---|---|---|---|
-| basic (V = I) | z = w = e_i | implicit LU (Gaussian elimination) | done (dense); R2 compact to do |
-| basic | z = w = e_k, k = argmax abs((H_i a_i)_k) | **implicit LX** (no pivoting needed, claimed most efficient) | done as LU col-pivot (dense); R2 to do |
-| basic | z = w = a_i | Huang / implicit Gram-Schmidt, modified Huang (reprojection) | done |
+| basic (V = I) | z = w = e_i | implicit LU (Gaussian elimination) | done: dense (`classic.hpp`), compact R2 (`implicit_lx.hpp`), sparse (`sparse_lx.hpp`) |
+| basic | z = w = e_k, k = argmax abs((H_i a_i)_k) | **implicit LX** (no pivoting needed, claimed most efficient) | done: dense, compact R2, blocked + OpenMP (`blocked_lx.hpp`), incremental (`incremental.hpp`) |
+| basic | z = w = a_i | Huang / implicit Gram-Schmidt, modified Huang (reprojection) | done: dense, limited memory / streaming (`limited_memory.hpp`), block (`block_huang.hpp`) |
 | basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do |
-| basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's QP / Goldfarb-Idnani link | to do |
+| basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's QP / Goldfarb-Idnani link | possible with `Parameters::H1` in `solve_generic` (tested in `test_generic`, `test_plss`); no dedicated solver, QP / feasible-direction link to do [NATO94 §4.2, §8] |
 | conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
-| conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | to do |
+| conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | done: ABS-CG = Hestenes-Stiefel (`krylov.hpp`, `subclasses.hpp`); Lanczos form not separate |
 | orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done; compact form with reprojection of search and scaling vectors in `implicit_qr.hpp` (`docs/IMPLICIT_QR_BLOCK_HUANG.md`) |
-| orthogonally scaled | Krylov z | ABS GMRES, conjugate residual | to do |
-| optimally stable (v = A^-T p) | z = A^T t | Huang, ABS Craig, Gram-Schmidt | done |
+| orthogonally scaled | Krylov z | ABS GMRES, conjugate residual | done: ABS-GMRES and ABS-LSQR (`krylov.hpp`) |
+| optimally stable (v = A^-T p) | z = A^T t | Huang, ABS Craig, Gram-Schmidt | done (`subclasses.hpp`, Craig in `krylov.hpp`) |
 | variational (Bodon) | V = A^-T Y P | unifies the three subclasses: x_{i+1} minimises the Y-norm error [CEJOR10 §4] | test only |
 
 Least squares [MP93 Alg. 1-6, Comp89]: extended system `Ax = y, A^T y = A^T b` with
 modified Huang (Alg. 1); Stewart-modified Huang (2); Stewart-implicit Gauss-Cholesky (3);
 implicit QR (4); modified Huang explicit factorisation (5, pseudocode in the appendix);
-QR factorisation via implicit QR (6); Moore-Penrose pseudoinverse [Comp89].
+QR factorisation via implicit QR (6); Moore-Penrose pseudoinverse [Comp89].  All done in
+`least_squares.hpp`; Alg. 6 replays the ABS steps instead of using the orthogonality of the
+scaling vectors (the MP93 formula fails from cond 1e8 on).  Normal equations of the second kind
+`A A^T x = b` in `normal_equations.hpp`.
 
 KT / KKT systems [JCAM00 §7]: four ABS classes (A1/A2 x B1/B2) built on the null space of
-the constraints; reuse of `H_{m+1}` when only G changes (interior point methods).
+the constraints; reuse of `H_{m+1}` when only G changes (interior point methods).  Done: dense
+null-space solver (`kkt.hpp`), large sparse KKT / QP with a limited-memory Huang projector
+(`kkt_sparse.hpp`), interior point method for LP (`linear_programming.hpp`).
 
 Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
-- linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07])
-- integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, CEJOR10 §12]
+  (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
+- rank-one revised systems: update of the general solution after a rank-one change [AM04]
+- two equations per step (rank-two update) [AMP04, ASA17]
+- linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07]; explicit solution for m <= n [ESM04])
+- integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
-- feasible-direction methods, simplex via implicit LX, quasi-Newton general solutions
-  [JCAM00 §5-9, CEJOR10 §13-15]
+- feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
+  Goldfarb-Idnani) with row deletion for active sets, simplex via implicit LX, quasi-Newton
+  general solutions with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]
 
 ## 4. Phases
 
@@ -101,8 +110,10 @@ Later extensions:
    families (IDF1-3, IR50/IR500, Hilbert, Kahan, random with prescribed spectrum).
 5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking). Blocked LX DONE; block modified Huang DONE (Bodon 1993 table repeated, `docs/IMPLICIT_QR_BLOCK_HUANG.md`); detailed plan for comparisons, sparsity and limited memory in `PLAN_COMPARISONS_SPARSE_LIMITED_MEMORY.md`.
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
-7. **Packaging**: Python bindings (pybind11 / nanobind), documentation, possible Rust port,
-   then contact with open-source projects depending on where ABS shows an advantage.
+7. **Packaging**: compiled library `abspack` with a stable C interface and CI on three systems
+   DONE (`docs/C_API.md`); next: Python bindings (pybind11 / nanobind) on top of the C interface,
+   documentation, possible Rust port, then contact with open-source projects depending on where
+   ABS shows an advantage.
 
 ## 5. Literature still missing (most useful first)
 
@@ -111,10 +122,10 @@ Later extensions:
 2. Bodon E. (1987) PhD dissertation, Univ. of Genoa, *Algoritmi ABS per minimi quadrati ed
    equazioni nonlineari*: contains the **list of the FORTRAN codes** of MP93.
 3. Spedicato, Xia, Zhang (1997) *The implicit LX method of the ABS class*, OMS 8, 99-110.
-4. Broyden (1985) *On the numerical stability of Huang's and related methods*, JOTA 47, 401-412.
+4. ~~Broyden (1985)~~ found (local copy, BROY85).
 5. Spedicato, Bodon (1992) *Numerical behaviour of the implicit QR algorithm in the ABS class
    for linear least squares*, Ricerca Operativa 22, 43-55.
-6. Galántai, Spedicato (2007) review of nonlinear ABS methods; Galántai (2003) *Projectors and
+6. ~~Galántai, Spedicato (2007)~~ found (GS07); still missing: Galántai (2003) *Projectors and
    projection methods* (book).
 7. Abaffy, Spedicato (1988) *Orthogonally scaled and optimally stable algorithms in the scaled
    ABS class*, Report DMSIA 88/8, Bergamo.

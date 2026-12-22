@@ -62,9 +62,12 @@ La forma compatta memorizza solo il triangolo superiore dell'Abaffiana, come l'i
 
    Senza riproiezione i fattori sono inutilizzabili già a cond 1e8; con la riproiezione danno la
    stessa accuratezza della corsa originale. È probabilmente questo il senso del consiglio di
-   Bodon, perché il suo Algoritmo 6 (MP93) usa proprio questa formula. Attenzione: anche
-   `least_squares_from_qr_factors` di `least_squares.hpp` usa questa formula, con fattori senza
-   riproiezione dei vettori di scala, quindi ha lo stesso limite.
+   Bodon, perché il suo Algoritmo 6 (MP93) usa proprio questa formula. `least_squares_from_qr_factors` di
+   `least_squares.hpp` usava questa formula con fattori senza riproiezione e aveva quindi lo stesso
+   limite. Ora rifà i passi ABS con i vettori memorizzati (sostituzione in avanti con `V^T A P`),
+   che non richiede l'ortogonalità: a cond 1e12 l'errore è 1.3e-5 contro 4.5e-6 di Householder.
+   Si rompe solo verso cond 1e14. Per i fattori di `implicit_qr.hpp` c'è un overload che usa
+   `solve`.
 4. **Costo.** Su 2000 x 1000: implicit QR 2.4 s, con entrambe le riproiezioni 5.5 s, LAPACK
    `dgels` 0.14 s (codice scalare contro BLAS-3).
 
@@ -126,8 +129,6 @@ Doppia precisione, n = 1000: LAPACK dgesv 0.048 s; MHUANG con H densa 1.99 s; MH
 
 ## Prossimi passi possibili
 
-- Riproiezione dei vettori di scala anche nel percorso `solve_generic` + `least_squares_from_qr_factors`
-  (o sostituire quella funzione con `ImplicitQrResult::solve`).
 - Versione a blocchi dell'implicit QR (stessa tecnica del punto 2, applicata alle colonne).
 - Recuperare Spedicato-Bodon 1992 (Ricerca Operativa 22) per confrontare le formule di
   riproiezione con quelle originali.
