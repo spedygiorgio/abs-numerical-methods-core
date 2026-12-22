@@ -11,6 +11,8 @@
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
+//   linear_programming.hpp  interior point method for LP, with Cholesky or ABS linear algebra
+//   mps.hpp                 reader of MPS files (linear programs)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
@@ -25,11 +27,13 @@
 #include "blocked_lx.hpp"
 #include "incremental.hpp"
 #include "limited_memory.hpp"
+#include "linear_programming.hpp"
 #include "kkt.hpp"
 #include "kkt_sparse.hpp"
 #include "krylov.hpp"
 #include "least_squares.hpp"
 #include "matrix.hpp"
+#include "mps.hpp"
 #include "nonlinear.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"

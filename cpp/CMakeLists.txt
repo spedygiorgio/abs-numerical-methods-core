@@ -159,3 +159,11 @@ add_test(NAME test_normal_equations COMMAND test_normal_equations)
 
 add_executable(benchmark_normal_equations examples/benchmark_normal_equations.cpp)
 target_link_libraries(benchmark_normal_equations absla)
+
+# Interior point method for linear programming (linear_programming.hpp) and MPS reader (mps.hpp)
+add_executable(test_lp tests/test_lp.cpp)
+target_link_libraries(test_lp absla)
+add_test(NAME test_lp COMMAND test_lp)
+
+add_executable(benchmark_lp examples/benchmark_lp.cpp)
+target_link_libraries(benchmark_lp absla)
