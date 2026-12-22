@@ -4,6 +4,29 @@ Recovery and modern re-implementation of the **ABS (Abaffy-Broyden-Spedicato) al
 for linear and nonlinear systems of equations, developed from 1984 by J. Abaffy,
 C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran...).
 
+## Honest summary: where ABS stands
+
+State of `main` on 23 December 2026. ABS is a unifying framework that is as accurate as the standard
+solvers. It is rarely faster. It pays off when a problem changes a little and must be solved again, and
+in a few ill-conditioned cases.
+
+| Task | Compared with | Verdict |
+|---|---|---|
+| Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 2-2.5x the time of `dgels` |
+| Equations added one at a time | QR from scratch | 100x or more cheaper per equation. A row-updated QR has the same order of cost |
+| Constraint added or removed, rank-one change | our own solve from scratch | 20 to 290x cheaper. The same algebra as known update formulas. After many changes call `solve(b)`: the carried solution drifts |
+| Quadratic programming | `quadprog` | Same method (Goldfarb-Idnani), our code about 1.4x slower |
+| Ill-conditioned iterative problems | CG, LSQR | Converges where they stall. Full re-orthogonalisation does the same for less |
+| Linear programming, nearly dependent constraints | refined Cholesky | More accurate with Huang's method; 2-3x slower, no gain on 13 of 14 Netlib problems |
+| Two equations per step | implicit LX, one equation | Same accuracy and cost, if the pair is combined by a rotation. The published scaling loses digits, and the claimed gain in accuracy did not show |
+| Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
+| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems |
+| Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. Quasi-Newton ABS is fast on easy problems, not more robust than Broyden |
+| Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
+| Integer (Diophantine) systems | not compared | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. FLINT, PARI and NTL are expected to be much faster |
+
+The details, with the measurements, are in the sections below and in `docs/`.
+
 ## Layout
 
 | Folder | Content |
@@ -228,7 +251,7 @@ rank-detection tolerances (`dep_tol`, MGS `tol` = 1e-10), which declare nearly d
 "dependent": lower them when the matrix is very ill conditioned. The normal-equation style
 algorithms (A1 extended system, A3) lose accuracy as cond^2, as in the 1993 paper. For rank-deficient
 problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solution to 2e-13, like SVD (dgelsd).
-Speed: the scalar library is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
+Speed: the scalar, header-only code is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
 at n = 300); see the blocked LX below.
 
 ## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)

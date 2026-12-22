@@ -61,15 +61,23 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>Minimum-norm solution</th><td><code>solve(…, Method::ModifiedHuang)</code></td><td><code>classic.hpp</code></td></tr>
       <tr><th>Add equations one at a time</th><td><code>IncrementalLX</code></td><td><code>incremental.hpp</code></td></tr>
       <tr><th>Few equations, very many unknowns</th><td><code>StreamingHuang</code></td><td><code>limited_memory.hpp</code></td></tr>
+      <tr><th>Two equations per step</th><td><code>solve_two_step</code></td><td><code>two_step.hpp</code></td></tr>
+      <tr><th>All integer solutions</th><td><code>solve_diophantine</code></td><td><code>diophantine.hpp</code></td></tr>
+      <tr><th>Equations and linear inequalities</th><td><code>solve_linear_inequalities</code></td><td><code>linear_inequalities.hpp</code></td></tr>
       <tr><th>Least squares</th><td><code>implicit_qr_least_squares</code></td><td><code>implicit_qr.hpp</code></td></tr>
       <tr><th>Quadratic problems with equality constraints</th><td>see the header</td><td><code>kkt.hpp, kkt_sparse.hpp</code></td></tr>
+      <tr><th>Quadratic programming with inequalities</th><td><code>solve_qp</code></td><td><code>quadratic_programming.hpp</code></td></tr>
+      <tr><th>Smooth function, linear constraints</th><td><code>minimize_linear_constraints</code></td><td><code>feasible_direction.hpp</code></td></tr>
+      <tr><th>The matrix changes by u vᵀ</th><td><code>IncrementalLX::rank_one_update</code></td><td><code>incremental.hpp</code></td></tr>
       <tr><th>Linear programming, small and dense</th><td><code>solve_lp</code></td><td><code>linear_programming.hpp</code></td></tr>
       <tr><th>Nonlinear equations F(x) = 0</th><td><code>solve_nonlinear</code></td><td><code>nonlinear.hpp</code></td></tr>
+      <tr><th>The same, one Jacobian only</th><td><code>solve_quasi_newton</code></td><td><code>nonlinear_multistep.hpp</code></td></tr>
       <tr><th>Nonlinear least squares, curve fitting</th><td><code>solve_nonlinear_least_squares</code></td><td><code>nonlinear_least_squares.hpp</code></td></tr>
       <tr><th>Iterative methods in ABS form</th><td>see the header</td><td><code>krylov.hpp</code></td></tr>
       <tr><th>Your own ABS method</th><td><code>solve_generic</code></td><td><code>core.hpp</code></td></tr>
     </tbody>
   </table></div>
+  <p class="note">The compiled library <code>abspack</code> offers the main solvers through a C interface: see <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/C_API.md"><code>docs/C_API.md</code></a>.</p>
   <p class="note"><code>absla/absla.hpp</code> includes them all. Each header starts with an explanation for readers who do not know the ABS literature.</p>
 </section>
 <section>
@@ -86,7 +94,7 @@ cd abs-numerical-methods-core
 cmake -S cpp -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release</code></pre>
-  <p>There are 19 test programs. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
+  <p>There are 29 test programs for the C++ core, plus those of the compiled library. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
 </section>
 <section>
   <h2>Licence and citation</h2>

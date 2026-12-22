@@ -23,6 +23,26 @@
   <p>We compared the ABS methods with LAPACK, Eigen, UMFPACK and textbook iterative methods. The results below include the cases where ABS loses.</p></div>
 <div class="band">
 <section>
+  <h2>The short answer</h2>
+  <p>ABS is a unifying framework that is as accurate as the standard solvers. It pays off when a problem changes a little and must be solved again, and in a few ill-conditioned cases.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Task and rival</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><th>Equations added one at a time<br><span class="note">against QR from scratch</span></th><td><b>Better</b>: 100 times cheaper or more per equation. A row-updated QR costs about the same as ABS.</td></tr>
+      <tr><th>Constraints added or removed, rank-one changes<br><span class="note">against our own solve from scratch</span></th><td><b>Better</b>: 20 to 290 times cheaper. The algebra matches known update formulas.</td></tr>
+      <tr><th>Ill-conditioned iterative problems<br><span class="note">against CG, LSQR</span></th><td>Converges where they stall, but full re-orthogonalisation does the same for less.</td></tr>
+      <tr><th>Linear programs with nearly dependent constraints<br><span class="note">against Refined Cholesky</span></th><td>More accurate, 2 to 3 times slower.</td></tr>
+      <tr><th>Nonlinear least squares<br><span class="note">against Levenberg-Marquardt</span></th><td>Mixed: cheaper when the residual at the minimum is large, 6% more work on 23 classic problems.</td></tr>
+      <tr><th>Two equations per step<br><span class="note">against one equation per step</span></th><td>Same accuracy and cost, if the pair is combined by a rotation. The published version loses digits.</td></tr>
+      <tr><th>Linear inequalities<br><span class="note">against our own Goldfarb-Idnani</span></th><td>Slower, but it proves with a checked certificate that there is no solution.</td></tr>
+      <tr><th>Nonlinear equations<br><span class="note">against Newton, Broyden</span></th><td>Mixed: fewer derivatives on some problems, not more robust.</td></tr>
+      <tr><th>Dense systems and least squares<br><span class="note">against LAPACK</span></th><td>Same accuracy, equal speed at best.</td></tr>
+      <tr><th>Quadratic programming<br><span class="note">against quadprog</span></th><td>Same method, about 1.4 times slower.</td></tr>
+      <tr><th>Sparse direct solves<br><span class="note">against UMFPACK</span></th><td>Much worse: 20 to 140 times slower.</td></tr>
+      <tr><th>Integer systems<br><span class="note">not compared with other libraries</span></th><td>Exact answers. Specialised libraries are expected to be much faster.</td></tr>
+    </tbody></table></div>
+</section>
+<section>
   <h2>Adding equations one at a time</h2>
   <p>With 1000 unknowns, one more equation costs a fraction of a millisecond. Solving again from scratch costs 100 times more or worse. A QR factorisation updated row by row has the same order of cost as ABS, but needs separate updating code.</p>
   <div class="scroll"><table>
@@ -57,6 +77,26 @@
       <tr><th>1000</th><td>0.18 s</td><td>0.08 s</td><td>Not measured</td><td><b>0.03 s</b></td></tr>
       <tr><th>2000</th><td>1.6 s</td><td>0.73 s</td><td>0.27 s</td><td><b>0.20 s</b></td></tr>
     </tbody></table></div>
+  <p class="note">The header-only code. The compiled library does its matrix products with BLAS and comes much closer:</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Size 2000</th><th>abspack LX</th><th>LAPACK LU</th><th>abspack least squares</th><th>LAPACK QR</th></tr></thead>
+    <tbody>
+      <tr><th>1 thread</th><td>0.22 s</td><td><b>0.14 s</b></td><td>2.6 s</td><td><b>1.1 s</b></td></tr>
+      <tr><th>4 threads</th><td>0.17 s</td><td><b>0.16 s</b></td><td>0.99 s</td><td><b>0.52 s</b></td></tr>
+    </tbody></table></div>
+  <p class="note">Least squares systems are 4000 × 2000.</p>
+</section>
+<section>
+  <h2>Changing a problem already solved</h2>
+  <p>A constraint leaves, a row or column changes: the ABS matrices can be updated instead of rebuilt.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Change</th><th>Update</th><th>From scratch</th></tr></thead>
+    <tbody>
+      <tr><th>Remove a row, implicit LX, 800 unknowns, 400 rows</th><td><b>0.22 ms</b></td><td>62 ms</td></tr>
+      <tr><th>Remove a row, Xia, 800 unknowns, 400 rows</th><td><b>1.45 ms</b></td><td>308 ms</td></tr>
+      <tr><th>Rank-one change, 400 × 800</th><td><b>0.79 ms</b></td><td>62 ms</td></tr>
+    </tbody></table></div>
+  <p class="note">"From scratch" uses our own unblocked code, so the gain over LAPACK would be smaller. After many changes, recompute the solution with <code>solve(b)</code>: the value carried along grows without limit.</p>
 </section>
 <section>
   <h2>Sparse direct solves</h2>
@@ -84,6 +124,7 @@
       <tr><th>Brown almost linear, 20</th><td>Stalls</td><td><b>8 iterations, 2,020</b></td></tr>
     </tbody></table></div>
   <p class="note">Evaluations of single components of F, with derivatives by finite differences. With exact derivatives, Newton is equal or one iteration better on Schubert-Broyden.</p>
+  <p>Quasi-Newton ABS methods compute the Jacobian only once. On Schubert-Broyden with 400 unknowns the fastest takes 5 ms against 22 ms for Newton. On 28 harder cases, without restarts, the variants solve 16 to 26, while Broyden's method solves 22 to 25.</p>
 </section>
 <section>
   <h2>Reproduce the numbers</h2>
