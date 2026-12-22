@@ -12,10 +12,8 @@ Codice: `cpp/include/absla/nonlinear.hpp` (metodi), `cpp/include/absla/nonlinear
   codici Fortran 77 nl-huang1, nl-huang2, nl-ilu, dei criteri di arresto, della line search a
   dimezzamento e delle tabelle numeriche. I sorgenti Fortran non sono nel paper: questa è una
   riscrittura dalla descrizione pubblicata.
-- La rassegna Galántai-Spedicato (2007) è solo sul PC locale (PDF di rivista, non in git) e
-  **non è stata letta** in questa fase: l'implementazione si basa sulle due fonti sopra e sui
-  risultati classici (metodi di Brown 1969 e Brent 1973 come membri della classe). Le parti della
-  rassegna non ancora coperte sono elencate in fondo.
+- La rassegna Galántai-Spedicato (2007) non era stata letta in questa prima fase; multistep e
+  quasi-Newton sono stati aggiunti dopo, vedi `NONLINEAR_MULTISTEP.md`.
 
 ## L'idea
 
@@ -125,9 +123,7 @@ accessi indiretti della memorizzazione compatta.
 
 ## Non ancora fatto (possibili passi successivi)
 
-- Lettura della rassegna Galántai-Spedicato 2007 (serve l'accesso alla cartella `papers/` sul PC):
-  confronto puntuale con i teoremi e le varianti che vi sono descritte.
-- Versioni a blocchi (più equazioni per passo), metodi quasi-Newton ABS (aggiornamento di H senza
-  ricalcolare le derivate), ABS per minimi quadrati non lineari.
+- Multistep e quasi-Newton sono ora in `NONLINEAR_MULTISTEP.md`, basati sulla rassegna 2007.
+- Versioni alle differenze N4-N6 della rassegna, ABS per minimi quadrati non lineari.
 - Line search più moderna (Armijo sul merito ||F||^2) e globalizzazione trust-region, per un
   confronto equo con solutori attuali (MINPACK hybrj, KINSOL).

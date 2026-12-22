@@ -1,0 +1,88 @@
+=== Part 1: multistep block ABS (N3), analytic gradients, ||F|| <= 1e-10 ===
+function                   method                         it   conv   F-equiv         mult        ms
+Schubert Broyden n=100     Newton                          4    yes     409.0    1.353e+06      0.59
+Schubert Broyden n=100     implicit LU, t=0                4    yes     409.0    1.414e+06      1.61
+Schubert Broyden n=100     implicit LU, t=1                3    yes     310.0    1.076e+06      1.23
+Schubert Broyden n=100     implicit LU, t=2                2    yes     209.0    7.278e+05      0.83
+Schubert Broyden n=100     implicit LU, t=3                2    yes     211.0    7.381e+05      0.84
+Schubert Broyden n=100     implicit LU, t=4                2    yes     213.0    7.484e+05      0.83
+
+Schubert Broyden n=100     Newton                          7    yes     715.0    2.368e+06      0.82
+Schubert Broyden n=100     implicit LU, t=0                7    yes     715.0    2.475e+06      2.82
+Schubert Broyden n=100     implicit LU, t=1                5    yes     516.0    1.794e+06      2.68
+Schubert Broyden n=100     implicit LU, t=2                4    yes     417.0    1.456e+06      2.74
+Schubert Broyden n=100     implicit LU, t=3                4    yes     421.0    1.476e+06      1.89
+Schubert Broyden n=100     implicit LU, t=4                4    yes     425.0    1.497e+06      1.69
+
+Powell singular n=4        Newton                         19    yes     115.0    5.700e+02      0.01
+Powell singular n=4        implicit LU, t=0               22    yes     133.0    1.408e+03      0.05
+Powell singular n=4        implicit LU, t=1               15    yes     106.0    1.170e+03      0.04
+Powell singular n=4        implicit LU, t=2               13    yes     105.0    1.196e+03      0.03
+Powell singular n=4        implicit LU, t=3               11    yes     100.0    1.166e+03      0.04
+Powell singular n=4        implicit LU, t=4               10    yes     101.0    1.200e+03      0.03
+
+Brown almost linear n=20   Newton                          4     NO     116.0    1.127e+04      0.03
+Brown almost linear n=20   implicit LU, t=0                8    yes     177.0    2.816e+04      0.17
+Brown almost linear n=20   implicit LU, t=1                5    yes     116.0    1.875e+04      0.10
+Brown almost linear n=20   implicit LU, t=2                4    yes      97.0    1.592e+04      0.08
+Brown almost linear n=20   implicit LU, t=3                4    yes     101.0    1.684e+04      0.11
+Brown almost linear n=20   implicit LU, t=4                4    yes     105.0    1.776e+04      0.09
+
+extended Rosenbrock n=100  Newton                         12    yes    1255.0    4.060e+06      1.79
+extended Rosenbrock n=100  implicit LU, t=0                1    yes     103.0    3.536e+05      0.43
+extended Rosenbrock n=100  implicit LU, t=1                1    yes     104.0    3.588e+05      0.41
+extended Rosenbrock n=100  implicit LU, t=2                1    yes     105.0    3.639e+05      0.41
+extended Rosenbrock n=100  implicit LU, t=3                1    yes     106.0    3.690e+05      0.40
+extended Rosenbrock n=100  implicit LU, t=4                1    yes     107.0    3.742e+05      0.43
+
+=== Part 2: quasi-Newton, problems x starting points {1, 1.1, 3, 10} x0 ===
+--- as in the paper (one Jacobian only)
+method                       solved    iterations (common)       F-equiv (common)
+Broyden (inverse)             25/28                    133                  689.0
+N8                            16/28                     88                  559.0
+Broyden (inverse), t=3        22/28                     42                  507.0
+N10, t=3                      26/28                     42                  549.0
+Broyden (QR)                  24/28                    134                  690.0
+N9                            18/28                    104                  589.0
+Broyden (QR), t=3             22/28                     42                  507.0
+N11, t=3                      16/28                     47                  569.0
+(totals over the 11 runs solved by all methods)
+
+--- with restart (recompute the Jacobian when ||F|| grows; not in the paper)
+method                       solved    iterations (common)       F-equiv (common)
+Broyden (inverse)             27/28                    286                 1147.0
+N8                            20/28                    154                 1200.0
+Broyden (inverse), t=3        20/28                    119                  952.0
+N10, t=3                      20/28                     97                 1085.0
+Broyden (QR)                  27/28                    293                 1085.0
+N9                            25/28                    248                 1397.0
+Broyden (QR), t=3             20/28                    120                  955.0
+N11, t=3                      23/28                    132                 1223.0
+(totals over the 15 runs solved by all methods)
+
+=== Part 3: Schubert Broyden, growing n, ||F|| <= 1e-10 ===
+function                   method                         it   conv   F-equiv         mult        ms
+Schubert Broyden n=100     Newton                          4    yes     409.0    1.353e+06      0.52
+Schubert Broyden n=100     ABS implicit LU                 4    yes     409.0    1.353e+06      0.76
+Schubert Broyden n=100     ABS implicit LU, t=3            2    yes     211.0    7.381e+05      0.84
+Schubert Broyden n=100     N8                              9    yes     119.0    1.664e+06      0.96
+Schubert Broyden n=100     N10, t=3                        4    yes     117.0    1.544e+06      0.74
+Schubert Broyden n=100     N9                              9    yes     119.0    1.347e+06      0.46
+Schubert Broyden n=100     N11, t=3                        4    yes     117.0    6.289e+05      0.21
+
+Schubert Broyden n=200     Newton                          4    yes     809.0    1.075e+07      3.35
+Schubert Broyden n=200     ABS implicit LU                 4    yes     809.0    1.075e+07      6.17
+Schubert Broyden n=200     ABS implicit LU, t=3            2    yes     411.0    5.616e+06      4.81
+Schubert Broyden n=200     N8                              9    yes     219.0    1.199e+07      5.71
+Schubert Broyden n=200     N10, t=3                        4    yes     217.0    1.151e+07      5.67
+Schubert Broyden n=200     N9                              9    yes     219.0    5.395e+06      1.30
+Schubert Broyden n=200     N11, t=3                        4    yes     217.0    2.518e+06      0.73
+
+Schubert Broyden n=400     Newton                          4    yes    1609.0    8.565e+07     21.63
+Schubert Broyden n=400     ABS implicit LU                 4    yes    1609.0    8.565e+07     45.80
+Schubert Broyden n=400     ABS implicit LU, t=3            2    yes     811.0    4.379e+07     28.82
+Schubert Broyden n=400     N8                              9    yes     419.0    9.062e+07     44.15
+Schubert Broyden n=400     N10, t=3                        4    yes     417.0    8.869e+07     42.66
+Schubert Broyden n=400     N9                              9    yes     419.0    2.159e+07      9.92
+Schubert Broyden n=400     N11, t=3                        4    yes     417.0    1.008e+07      4.86
+
