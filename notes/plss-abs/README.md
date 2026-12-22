@@ -12,6 +12,7 @@ with the generalized Huang parameters `H_1 = W`, `v_i = s_i` (the sketch column)
 | `plss_abs.pdf` | compiled PDF |
 | `verify/verify_plss_abs.py` | numerical check, iterate by iterate (numpy only); numbers of Tables 1-2 |
 | `../../cpp/tests/test_plss.cpp` | the same check with the C++ library (`ctest -R test_plss`) |
+| `lean/` | machine-checked proof of the identity of iterates in Lean 4 with Mathlib (`lean/README.md`) |
 
 Build the PDF: `latexmk -pdf plss_abs.tex` (or `pdflatex plss_abs.tex` twice).
 

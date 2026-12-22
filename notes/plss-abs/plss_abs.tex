@@ -42,7 +42,8 @@ the parameters of the generalized Huang method: initial Abaffian $H_1=W$, scalin
 $v_i=s_i$ and $z_i=w_i=A\T v_i$. The proof is a two-line consequence of a closed form of the
 Abaffian. In particular, PLSS with residual sketches is the scaled Huang method with $v_i=r_i$,
 and PLSS-Kaczmarz with $W=I$ is Huang's 1975 method applied to the rows in the chosen order. We
-verify the identity numerically, iterate by iterate, for all the sketch families used by PLSS,
+check the equality of the iterates formally with the Lean~4 proof assistant and
+verify it numerically, iterate by iterate, for all the sketch families used by PLSS,
 and we note that the short recursion of PLSS agrees with the explicit Abaffian only as long as
 orthogonality is preserved in floating point. The purpose of the note is to connect two
 literatures that have developed the same iteration independently, so that the results of each
@@ -341,6 +342,25 @@ The verification script can also run the authors' own Python implementation~\cit
 (\texttt{plss\_R}, \texttt{plss\_RW2}, \texttt{plss\_KZ}) from a local clone, comparing residual
 histories and final iterates with the ABS recursion; that code is not redistributed with this note.
 
+\section{Formal verification}\label{sec:lean}
+
+The equality of the iterates (Theorem~\ref{thm:main}) has also been checked with the Lean~4
+proof assistant~\cite{Lean4} and its mathematical library Mathlib~\cite{Mathlib}, in the file
+\texttt{notes/plss-abs/lean/PlssAbs.lean} of the repository above (Lean and Mathlib version
+4.37.0). The two iterations are defined independently: the scaled ABS method through the step
+length and the Abaffian update~\eqref{eq:huangstep}, PLSS through the closed
+formula~\eqref{eq:plssp}. The theorem \texttt{plss\_eq\_abs} states that, over an arbitrary
+field, for every sketch rule (which may depend on the current iterate) and every symmetric $W$,
+the iterates coincide as long as the matrices $G_k$ are nonsingular. The proof depends only on
+the three standard axioms of Lean (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}), so it contains no unproved step. It follows a slightly different route from
+the one of Section~\ref{sec:main}, without the bordered inverse, and shows that the
+nonsingularity of $W$ assumed in Theorem~\ref{thm:main} is not needed for this equality.
+
+The formal check covers the logical deduction from the two definitions. That the definitions
+faithfully transcribe the two methods has to be checked by reading them; the corollaries of
+Section~\ref{sec:main} and the floating point behaviour are not covered.
+
 \section{Conclusions}
 
 PLSS with nested sketches and the scaled ABS class with the generalized Huang parameters are the
@@ -355,7 +375,7 @@ the randomized setting.
 
 \section*{Acknowledgements}
 The note was drafted with the help of an AI assistant (Claude, Anthropic), which also wrote the
-verification code; the author checked the statements and proofs and is responsible for the content.
+verification code and the Lean proof; the author checked the statements and proofs and is responsible for the content.
 
 \begin{thebibliography}{99}
 
@@ -390,6 +410,16 @@ SIAM J. Sci. Comput. 45 (2023), A1012--A1037,
 J.~J. Brust and M.~A. Saunders,
 \emph{Structured sketching for linear systems},
 \href{https://arxiv.org/abs/2407.00746}{arXiv:2407.00746}, 2024.
+
+\bibitem{Mathlib}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in Proc. 9th ACM SIGPLAN Int. Conf. on Certified Programs and Proofs (CPP 2020), 2020, 367--381.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci. 12699, Springer, 2021, 625--635.
 
 \bibitem{PLSScode}
 J.~J. Brust,
