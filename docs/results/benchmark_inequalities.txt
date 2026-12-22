@@ -1,0 +1,98 @@
+1. Systems WITH solutions, 200 for each row: how many are declared impossible
+     k      n    p |  published rule   unfinished |   blocks (ours)      active set
+     4      4    2 |               2            8 |               0               0
+     8      4    2 |              57           40 |               0               0
+    16      4    2 |             105           65 |               0               0
+    10     10    2 |               2            2 |               0               0
+    20     10    2 |              72           68 |               0               0
+    40     10    2 |             123           73 |               0               0
+    20     20    2 |               2            0 |               0               0
+    40     20    2 |              54          132 |               0               0
+    80     20    2 |              78          122 |               0               0
+
+2. Time in milliseconds (best of 3).  f = feasible, i = impossible by 1e-3
+     k      n   | active set   steps |   4 blocks   steps  iter. finished by the active set
+    50     25 f |       0.07      27 |       0.43     402      5 yes
+    50     25 i |       0.10      42 |       0.92     876     12 yes
+   125     25 f |       0.48     146 |       2.14    1053     10 yes
+   125     25 i |       0.40     120 |       2.27    1155     11 yes
+   500     25 f |       1.22     158 |      32.19    5565     50 yes
+   500     25 i |       1.96     254 |      11.96    2059     17 yes
+   100     50 f |       0.71      86 |       3.11    1311      9 yes
+   100     50 i |       0.92     115 |       3.12    1227      9 yes
+   250     50 f |       3.46     317 |      10.77    1913      9 yes
+   250     50 i |       3.64     325 |      13.67    2965     15 yes
+  1000     50 f |      11.60     491 |      53.38    7347     34 yes
+  1000     50 i |      13.26     545 |      32.10    4330     20 yes
+   200    100 f |       5.56     174 |      18.66    2863     10 yes
+   200    100 i |       5.83     183 |      18.71    2894     10 yes
+   500    100 f |      38.35     965 |      59.86    5616     13 yes
+   500    100 i |      35.52     893 |     179.08   18752     50 yes
+  2000    100 f |     133.91    1477 |     465.31   24110     50 yes
+  2000    100 i |     122.82    1315 |     222.08   10983     20 yes
+   400    200 f |      41.91     298 |      94.45    9051     14 yes
+   400    200 i |      44.30     319 |      87.22    8096     13 yes
+  1000    200 f |     490.58    2865 |     640.73   16795     15 yes
+  1000    200 i |     334.61    1969 |     496.23   15879     15 yes
+  4000    200 f |    1532.74    4141 |    7163.28   84541     50 yes
+  4000    200 i |    1647.62    4237 |    2811.18   41735     29 yes
+
+3. The factor d = |det(W^T H_1 A^T)| of the explicit solution, m = n (implicit LX)
+   n =  10:  d = 10^1
+   n = 100:  d = 10^53
+   n = 200:  d = 10^140
+   n = 400:  d = 10^338   (does not fit in a double)
+
+scripts/inequalities_vs_highs.py: HiGHS through scipy, same systems and machine (4 cores)
+     k      n   |  HiGHS dual simplex, ms      answer
+    50     25 f |                    1.71    feasible
+    50     25 i |                    1.60  infeasible
+   125     25 f |                    2.35    feasible
+   125     25 i |                    2.54  infeasible
+   500     25 f |                    6.57    feasible
+   500     25 i |                    6.95  infeasible
+   100     50 f |                    3.63    feasible
+   100     50 i |                    3.77  infeasible
+   250     50 f |                    9.11    feasible
+   250     50 i |                    8.38  infeasible
+  1000     50 f |                   29.34    feasible
+  1000     50 i |                  123.31     unknown
+   200    100 f |                   14.50    feasible
+   200    100 i |                   13.78  infeasible
+   500    100 f |                   42.14    feasible
+   500    100 i |                   51.64     unknown
+  2000    100 f |                  171.95    feasible
+  2000    100 i |                  216.34  infeasible
+   400    200 f |                   78.39    feasible
+   400    200 i |                   81.75  infeasible
+  1000    200 f |                  368.19    feasible
+  1000    200 i |                 1267.70     unknown
+  4000    200 f |                 1333.71    feasible
+  4000    200 i |                 9078.67     unknown
+
+find_feasible_point of quadratic_programming.hpp (Goldfarb-Idnani with the Huang Abaffian), same systems and machine
+     k      n   |         ms   steps status (0 feasible, 1 infeasible)
+    50     25 f |       0.05      30 0
+    50     25 i |       0.05      36 1
+   125     25 f |       0.20     107 0
+   125     25 i |       0.14      74 1
+   500     25 f |       0.28      65 0
+   500     25 i |       0.35      94 1
+   100     50 f |       0.34      74 0
+   100     50 i |       0.50     115 1
+   250     50 f |       1.04     160 0
+   250     50 i |       1.22     193 1
+  1000     50 f |       2.34     154 0
+  1000     50 i |       2.22     151 1
+   200    100 f |       2.70     138 0
+   200    100 i |       2.61     138 1
+   500    100 f |       8.49     326 0
+   500    100 i |      11.20     437 1
+  2000    100 f |      24.35     310 0
+  2000    100 i |      19.91     291 1
+   400    200 f |      17.65     227 0
+   400    200 i |      18.68     240 1
+  1000    200 f |     101.76     930 0
+  1000    200 i |     115.89    1103 1
+  4000    200 f |     246.09     754 0
+  4000    200 i |     299.47     949 1

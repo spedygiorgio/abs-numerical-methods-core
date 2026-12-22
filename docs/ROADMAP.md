@@ -88,11 +88,17 @@ Later extensions:
   (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
 - rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
   (`rank_one.hpp`, `IncrementalLX::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
-- two equations per step (rank-two update) [AMP04, ASA17]
-- linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07]; explicit solution for m <= n [ESM04])
-- integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
+- two equations per step (rank-two update) [AMP04, ASA17]: DONE (`two_step.hpp`, `docs/TWO_STEP.md`);
+  it is a scaled ABS method with one-equation steps, same cost as implicit LX
+- integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]:
+  DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); to do: Smith form, integer inequalities
+- linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
+  (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
+- nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
+  (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition because
+  Huang 1992 and Spedicato-Huang 1992 are not available
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
   Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
   `docs/XIA_FEASIBLE_DIRECTIONS.md`); to do: simplex via implicit LX, quasi-Newton general solutions

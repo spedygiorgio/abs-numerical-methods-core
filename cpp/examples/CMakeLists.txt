@@ -79,6 +79,10 @@ target_link_libraries(benchmark_craig absla)
 add_executable(benchmark_nonlinear benchmark_nonlinear.cpp)
 target_link_libraries(benchmark_nonlinear absla)
 
+# Nonlinear least squares: ABS sweeps against Gauss-Newton and Levenberg-Marquardt
+add_executable(benchmark_nonlinear_ls benchmark_nonlinear_ls.cpp)
+target_link_libraries(benchmark_nonlinear_ls absla)
+
 # Normal equations of the second kind A A^T x = b (normal_equations.hpp)
 add_executable(benchmark_normal_equations benchmark_normal_equations.cpp)
 target_link_libraries(benchmark_normal_equations absla)
@@ -100,6 +104,14 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_compile_definitions(benchmark_implicit_qr PRIVATE HAVE_LAPACKE)
 endif()
 
+# Two equations per step (two_step.hpp): Amini et al. 2004, Asadbeigi et al. 2017
+add_executable(benchmark_two_step benchmark_two_step.cpp)
+target_link_libraries(benchmark_two_step absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_two_step ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_two_step PRIVATE HAVE_LAPACKE)
+endif()
+
 # The compiled library, through its C interface, against LAPACK
 add_executable(benchmark_abspack benchmark_abspack.cpp)
 target_link_libraries(benchmark_abspack abspack)
@@ -107,6 +119,14 @@ if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
+
+# Integer ABS methods (diophantine.hpp): growth of the numbers
+add_executable(benchmark_diophantine benchmark_diophantine.cpp)
+target_link_libraries(benchmark_diophantine absla)
+
+# Linear inequalities (linear_inequalities.hpp): active set, parallel blocks, the published rule
+add_executable(benchmark_inequalities benchmark_inequalities.cpp)
+target_link_libraries(benchmark_inequalities absla)
 
 # Xia's algorithm: adding and removing constraints, quadratic programs, feasible directions
 add_executable(benchmark_active_set benchmark_active_set.cpp)

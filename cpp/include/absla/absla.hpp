@@ -11,12 +11,15 @@
 //   implicit_qr.hpp    compact implicit QR for least squares, with reprojection of search and
 //                      scaling vectors                              (implicit_qr_least_squares)
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
+//   two_step.hpp       two equations per step, rank-two update of the Abaffian  (solve_two_step)
 //   rank_one.hpp       general solution of (A + u v^T) x = b from the one of A x = b, for any scaled
 //                      ABS method (Amini 2004); for repeated changes see incremental.hpp
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
 //   linear_programming.hpp  interior point method for LP, with Cholesky or ABS linear algebra
+//   explicit_inequalities.hpp  all the solutions of A x <= b (m <= n) with a formula, and the LP
+//   linear_inequalities.hpp    a point with A x = b, C x <= d, or a proof that none exists
 //   mps.hpp                 reader of MPS files (linear programs)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   xia.hpp            Xia's symmetric algorithm (H_1 = G^-1); rows can be added and removed
@@ -29,16 +32,30 @@
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
+//   nonlinear_least_squares.hpp  min ||f(x)||^2: orthogonally scaled ABS sweeps, Gauss-Newton, damping
+//   forward_ad.hpp     automatic directional derivatives for the residuals written as a template
+//   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
+//   bigint.hpp         integers of arbitrary size (no external library), integer matrices
+//   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
+//   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
+//   interlocking.hpp   generalized ABS: WZ, ZW and octant factorizations, real or integer
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
+#include "explicit_inequalities.hpp"
 #include "feasible_direction.hpp"
+#include "forward_ad.hpp"
 #include "implicit_lx.hpp"
+#include "bigint.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
 #include "implicit_qr.hpp"
+#include "diophantine.hpp"
 #include "incremental.hpp"
+#include "interlocking.hpp"
+#include "lattice_reduction.hpp"
 #include "limited_memory.hpp"
+#include "linear_inequalities.hpp"
 #include "linear_programming.hpp"
 #include "kkt.hpp"
 #include "kkt_sparse.hpp"
@@ -47,6 +64,8 @@
 #include "matrix.hpp"
 #include "mps.hpp"
 #include "nonlinear.hpp"
+#include "nonlinear_least_squares.hpp"
+#include "nonlinear_ls_problems.hpp"
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
@@ -55,4 +74,5 @@
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
+#include "two_step.hpp"
 #include "xia.hpp"

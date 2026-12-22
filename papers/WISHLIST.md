@@ -23,3 +23,8 @@ Priority order. Items marked CODE probably contain source listings.
 10. Abaffy J. (1987), *The description of a package for sparse linear systems using six
     algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield.
 11. FOUND (local, see LITERATURE.md GS07) - Galantai A., Spedicato E. (2007), ABS methods for nonlinear systems (Unibg working paper, Aisberg).
+12. Spedicato E., Huang Z. (1992), *An orthogonally scaled ABS method for nonlinear least squares
+    problems*, Optimization Methods and Software 1, 233-242, doi 10.1080/10556789208805521; and
+    Huang Z. (1992), *A class of ABS methods for nonlinear least squares problems*, report DMSIA 3/92.
+    Needed to check `nonlinear_least_squares.hpp`, which was rebuilt from the definition.
+13. CODE? - Giudici S. (1993), *ABS algorithms for nonlinear least squares*, dissertation, Bergamo.
