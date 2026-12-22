@@ -419,4 +419,8 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 ## Licence
 
-MIT, see `LICENSE`. It covers the code and documents of this repository, not the papers they cite.
+Apache License 2.0, see `LICENSE`. If you redistribute the library or a work based on it, keep the
+attribution in `NOTICE`. The licence covers the code and documents of this repository, not the papers
+they cite; the site typeface has its own licence (`site/fonts/OFL.txt`).
+
+If you use the library in published work, please cite it: see `CITATION.cff`.
