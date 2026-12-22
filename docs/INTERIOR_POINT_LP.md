@@ -38,8 +38,8 @@ di HiGHS.
 | ABS normal | 13 su 14 | manca perold |
 | **ABS Huang** | **14 su 14** | perold in 28 iterazioni |
 
-* **Sui 13 problemi "facili" non c'è vantaggio**: stesse iterazioni, stesso risultato. Cholesky con raffinamento
-  arriva alla stessa precisione finale di ABS Huang, a meno di un fattore 10 circa.
+* **Sui 13 problemi "facili" non c'è vantaggio**: stesse iterazioni, stesso risultato. Spingendo al limite
+  della precisione, Cholesky con raffinamento e ABS Huang scendono entrambi sotto 1e-12, senza un vincitore fisso.
 * **perold è il caso interessante.** Con le impostazioni di base le altre versioni si fermano a un errore di
   4e-5. Abbiamo provato Cholesky patched con altre 10 combinazioni di soglia, passo e scalatura: converge in 2
   casi su 10, entrambi con un passo più corto (0.9 invece di 0.995). ABS Huang converge in tutte le 3 varianti provate.
