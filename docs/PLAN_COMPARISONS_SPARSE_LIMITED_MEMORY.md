@@ -99,6 +99,6 @@ Effort: 2-3 days (the most uncertain package). Dependencies: B for the KKT case.
 3. **C (sparsity)**: largest and most uncertain; start with C1-C2 and the fill-in measurement,
    decide after that whether to continue to C5.
 
-Literature that would help (ask the user / Emilio): Abaffy-Spedicato 1989 book (block and
+Literature that would help: Abaffy-Spedicato 1989 book (block and
 sparse chapters), any ABS paper on banded/sparse systems, Galántai on block ABS, Spedicato-Xia
 on implicit LX fill-in.

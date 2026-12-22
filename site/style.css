@@ -1,0 +1,53 @@
+/* Styles shared by all pages. Colours: ultramarine ground, yellow = ABS, coral = the comparison. */
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0c0f24);--ink:light-dark(#14162b,#e9ebfa);--soft:light-dark(#555a78,#a9aed0);
+  --field:light-dark(#eceefc,#171b3a);--rule:light-dark(#c9cdea,#343a68);--blue:light-dark(#2433c4,#a9b4ff);
+  --hero:#2433c4;--abs:#ffd42e;--other:#ff9d85}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.band>*,.top>*{max-width:1180px;margin-inline:auto}
+.field{background:var(--field)}
+.hero{background:var(--hero);color:#fff}
+a{color:var(--blue);text-underline-offset:3px}
+.hero a,.top a{color:#fff}
+:focus-visible{outline:3px solid var(--abs);outline-offset:3px}
+h1,h2,h3{font-stretch:112%;line-height:1.08;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,52px);font-weight:750}
+h2{font-size:clamp(25px,3vw,34px);font-weight:720}
+h3{font-size:19px;font-weight:680;line-height:1.25}
+p,li{max-width:68ch}p{margin:0 0 1em}
+.hero p{font-size:19px}
+.top{background:var(--hero);color:#fff;padding:14px max(5vw,16px)}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center}
+.top a{text-decoration:none;padding:10px 0}.top a:hover,.top [aria-current]{text-decoration:underline;text-decoration-thickness:2px}
+.top a:first-child{font-weight:750;font-stretch:112%;margin-right:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px);align-items:center}
+.top-align{align-items:start}
+figure{margin:0}figcaption{font-size:15px;margin-top:10px;color:var(--soft)}
+.hero figcaption{color:#fff}
+svg{display:block;width:100%;height:auto}
+.demo label{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;font-size:16px}
+.demo input{flex:1 1 180px;height:44px;accent-color:var(--abs)}
+.key{display:inline-block;width:22px;height:5px;vertical-align:middle;margin-right:7px;border-radius:3px}
+.scroll,pre{overflow-x:auto}
+pre{background:var(--field);padding:20px;font-size:14.5px;line-height:1.55;margin:0 0 1.2em}
+.field pre{background:var(--bg)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+p code,li code{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--rule)}
+thead th{border-bottom:2px solid var(--ink);font-weight:680}
+tbody th{font-weight:560}
+td b{white-space:nowrap;background:var(--abs);color:#14162b;padding:1px 5px;font-weight:680}
+.note{color:var(--soft);font-size:15.5px;margin-top:14px}
+math{font-size:1.18em}
+math[display=block]{margin:0 0 .8em;text-align:left;overflow-x:auto;padding-block:3px}
+dl{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:18px 20px;margin:0}
+dt{font-weight:750;font-size:21px;font-stretch:112%;color:var(--blue)}dd{margin:0;max-width:68ch}
+section+section{margin-top:clamp(36px,5vw,64px)}
+footer{font-size:15.5px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.top a:first-child{width:100%}table{font-size:14.5px}th,td{padding-right:12px}.wide{min-width:560px}}

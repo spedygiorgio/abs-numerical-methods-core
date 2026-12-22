@@ -2,6 +2,9 @@
 # Eigen, LAPACK and UMFPACK are optional: they are used as terms of comparison when installed.
 add_executable(micchelli_fiedler micchelli_fiedler.cpp)
 target_link_libraries(micchelli_fiedler absla)
+# The example shown on the web site (site/guide.html); keep the two in step.
+add_executable(quickstart quickstart.cpp)
+target_link_libraries(quickstart absla)
 add_executable(paper_benchmarks paper_benchmarks.cpp)
 target_link_libraries(paper_benchmarks absla)
 add_executable(lx_speed lx_speed.cpp)

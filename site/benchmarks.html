@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Benchmarks - absla</title>
+<meta name="description" content="Measured accuracy and speed of ABS methods against LAPACK, Eigen, UMFPACK and textbook iterative methods.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232433c4'/%3E%3Cpath d='M25 6v19H7' fill='none' stroke='%23ffd42e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a href="index.html">absla</a>
+    <a href="guide.html">Guide</a>
+    <a href="benchmarks.html" aria-current=page>Benchmarks</a>
+    <a href="history.html">History</a>
+    <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">GitHub</a>
+  </nav>
+</header>
+<main>
+<div class="band hero"><h1>As accurate as the standard solvers, rarely as fast</h1>
+  <p>We compared the ABS methods with LAPACK, Eigen, UMFPACK and textbook iterative methods. The results below include the cases where ABS loses.</p></div>
+<div class="band">
+<section>
+  <h2>Adding equations one at a time</h2>
+  <p>With 1000 unknowns, one more equation costs a fraction of a millisecond. Solving again from scratch costs 100 times more or worse. A QR factorisation updated row by row has the same order of cost as ABS, but needs separate updating code.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Equations so far</th><th>ABS, per new equation</th><th>Eigen QR from scratch</th></tr></thead>
+    <tbody>
+      <tr><th>200</th><td><b>0.09 ms</b></td><td>11 ms</td></tr>
+      <tr><th>400</th><td><b>0.21 ms</b></td><td>43 ms</td></tr>
+      <tr><th>600</th><td><b>0.23 ms</b></td><td>91 ms</td></tr>
+      <tr><th>800</th><td><b>0.18 ms</b></td><td>165 ms</td></tr>
+    </tbody></table></div>
+  <p class="note">The ABS residual is 5 to 10 times larger, about 1e-12 against 1e-13.</p>
+</section>
+<section>
+  <h2>Ill-conditioned iterative problems</h2>
+  <p>Conjugate gradients lose orthogonality on hard problems and slow down or stall. The ABS form keeps it. The same cure exists outside ABS: conjugate gradients with full re-orthogonalisation take the same iterations in half the time and memory.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Condition number</th><th>CG</th><th>CG, re-orthogonalised</th><th>ABS-CG</th></tr></thead>
+    <tbody>
+      <tr><th>1e4</th><td>392 iterations, <b>4 ms</b></td><td>133 iterations, 10 ms</td><td>133 iterations, 20 ms</td></tr>
+      <tr><th>1e6</th><td>2051 iterations, <b>15 ms</b></td><td>205 iterations, 25 ms</td><td>205 iterations, 45 ms</td></tr>
+      <tr><th>1e8</th><td>Not converged in 6000</td><td>267 iterations, <b>31 ms</b></td><td>267 iterations, 65 ms</td></tr>
+      <tr><th>1e10</th><td>Not converged in 6000</td><td>274 iterations, <b>33 ms</b></td><td>274 iterations, 71 ms</td></tr>
+    </tbody></table></div>
+  <p class="note">Symmetric positive definite matrices of size 1000 with the Strakoš spectrum, stopped at a relative residual of 1e-8.</p>
+</section>
+<section>
+  <h2>Dense square systems</h2>
+  <p>Accuracy is within a factor of 2 to 4 of LAPACK. Processing equations in blocks closes much of the speed gap, not all of it.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Size</th><th>ABS LX, plain</th><th>ABS LX, blocked</th><th>Blocked, 4 threads</th><th>LAPACK</th></tr></thead>
+    <tbody>
+      <tr><th>1000</th><td>0.18 s</td><td>0.08 s</td><td>Not measured</td><td><b>0.03 s</b></td></tr>
+      <tr><th>2000</th><td>1.6 s</td><td>0.73 s</td><td>0.27 s</td><td><b>0.20 s</b></td></tr>
+    </tbody></table></div>
+</section>
+<section>
+  <h2>Sparse direct solves</h2>
+  <p>This is where ABS loses clearly. Its search directions fill up with non-zeros even when the matrix is banded, and no ordering of the equations we tried removes the problem.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Matrix</th><th>ABS LX with AMD ordering</th><th>UMFPACK</th></tr></thead>
+    <tbody>
+      <tr><th>Tridiagonal, 8000</th><td>0.81 s</td><td><b>0.006 s</b></td></tr>
+      <tr><th>Poisson, 60 × 60 grid</th><td>0.24 s</td><td><b>0.008 s</b></td></tr>
+      <tr><th>Poisson, 100 × 100 grid</th><td>1.96 s</td><td><b>0.027 s</b></td></tr>
+    </tbody></table></div>
+</section>
+<section>
+  <h2>Linear programming</h2>
+  <p>We ran the same interior point algorithm with different linear solvers on 14 Netlib problems. The version based on Huang's method solved all 14, and refined Cholesky solved 13. The missing one, perold, can also be solved with Cholesky by shortening the step. On the other 13 there was no advantage, and ABS took 2 to 3 times longer.</p>
+</section>
+<section>
+  <h2>Nonlinear equations</h2>
+  <p>Nonlinear ABS methods solve one equation at a time and reuse each result at once, so they can need fewer derivatives than Newton's method.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Problem</th><th>Newton</th><th>ABS, Brown type</th></tr></thead>
+    <tbody>
+      <tr><th>Extended Rosenbrock, 100</th><td>12 iterations, 125,500 evaluations</td><td><b>2 iterations, 10,600</b></td></tr>
+      <tr><th>Schubert-Broyden, 200</th><td>4 iterations, 161,800 evaluations</td><td><b>4 iterations, 82,200</b></td></tr>
+      <tr><th>Brown almost linear, 20</th><td>Stalls</td><td><b>8 iterations, 2,020</b></td></tr>
+    </tbody></table></div>
+  <p class="note">Evaluations of single components of F, with derivatives by finite differences. With exact derivatives, Newton is equal or one iteration better on Schubert-Broyden.</p>
+</section>
+<section>
+  <h2>Reproduce the numbers</h2>
+  <p>Highlighted cells mark the best time or count in each row. Times come from a small machine with 4 cores and will differ on yours. The programs are in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/cpp/examples"><code>cpp/examples</code></a>, the saved outputs in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs/results"><code>docs/results</code></a>, and the detailed reports, in Italian, in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs"><code>docs</code></a>.</p>
+</section>
+</div>
+</main>
+<footer class="band field">
+  <p>absla is developed by Giorgio Alfredo Spedicato in the <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">abs-numerical-methods-core</a> repository. Corrections, old ABS codes and test problems are welcome as <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/issues">issues</a>.</p>
+</footer>
+</body>
+</html>

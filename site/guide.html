@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Guide - absla</title>
+<meta name="description" content="How to build absla, write a first program and choose the right function.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232433c4'/%3E%3Cpath d='M25 6v19H7' fill='none' stroke='%23ffd42e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a href="index.html">absla</a>
+    <a href="guide.html" aria-current=page>Guide</a>
+    <a href="benchmarks.html">Benchmarks</a>
+    <a href="history.html">History</a>
+    <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">GitHub</a>
+  </nav>
+</header>
+<main>
+<div class="band hero"><h1>Include one header and solve</h1>
+  <p>absla needs a C++17 compiler and nothing else. LAPACK, Eigen, UMFPACK and OpenMP are optional: the first three only serve the benchmarks.</p></div>
+<div class="band">
+<section>
+  <h2>First program</h2>
+  <p>Two equations in three unknowns, then a third equation that arrives later.</p>
+  <pre><code>#include &lt;cstdio&gt;
+#include "absla/absla.hpp"
+
+int main() {
+    absla::Matrix A(2, 3);            // 2 equations, 3 unknowns, every entry 0
+    A(0, 0) = 1; A(0, 1) = 2; A(0, 2) = 2;
+    A(1, 0) = 2; A(1, 1) = 1; A(1, 2) = -2;
+    absla::Vector b = {9, 9};
+
+    // Modified Huang: the solution of minimum Euclidean norm, and the numerical rank.
+    auto r = absla::solve(A, b, absla::Method::ModifiedHuang);
+    std::printf("rank %zu, x = %.3f %.3f %.3f\n", r.rank, r.x[0], r.x[1], r.x[2]);
+
+    // The same system one equation at a time.  After each call x() satisfies all equations so far.
+    absla::IncrementalLX lx(3);
+    lx.add_equation({1, 2, 2}, 9);
+    lx.add_equation({2, 1, -2}, 9);
+    lx.add_equation({0, 0, 1}, 1);    // a new equation arrives: one more step, nothing is redone
+    std::printf("rank %zu, x = %.3f %.3f %.3f\n", lx.rank(), lx.x()[0], lx.x()[1], lx.x()[2]);
+}</code></pre>
+  <p>From the top folder of the repository:</p>
+  <pre><code>g++ -std=c++17 -O2 -I cpp/include cpp/examples/quickstart.cpp -o quickstart
+./quickstart</code></pre>
+  <pre><code>rank 2, x = 3.000 3.000 0.000
+rank 3, x = 5.000 1.000 1.000</code></pre>
+</section>
+<section>
+  <h2>Which function to call</h2>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>You want to</th><th>Call</th><th>Header in <code>absla/</code></th></tr></thead>
+    <tbody>
+      <tr><th>Solve one dense system</th><td><code>solve_implicit</code></td><td><code>implicit_lx.hpp</code></td></tr>
+      <tr><th>The same, larger and with threads</th><td><code>solve_implicit_blocked</code></td><td><code>blocked_lx.hpp</code></td></tr>
+      <tr><th>Minimum-norm solution</th><td><code>solve(…, Method::ModifiedHuang)</code></td><td><code>classic.hpp</code></td></tr>
+      <tr><th>Add equations one at a time</th><td><code>IncrementalLX</code></td><td><code>incremental.hpp</code></td></tr>
+      <tr><th>Few equations, very many unknowns</th><td><code>StreamingHuang</code></td><td><code>limited_memory.hpp</code></td></tr>
+      <tr><th>Least squares</th><td><code>implicit_qr_least_squares</code></td><td><code>implicit_qr.hpp</code></td></tr>
+      <tr><th>Quadratic problems with equality constraints</th><td>see the header</td><td><code>kkt.hpp, kkt_sparse.hpp</code></td></tr>
+      <tr><th>Linear programming, small and dense</th><td><code>solve_lp</code></td><td><code>linear_programming.hpp</code></td></tr>
+      <tr><th>Nonlinear equations F(x) = 0</th><td><code>solve_nonlinear</code></td><td><code>nonlinear.hpp</code></td></tr>
+      <tr><th>Iterative methods in ABS form</th><td>see the header</td><td><code>krylov.hpp</code></td></tr>
+      <tr><th>Your own ABS method</th><td><code>solve_generic</code></td><td><code>core.hpp</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><code>absla/absla.hpp</code> includes them all. Each header starts with an explanation for readers who do not know the ABS literature.</p>
+</section>
+<section>
+  <h2>Set the tolerance on difficult matrices</h2>
+  <p>Every method must decide when an equation depends on the previous ones. The default threshold is 1e-10. On very ill-conditioned matrices that is too coarse, and independent equations get dropped: with condition number 1e14 the error of the compact LX method was 2.2, against 2.6e-3 with the adaptive threshold.</p>
+  <pre><code>absla::ImplicitOptions opt;
+opt.dep_tol = absla::auto_tol;      // threshold adapted to the size of the matrix
+auto r = absla::solve_implicit(A, b, opt);</code></pre>
+</section>
+<section>
+  <h2>Build the tests and benchmarks</h2>
+  <pre><code>git clone https://github.com/spedygiorgio/abs-numerical-methods-core.git
+cd abs-numerical-methods-core
+cmake -S cpp -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release</code></pre>
+  <p>There are 19 test programs. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
+</section>
+<section>
+  <h2>Licence</h2>
+  <p>absla is free to use, change and redistribute under the <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/LICENSE">MIT licence</a>.</p>
+</section>
+</div>
+</main>
+<footer class="band field">
+  <p>absla is developed by Giorgio Alfredo Spedicato in the <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">abs-numerical-methods-core</a> repository. Corrections, old ABS codes and test problems are welcome as <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/issues">issues</a>.</p>
+</footer>
+</body>
+</html>

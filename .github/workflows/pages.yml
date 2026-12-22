@@ -1,0 +1,36 @@
+# Publishes the folder site/ with GitHub Pages at https://spedygiorgio.github.io/abs-numerical-methods-core/
+# To switch it on once: Settings > Pages > Build and deployment > Source: GitHub Actions, then run
+# this workflow by hand (Actions > Web site > Run workflow). Until then the job is skipped.
+# The site is public even if the repository is private.
+name: Web site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

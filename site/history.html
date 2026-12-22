@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>History - absla</title>
+<meta name="description" content="Origins of the Abaffy-Broyden-Spedicato methods, a short timeline and the main references.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232433c4'/%3E%3Cpath d='M25 6v19H7' fill='none' stroke='%23ffd42e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a href="index.html">absla</a>
+    <a href="guide.html">Guide</a>
+    <a href="benchmarks.html">Benchmarks</a>
+    <a href="history.html" aria-current=page>History</a>
+    <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">GitHub</a>
+  </nav>
+</header>
+<main>
+<div class="band hero"><h1>Forty years of ABS methods</h1>
+  <p>The name comes from József Abaffy, Charles G. Broyden and Emilio Spedicato. Their work grew into a literature with co-authors in Bergamo, Budapest, Dalian, Prague and Tehran.</p></div>
+<div class="band">
+<section>
+  <h2>Timeline</h2>
+  <dl>
+    <dt>1975</dt><dd>Huang publishes a direct method for the general solution of linear systems. It later becomes a member of the ABS class.</dd>
+    <dt>1984</dt><dd>Abaffy, Broyden and Spedicato define the class in Numerische Mathematik.</dd>
+    <dt>1987</dt><dd>Abaffy, Galántai and Spedicato extend it to nonlinear equations and prove local convergence.</dd>
+    <dt>1989</dt><dd>Abaffy and Spedicato publish the book on ABS projection algorithms.</dd>
+    <dt>1990</dt><dd>The scaled class appears and takes in conjugate direction and orthogonal methods.</dd>
+    <dt>2001</dt><dd>Preprints on ABSPACK, a planned software package, report experiments against LAPACK. One of them prints C++ code for implicit LU.</dd>
+    <dt>2010</dt><dd>A review covers continuous and integer equations and optimisation.</dd>
+    <dt>2026</dt><dd>absla starts, rebuilding the methods from the published papers.</dd>
+  </dl>
+</section>
+<section>
+  <h2>Why a new library</h2>
+  <p>The original programs, such as the Fortran 77 codes for nonlinear systems, are hard to find today. Among the eight arXiv papers we collected, only one contains code. To our knowledge, absla is the first modern library devoted to the ABS class.</p>
+  <p>Where the papers print numerical results, we repeat the experiments and compare. Some agree closely, others do not, and the repository records both.</p>
+  <p>If you have an old ABS code or report, please <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/issues">tell us</a>.</p>
+</section>
+<section>
+  <h2>Main references</h2>
+  <ul>
+    <li>J. Abaffy, C.G. Broyden, E. Spedicato, A class of direct methods for linear systems, <i>Numerische Mathematik</i> 45 (1984) 361-376.</li>
+    <li>J. Abaffy, A. Galántai, E. Spedicato, The local convergence of ABS methods for nonlinear algebraic equations, <i>Numerische Mathematik</i> 51 (1987) 429-439.</li>
+    <li>J. Abaffy, E. Spedicato, <i>ABS Projection Algorithms: Mathematical Techniques for Linear and Nonlinear Algebraic Equations</i>, Ellis Horwood, 1989.</li>
+    <li>J. Abaffy, E. Spedicato, A class of scaled direct methods for linear systems, <i>Annals of the Institute of Statistical Mathematics</i> 42 (1990) 187-201.</li>
+    <li>E. Spedicato, E. Bodon, Z. Xia, N. Mahdavi-Amiri, ABS methods for continuous and integer linear equations and optimization, <i>Central European Journal of Operations Research</i> 18 (2010) 73-95.</li>
+  </ul>
+  <h3>Free to read on arXiv</h3>
+  <ul>
+    <li><a href="https://arxiv.org/abs/math/0105056">ABS algorithms for linear systems and optimization</a>, a survey with bibliography</li>
+    <li><a href="https://arxiv.org/abs/astro-ph/0209241">ABS methods and ABSPACK for linear systems and optimization, a review</a></li>
+    <li><a href="https://arxiv.org/abs/math/0105167">C++ codes of implicit LU algorithms for ABSDLL01</a></li>
+    <li><a href="https://arxiv.org/abs/math/0106029">Numerical performance of ABS codes for nonlinear systems of equations</a></li>
+  </ul>
+  <p>The full annotated list is in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/papers/LITERATURE.md"><code>papers/LITERATURE.md</code></a>.</p>
+</section>
+</div>
+</main>
+<footer class="band field">
+  <p>absla is developed by Giorgio Alfredo Spedicato in the <a href="https://github.com/spedygiorgio/abs-numerical-methods-core">abs-numerical-methods-core</a> repository. Corrections, old ABS codes and test problems are welcome as <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/issues">issues</a>.</p>
+</footer>
+</body>
+</html>

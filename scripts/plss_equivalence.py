@@ -2,7 +2,7 @@
 Numerical check: PLSS with residual sketches (Brust & Saunders, SIAM J. Sci. Comput. 45, 2023,
 arXiv:2207.07615) produces the same iterates as the scaled ABS Huang method with v_i = r_i.
 
-Why it matters: PLSS is a 2023 "sketch-and-project" solver from Stanford that does not cite the
+Why it matters: PLSS is a 2023 "sketch-and-project" solver developed independently of the
 ABS literature, yet it is a member of the scaled ABS class (Abaffy-Spedicato 1989/1990):
   * scaled Huang:  H_1 = I, z_i = w_i = A^T v_i  ->  x_{i+1} is the minimum-norm correction of
     x_1 that satisfies the scaled equations V_i^T A x = V_i^T b;
