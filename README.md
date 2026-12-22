@@ -8,12 +8,12 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 | Folder | Content |
 |---|---|
-| `papers/` | arXiv papers (PDF + TeX source) on ABS methods and ABSPACK, with an index; `LITERATURE.md` lists the journal papers kept locally |
+| `papers/` | index of the arXiv papers on ABS methods and ABSPACK, with links; `LITERATURE.md` lists the journal papers. The papers themselves are not redistributed |
 | `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
 | `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code |
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
 | `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
-| `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
+| `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 
@@ -92,7 +92,7 @@ Micchelli-Fiedler test (a_ij = |i-j|, n = 1000), the one from math/0105167:
 
 `cpp/examples/paper_benchmarks.cpp` rebuilds the deterministic test matrices of the
 Bergamo/Prague experiments (IDF2: a_ij = (i-j)^2, IDF3: a_ij = i+j-(m+n)/2) and compares the
-numerical rank found with the tables in `papers/` (the papers' random x* cannot be rebuilt,
+numerical rank found with the tables of the papers (the papers' random x* cannot be rebuilt,
 so errors are only comparable qualitatively):
 
 | problem | paper mod. Huang | ours mod. Huang | LAPACK gqr (paper) |
@@ -416,3 +416,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 - Nonlinear: block and quasi-Newton ABS methods, nonlinear least squares (see `docs/NONLINEAR_ABS.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Python bindings, possible Rust port of the same API.
+
+## Licence
+
+MIT, see `LICENSE`. It covers the code and documents of this repository, not the papers they cite.

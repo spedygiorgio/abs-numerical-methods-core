@@ -1,5 +1,5 @@
 // Reproduces the deterministic test problems of the Bergamo/Prague ABS experiments
-// (Bodon, Del Popolo, Luksan, Spedicato 2000-2001; tables in papers/tex/math_0105056,
+// (Bodon, Del Popolo, Luksan, Spedicato 2000-2001; tables in arXiv math/0105056,
 // math_0105075, astro-ph_0209241):
 //   IDF2: a_ij = |i-j|^2        (exact rank 3)
 //   IDF3: a_ij = |i+j-(m+n)/2|  (exact rank 2)

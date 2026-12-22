@@ -1,7 +1,7 @@
 # Journal literature (local copies, not in the repository)
 
 Journal PDFs are copyrighted, so they are kept only on the local machine (`papers/*.pdf`
-is in `.gitignore`). The arXiv preprints in `papers/pdf/` are freely redistributable.
+is in `.gitignore`). The arXiv preprints are linked from `papers/README.md`.
 
 | Key | Reference | Local file | Use |
 |---|---|---|---|
@@ -49,7 +49,7 @@ born-digital or have a good text layer (pdftotext works); none contains a source
 
 ### Duplicates of files already in the repository
 
-- `ABS_Algorithms_for_Linear_Systems_and_Op.pdf` = arXiv math/0105056 (`papers/pdf`)
+- `ABS_Algorithms_for_Linear_Systems_and_Op.pdf` = arXiv math/0105056
 - `Abs_Algorithms_for_Linear_Equations_and.pdf` = arXiv math/0105074
 - `Computational_Experiments_with_Abs_Algor.pdf` = arXiv math/0105076
 - `Numerical_Performance_of_Abs_Codes_for_N.pdf` = arXiv math/0106029

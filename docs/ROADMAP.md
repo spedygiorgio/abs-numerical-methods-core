@@ -95,7 +95,7 @@ Later extensions:
 2. **All named subclasses** (DONE: `cpp/tests/test_subclasses.cpp`) of section 3 with their theoretical properties as tests
    (orthogonality, A-conjugacy, A^T A-conjugacy, monotone error in the right norm).
 3. **Least squares and KT solvers** (DONE: `least_squares.hpp`, `kkt.hpp`, `examples/mp93_family_b.cpp`), reproducing the experiments of MP93, the low-rank
-   table of CEJOR10 §11 and the ABSPACK reports on arXiv (`papers/pdf`).
+   table of CEJOR10 §11 and the ABSPACK reports on arXiv (`papers/README.md`).
 4. **Modern benchmark** against LAPACK (gesv, gels, gelsy, gelss), Eigen and, for
    iterative variants, CG/GMRES/LSQR/Craig; accuracy on ill-conditioned and rank-deficient
    families (IDF1-3, IR50/IR500, Hilbert, Kahan, random with prescribed spectrum).

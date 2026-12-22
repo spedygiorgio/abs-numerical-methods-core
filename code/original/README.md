@@ -1,12 +1,12 @@
-# Original code extracted from the papers
+# Original code printed in the papers
 
 Only **arXiv math/0105167** (Li, Liu, Del Popolo, Dalian 2001) contains source code: C++
 (MFC/Visual C++ 6 era) for the implicit LU ABS algorithms of the ABSDLL01 library.
-The files in `math_0105167/` are reconstructed from the TeX `verbatim` blocks; lines the paper
-typeset as text (some comments and declarations such as `double r;`) were turned back into
-code. **No fix was applied**: they do not compile as they are.
+The listings belong to their authors and are not reproduced here: read them in the
+[paper](https://arxiv.org/abs/math/0105167). These notes come from a copy rebuilt from the TeX
+source without any fix. **It does not compile as printed.**
 
-| File | Content |
+| Listing | Content |
 |---|---|
 | `iLUa.cpp` | implicit LU, no pivoting |
 | `iLUaPivotC.cpp` | implicit LU with column pivoting |

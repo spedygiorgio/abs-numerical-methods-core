@@ -118,7 +118,7 @@ le direzioni coniugate: riusarle per sequenze di sistemi con la stessa matrice o
 sono il modo più rapido per farlo usare a qualcuno. Senza questi, nessuno proverà il codice.
 
 **I. Benchmark su matrici reali.** La collezione SuiteSparse non era raggiungibile dalla macchina di
-build. Il benchmark legge già file `.mtx`: basta scaricarli sul PC di Giorgio e lanciarlo.
+build. Il benchmark legge già file `.mtx`: basta scaricarli e lanciarlo.
 
 ---
 
@@ -128,7 +128,7 @@ build. Il benchmark legge già file `.mtx`: basta scaricarli sul PC di Giorgio e
 
 | Chi | Affiliazione (dalla pubblicazione) | Lavori recenti | Perché è rilevante |
 |---|---|---|---|
-| **József Abaffy** (coautore originale) | Óbuda University, Institute of Applied Mathematics, Budapest | "Twice is enough method for A^T A conjugate directions and for biconjugate directions", Miskolc Math. Notes 25 (2024), con V. Moriggia ([PDF](https://aisberg.unibg.it/retrieve/39eb6168-32da-415b-958a-0fc5043855b5/MMN.2024.4418_TwiceIsEnough.pdf)); "Reprojection of the conjugate directions in the ABS class" Parte I, Acta Polytechnica Hungarica 13(3) 2016 ([PDF](https://epa.hu/02400/02461/00065/pdf/EPA02461_acta_polytechnica_hungarica_2016_03_007-024.pdf)) e Parte II, WP Unibg 1/2017 ([PDF](https://aisberg.unibg.it/bitstream/10446/86246/1/Binder_wp_meq_q1-2017.pdf)) | È la persona viva che conosce meglio i codici originali; ha codice MATLAB recente (vedi 3.2) |
+| **József Abaffy** (coautore originale) | Óbuda University, Institute of Applied Mathematics, Budapest | "Twice is enough method for A^T A conjugate directions and for biconjugate directions", Miskolc Math. Notes 25 (2024), con V. Moriggia ([PDF](https://aisberg.unibg.it/retrieve/39eb6168-32da-415b-958a-0fc5043855b5/MMN.2024.4418_TwiceIsEnough.pdf)); "Reprojection of the conjugate directions in the ABS class" Parte I, Acta Polytechnica Hungarica 13(3) 2016 ([PDF](https://epa.hu/02400/02461/00065/pdf/EPA02461_acta_polytechnica_hungarica_2016_03_007-024.pdf)) e Parte II, WP Unibg 1/2017 ([PDF](https://aisberg.unibg.it/bitstream/10446/86246/1/Binder_wp_meq_q1-2017.pdf)) | Conosce i codici originali; ha codice MATLAB recente (vedi 3.2) |
 | **Vittorio Moriggia** | Università di Bergamo, Dipartimento di Scienze Economiche | Coautore di Abaffy 2024 | Contatto a Bergamo, possibile custode di archivi del dipartimento |
 | **Szabina Fodor** | Corvinus University di Budapest (da verificare) | "Reorthogonalization methods in ABS classes", Acta Polytechnica Hungarica 12(6), 2015, con Abaffy | Ha lavorato sulla stessa linea della ri-ortogonalizzazione |
 | **Effat Golpar-Raboky** | University of Qom, Iran | "A generalization of the ABS algorithms and its application to some special real and integer matrix factorizations", Iranian J. Numer. Anal. Optim. 12(2), 2022 ([link](https://doaj.org/article/761a864fe37b495b8af4cdf3e8cba14e)); "Rank reduction processes for solving linear Diophantine systems and integer factorizations: a review", Bull. Iranian Math. Soc. 46 (2020) ([link](https://link.springer.com/article/10.1007/s41980-019-00282-8)); "On generalized Schur complement...", J. Math. Modeling 10(1) 2022 | La ricercatrice ABS più attiva oggi; ABS intero e fattorizzazioni |
@@ -140,8 +140,7 @@ Gruppi storici, attività recente non trovata:
 * **Praga, Istituto di Informatica dell'Accademia Ceca delle Scienze:** Ladislav Lukšan, con
   Ctirad Matonoha e Jan Vlček, mantiene ancora il sistema di ottimizzazione Fortran **UFO** (versione
   2024, [descrizione](https://www.cs.cas.cz/matonoha/download/2025_SNA.pdf), [pagina](https://www.cs.cas.cz/~luksan/ufo.html)).
-  Lukšan è coautore degli esperimenti ABSPACK del 2001. La mail a Lukšan è già in bozza: se non
-  risponde, Matonoha è il contatto alternativo.
+  Lukšan è coautore degli esperimenti ABSPACK del 2001.
 * **Dalian University of Technology:** Xia Zunquan, Zhang Liwei, Feng Enmin. Libro in cinese
   "Introduction to ABS Methods in Optimization" (Dalian UT Press, 1998). Nessuna attività ABS recente
   trovata.
@@ -151,7 +150,7 @@ Gruppi storici, attività recente non trovata:
 
 | Chi | Dove | Perché |
 |---|---|---|
-| **Johannes J. Brust e Michael A. Saunders** | Saunders: Stanford, Systems Optimization Laboratory (autore di LSQR, LSMR, MINRES). Brust: UC San Diego all'epoca del PLSS | Il loro **PLSS** (SIAM J. Sci. Comput. 45, 2023, [arXiv 2207.07615](https://arxiv.org/abs/2207.07615), codice su [GitHub](https://github.com/johannesbrust/PLSS)) e "Structured Sketching for Linear Systems" ([arXiv 2407.00746](https://arxiv.org/abs/2407.00746), 2024) sono metodi ABS scalati senza citarli. Sono il pubblico ideale per una nota sull'equivalenza, e Saunders è la persona più autorevole al mondo su LSQR/Craig, cioè proprio i metodi su cui ABS ha mostrato il vantaggio maggiore |
+| **Johannes J. Brust e Michael A. Saunders** | Saunders: Stanford, Systems Optimization Laboratory (autore di LSQR, LSMR, MINRES). Brust: UC San Diego all'epoca del PLSS | Il loro **PLSS** (SIAM J. Sci. Comput. 45, 2023, [arXiv 2207.07615](https://arxiv.org/abs/2207.07615), codice su [GitHub](https://github.com/johannesbrust/PLSS)) e "Structured Sketching for Linear Systems" ([arXiv 2407.00746](https://arxiv.org/abs/2407.00746), 2024) sono metodi ABS scalati, sviluppati in modo indipendente. Saunders è coautore di LSQR, uno dei metodi su cui ABS ha mostrato il vantaggio maggiore |
 | **Comunità "sketch-and-project" e Kaczmarz randomizzato** | Es. Gower e Richtárik ("Randomized Iterative Methods for Linear Systems", [arXiv 1506.03296](https://arxiv.org/abs/1506.03296)); molti gruppi cinesi su Kaczmarz greedy, a blocchi e non lineare (es. [arXiv 2209.06082](https://arxiv.org/abs/2209.06082), [2503.10172](https://arxiv.org/abs/2503.10172), [2511.12885](https://arxiv.org/abs/2511.12885)); rassegna in [arXiv 2401.02842](https://arxiv.org/abs/2401.02842) | Kaczmarz è "ABS senza memoria"; Huang è "Kaczmarz con memoria completa". La versione a memoria limitata del nostro pacchetto sta esattamente in mezzo |
 | **Manutentori di Krylov.jl** (JuliaSmoothOptimizers) | Dominique Orban (Polytechnique Montréal) e Alexis Montoison | La libreria open source di riferimento per LSQR, LSMR, CRAIG, CG: il posto naturale dove ABS-LSQR e ABS-Craig potrebbero entrare come varianti robuste |
 | **Eredità di Egerváry in Ungheria** | Gruppo di Galántai e Abaffy (Óbuda); numero speciale di CEJOR dedicato a Egerváry (2010) | Interesse storico e matematico: ABS discende dal processo di riduzione del rango di Egerváry (1955) |
@@ -160,7 +159,7 @@ Gruppi storici, attività recente non trovata:
 
 Su GitHub non esiste nessun altro codice ABS (ricerca per "Abaffy", "Abaffian", "ABS Huang",
 "implicit LX" a dicembre 2026: l'unico risultato è questo repository). PLSS di Brust è l'unico
-codice moderno che implementa, senza saperlo, un metodo ABS.
+codice moderno che implementa un metodo equivalente a uno ABS.
 
 ---
 
@@ -169,16 +168,13 @@ codice moderno che implementa, senza saperlo, un metodo ABS.
 | Fonte | Cosa potrebbe esserci | Come recuperarlo |
 |---|---|---|
 | **IAC-CNR, Roma** ("Mauro Picone"), serie *Monografie di Software Matematico* n. 21 (1983) e n. 33 (1984) | Listati Fortran dei primi codici ABS (già in `papers/WISHLIST.md`, priorità 1 e 2) | Biblioteca dell'IAC-CNR o prestito interbibliotecario tramite Bicocca (catalogo ACNP) |
-| **Abaffy, Óbuda University** | Codice MATLAB recente per 22 algoritmi coniugati ABS e per i metodi biconiugati; l'articolo del 2024 dice che il codice è nell'appendice del working paper "Abaffy ATA ABS CD 2019", indicato come `http://users.nik.uni-obuda.hu/kissdani/publications//Abaffy ATA ABS CD 2019.pdf` (link stampato, forse non più attivo) | Chiedere direttamente ad Abaffy, oppure cercare il file sul sito di Dániel Kiss (Óbuda) o su Internet Archive |
-| **Lukšan, Praga** | Codici ABSPACK usati negli esperimenti 2001 (math/0105074-0105076) e, probabilmente, i Fortran 77 non lineari di math/0106029 | Mail già in bozza; alternativa Matonoha. La distribuzione di UFO (`ufodis.html`, file `ufolg.tar.gz`) va controllata: non risulta che contenga ABS, ma contiene le routine di algebra lineare del gruppo |
-| **Università di Bergamo** | Listati ABSPACK di Elena Bodon, working paper del Dipartimento (archivio Aisberg), materiale di Spedicato | Moriggia come contatto interno; archivio Aisberg (aisberg.unibg.it) per i working paper; biblioteca (bibeco-desk, già contattata) |
+| **Abaffy, Óbuda University** | Codice MATLAB recente per 22 algoritmi coniugati ABS e per i metodi biconiugati; l'articolo del 2024 dice che il codice è nell'appendice del working paper "Abaffy ATA ABS CD 2019", indicato come `http://users.nik.uni-obuda.hu/kissdani/publications//Abaffy ATA ABS CD 2019.pdf` (link stampato, forse non più attivo) | Cercare il file sul sito di Dániel Kiss (Óbuda) o su Internet Archive |
+| **Lukšan, Praga** | Codici ABSPACK usati negli esperimenti 2001 (math/0105074-0105076) e, probabilmente, i Fortran 77 non lineari di math/0106029 | La distribuzione di UFO (`ufodis.html`, file `ufolg.tar.gz`) va controllata: non risulta che contenga ABS, ma contiene le routine di algebra lineare del gruppo |
+| **Università di Bergamo** | Listati ABSPACK di Elena Bodon, working paper del Dipartimento (archivio Aisberg), materiale di Spedicato | Archivio Aisberg (aisberg.unibg.it) per i working paper; biblioteca |
 | **Hatfield / University of Hertfordshire**, Numerical Optimisation Centre | Abaffy (1987) Report 192, "package for sparse linear systems using six algorithms in the ABSg class" | I report NOC di Hatfield finanziati dall'esercito USA sono in parte su DTIC (es. [ADA235911](https://apps.dtic.mil/sti/pdfs/ADA235911.pdf), che cita gli algoritmi ABS); cercare il Report 192 su DTIC e chiedere all'archivio dell'University of Hertfordshire |
 | **Dalian University of Technology** | Codici dei lavori cinesi (Xia, Zhang, Feng), libro del 1998 | Biblioteca di Dalian UT; difficile senza un contatto |
-| **Tesi di dottorato iraniane** (Sharif, Qom) | Implementazioni di ABS interi e scalati | Chiedere a Golpar-Raboky o Mahdavi-Amiri |
+| **Tesi di dottorato iraniane** (Sharif, Qom) | Implementazioni di ABS interi e scalati | Archivi delle università |
 | **Netlib** | Nessun codice ABS trovato (ricerca testuale senza risultati) | Si può ancora provare il NA-Digest per annunci dei convegni ABS (Bergamo, Cina) |
-
-Nessuna di queste persone è stata contattata. Le bozze di email vanno preparate solo su richiesta
-di Giorgio e inviate da lui.
 
 ## Fonti principali
 

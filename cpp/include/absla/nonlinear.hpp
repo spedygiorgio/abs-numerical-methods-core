@@ -36,7 +36,7 @@
 //   * Brent's method (1973)  = nonlinear Huang (orthogonal projections, done with an
 //                              orthonormal basis of the remaining subspace).
 //
-// The codes of Bodon, Del Popolo, Luksan and Spedicato (arXiv math/0106029, papers/tex) are the
+// The codes of Bodon, Del Popolo, Luksan and Spedicato (arXiv math/0106029) are the
 // direct model of this file: nl-huang1 (Huang / modified Huang with an explicit symmetric H),
 // nl-huang2 (the same through the stored directions P) and nl-ilu (implicit LU with column
 // pivoting), with the same treatment of dependent rows, the same four stopping criteria and the
