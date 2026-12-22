@@ -17,6 +17,9 @@
 //   linear_programming.hpp  interior point method for LP, with Cholesky or ABS linear algebra
 //   mps.hpp                 reader of MPS files (linear programs)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
+//   xia.hpp            Xia's symmetric algorithm (H_1 = G^-1); rows can be added and removed
+//   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
+//   feasible_direction.hpp     smooth f with linear constraints: Wolfe, Rosen, Xia as one ABS class
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
@@ -27,6 +30,7 @@
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
+#include "feasible_direction.hpp"
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
@@ -44,6 +48,8 @@
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
+#include "quadratic_programming.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
+#include "xia.hpp"

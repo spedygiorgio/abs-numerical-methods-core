@@ -107,3 +107,7 @@ if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
+
+# Xia's algorithm: adding and removing constraints, quadratic programs, feasible directions
+add_executable(benchmark_active_set benchmark_active_set.cpp)
+target_link_libraries(benchmark_active_set absla)
