@@ -29,6 +29,13 @@ foreach(name
   add_test(NAME ${name} COMMAND ${name})
 endforeach()
 
+# Linear inequalities: the explicit solution (ESM04) and the two-stage method (MCM07)
+foreach(name test_explicit_inequalities test_linear_inequalities)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} absla)
+  add_test(NAME ${name} COMMAND ${name})
+endforeach()
+
 # The kernels of the compiled library against the header-only algorithms.  The library hides its
 # internal functions, so the sources are compiled into the test, once per matrix product.
 set(kernel_sources test_kernels.cpp ../src/kernels.cpp ../src/blas.cpp)
