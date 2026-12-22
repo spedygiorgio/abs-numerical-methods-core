@@ -95,6 +95,9 @@ Later extensions:
   (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
+- nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
+  (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition because
+  Huang 1992 and Spedicato-Huang 1992 are not available
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
   Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
   `docs/XIA_FEASIBLE_DIRECTIONS.md`); to do: simplex via implicit LX, quasi-Newton general solutions

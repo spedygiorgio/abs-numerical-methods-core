@@ -31,6 +31,9 @@
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
+//   nonlinear_least_squares.hpp  min ||f(x)||^2: orthogonally scaled ABS sweeps, Gauss-Newton, damping
+//   forward_ad.hpp     automatic directional derivatives for the residuals written as a template
+//   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
 //   bigint.hpp         integers of arbitrary size (no external library), integer matrices
 //   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
 //   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
@@ -40,6 +43,7 @@
 #include "core.hpp"
 #include "explicit_inequalities.hpp"
 #include "feasible_direction.hpp"
+#include "forward_ad.hpp"
 #include "implicit_lx.hpp"
 #include "bigint.hpp"
 #include "blocked_lx.hpp"
@@ -59,6 +63,8 @@
 #include "matrix.hpp"
 #include "mps.hpp"
 #include "nonlinear.hpp"
+#include "nonlinear_least_squares.hpp"
+#include "nonlinear_ls_problems.hpp"
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
