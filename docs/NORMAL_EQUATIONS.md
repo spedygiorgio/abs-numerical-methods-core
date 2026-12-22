@@ -78,4 +78,4 @@ i confronti delle tabelle 2 e 3 valgono solo come ordine di grandezza.
 * Con matrici sparse il primo stadio riempie Q: non c'è ancora una versione sparsa.
 * Il riuso della base di Bᵀ proposto nell'articolo funziona, ma riusare i fattori del primo stadio costa
   uguale e dà un residuo circa dieci volte più piccolo.
-* Non è ancora stato provato dentro un vero algoritmo a punto interno: qui le scalature sono simulate.
+* Qui le scalature sono simulate. La prova dentro un vero algoritmo a punto interno è in `INTERIOR_POINT_LP.md`.

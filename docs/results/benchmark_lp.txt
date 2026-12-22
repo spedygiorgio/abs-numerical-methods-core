@@ -1,0 +1,95 @@
+Nearly dependent constraints: worst of 9 random LPs, best attainable error (relative error in x)
+  delta            Cholesky       Chol. patched       Chol. refined          ABS normal           ABS Huang
+  1e-00   2.8e-13 ( 3e-11)   2.8e-13 ( 3e-11)   2.2e-16 ( 1e-13)   1.9e-13 ( 2e-13)   2.8e-16 ( 4e-14)
+  1e-02   1.1e-11 ( 4e-08)   1.1e-11 ( 4e-08)   5.5e-16 ( 1e-12)   7.7e-12 ( 9e-12)   1.1e-15 ( 7e-13)
+  1e-04   1.7e-09 ( 2e-03)   1.7e-09 ( 2e-03)   6.3e-15 ( 1e-08)   4.9e-10 ( 5e-10)   5.8e-16 ( 2e-10)
+  1e-06   2.2e-01 ( 5e-01)   3.2e-02 ( 8e-01)   9.2e-03 ( 5e-01)   1.2e-07 ( 7e-08)   8.3e-16 ( 3e-08)
+  1e-08       inf ( 1e+00)   1.2e+00 ( 7e+07)   1.0e+00 ( 3e+04)   1.2e-06 ( 1e-05)   8.7e-16 ( 6e-07)
+  1e-10       inf ( 1e+00)   2.8e-04 ( 5e+01)   6.2e-04 ( 4e+00)   2.7e-04 ( 9e-04)   6.9e-16 ( 2e-04)
+  1e-12       inf ( 1e+00)   3.6e-08 ( 2e+03)   8.0e-08 ( 8e+00)   5.1e-03 ( 2e-02)   1.6e-04 ( 5e-01)
+
+NETLIB PROBLEMS
+afiro.mps: 27 x 51
+  Cholesky      optimal      8 it     0.00 s/it  obj -4.6475314280e+02  err 2.2e-10 | best 1.9e-14 (p 2e-14 d 7e-17 g 2e-14)
+  Chol. patched optimal      8 it     0.00 s/it  obj -4.6475314280e+02  err 2.2e-10 | best 1.9e-14 (p 2e-14 d 7e-17 g 2e-14)
+  Chol. refined optimal      8 it     0.00 s/it  obj -4.6475314280e+02  err 2.2e-10 | best 5.5e-17 (p 5e-17 d 5e-17 g 0e+00)
+  ABS normal    optimal      8 it     0.00 s/it  obj -4.6475314280e+02  err 2.2e-10 | best 5.4e-15 (p 5e-15 d 9e-17 g 1e-15)
+  ABS Huang     optimal      8 it     0.00 s/it  obj -4.6475314280e+02  err 2.2e-10 | best 1.2e-16 (p 8e-17 d 9e-17 g 1e-16) min rank 27
+adlittle.mps: 56 x 138
+  Cholesky      optimal     11 it     0.00 s/it  obj 2.2549496328e+05  err 7.6e-10 | best 8.8e-15 (p 9e-15 d 1e-16 g 7e-15)
+  Chol. patched optimal     11 it     0.00 s/it  obj 2.2549496328e+05  err 7.6e-10 | best 8.8e-15 (p 9e-15 d 1e-16 g 7e-15)
+  Chol. refined optimal     11 it     0.00 s/it  obj 2.2549496328e+05  err 7.6e-10 | best 6.9e-17 (p 7e-17 d 4e-17 g 0e+00)
+  ABS normal    optimal     11 it     0.00 s/it  obj 2.2549496328e+05  err 7.6e-10 | best 7.2e-15 (p 7e-15 d 2e-16 g 2e-15)
+  ABS Huang     optimal     11 it     0.00 s/it  obj 2.2549496328e+05  err 7.6e-10 | best 6.7e-17 (p 7e-17 d 4e-17 g 0e+00) min rank 56
+israel.mps: 174 x 316
+  Cholesky      optimal     19 it     0.00 s/it  obj -8.9664482145e+05  err 1.9e-09 | best 3.1e-14 (p 3e-14 d 4e-17 g 8e-15)
+  Chol. patched optimal     19 it     0.00 s/it  obj -8.9664482145e+05  err 1.9e-09 | best 3.1e-14 (p 3e-14 d 4e-17 g 8e-15)
+  Chol. refined optimal     19 it     0.00 s/it  obj -8.9664482145e+05  err 1.9e-09 | best 7.8e-17 (p 8e-17 d 7e-17 g 0e+00)
+  ABS normal    optimal     19 it     0.01 s/it  obj -8.9664482145e+05  err 1.9e-09 | best 4.4e-14 (p 4e-14 d 7e-17 g 1e-14)
+  ABS Huang     optimal     19 it     0.01 s/it  obj -8.9664482145e+05  err 1.9e-09 | best 8.4e-17 (p 8e-17 d 2e-17 g 0e+00) min rank 174
+e226.mps: 223 x 472
+  Cholesky      optimal     17 it     0.01 s/it  obj -1.1638929007e+01  err 3.4e-09 | best 1.3e-13 (p 1e-13 d 4e-15 g 7e-16)
+  Chol. patched optimal     17 it     0.01 s/it  obj -1.1638929007e+01  err 3.4e-09 | best 1.3e-13 (p 1e-13 d 4e-15 g 7e-16)
+  Chol. refined optimal     17 it     0.01 s/it  obj -1.1638929007e+01  err 3.4e-09 | best 2.0e-15 (p 9e-16 d 2e-15 g 1e-15)
+  ABS normal    optimal     17 it     0.02 s/it  obj -1.1638929007e+01  err 3.4e-09 | best 4.6e-14 (p 5e-14 d 4e-15 g 3e-14)
+  ABS Huang     optimal     17 it     0.03 s/it  obj -1.1638929007e+01  err 3.4e-09 | best 2.7e-15 (p 3e-16 d 3e-15 g 2e-15) min rank 223
+bandm.mps: 305 x 472
+  Cholesky      optimal     18 it     0.02 s/it  obj -1.5862801844e+02  err 9.9e-11 | best 1.4e-13 (p 1e-13 d 3e-15 g 3e-15)
+  Chol. patched optimal     18 it     0.02 s/it  obj -1.5862801844e+02  err 9.9e-11 | best 1.4e-13 (p 1e-13 d 2e-15 g 3e-15)
+  Chol. refined optimal     18 it     0.02 s/it  obj -1.5862801844e+02  err 9.9e-11 | best 1.7e-15 (p 4e-16 d 2e-15 g 5e-16)
+  ABS normal    optimal     18 it     0.06 s/it  obj -1.5862801844e+02  err 9.9e-11 | best 5.1e-14 (p 5e-14 d 5e-15 g 5e-14)
+  ABS Huang     optimal     18 it     0.06 s/it  obj -1.5862801844e+02  err 9.9e-11 | best 2.7e-15 (p 3e-16 d 3e-15 g 9e-16) min rank 305
+stair.mps: 356 x 538
+  Cholesky      optimal     14 it     0.03 s/it  obj -2.5126695119e+02  err 1.2e-10 | best 3.2e-12 (p 3e-12 d 1e-16 g 5e-13)
+  Chol. patched optimal     14 it     0.03 s/it  obj -2.5126695119e+02  err 1.2e-10 | best 3.2e-12 (p 3e-12 d 1e-16 g 5e-13)
+  Chol. refined optimal     14 it     0.03 s/it  obj -2.5126695119e+02  err 1.2e-10 | best 5.9e-16 (p 6e-16 d 1e-16 g 5e-16)
+  ABS normal    optimal     14 it     0.09 s/it  obj -2.5126695119e+02  err 1.2e-10 | best 2.1e-12 (p 2e-12 d 1e-16 g 6e-14)
+  ABS Huang     optimal     14 it     0.08 s/it  obj -2.5126695119e+02  err 1.2e-10 | best 5.2e-16 (p 5e-16 d 4e-16 g 5e-16) min rank 356
+etamacro.mps: 400 x 734
+  Cholesky      breakdown    0 it     0.05 s/it  obj 0.0000000000e+00  err inf | best inf (p inf d inf g inf)
+  Chol. patched optimal     24 it     0.05 s/it  obj -7.5571523118e+02  err 6.4e-09 | best 1.6e-13 (p 4e-14 d 2e-13 g 5e-14)
+  Chol. refined optimal     24 it     0.05 s/it  obj -7.5571523118e+02  err 6.4e-09 | best 1.3e-13 (p 1e-17 d 1e-13 g 7e-16)
+  ABS normal    optimal     24 it     0.13 s/it  obj -7.5571523118e+02  err 6.4e-09 | best 9.3e-12 (p 1e-15 d 9e-12 g 2e-13)
+  ABS Huang     optimal     24 it     0.15 s/it  obj -7.5571523118e+02  err 6.4e-09 | best 3.0e-13 (p 1e-17 d 3e-13 g 7e-16) min rank 395
+standata.mps: 359 x 1258
+  Cholesky      optimal     17 it     0.10 s/it  obj 1.2576995057e+03  err 6.0e-09 | best 3.9e-15 (p 4e-16 d 1e-15 g 4e-15)
+  Chol. patched optimal     17 it     0.10 s/it  obj 1.2576995057e+03  err 6.0e-09 | best 3.9e-15 (p 4e-16 d 5e-16 g 4e-15)
+  Chol. refined optimal     17 it     0.10 s/it  obj 1.2576995057e+03  err 6.0e-09 | best 2.8e-16 (p 2e-17 d 3e-16 g 1e-16)
+  ABS normal    optimal     17 it     0.26 s/it  obj 1.2576995057e+03  err 6.0e-09 | best 1.6e-15 (p 3e-16 d 8e-16 g 2e-15)
+  ABS Huang     optimal     17 it     0.21 s/it  obj 1.2576995057e+03  err 6.0e-09 | best 1.0e-15 (p 4e-17 d 1e-15 g 4e-16) min rank 359
+standgub.mps: 361 x 1367
+  Cholesky      breakdown    0 it     0.08 s/it  obj 0.0000000000e+00  err inf | best inf (p inf d inf g inf)
+  Chol. patched optimal     17 it     0.08 s/it  obj 1.2576995034e+03  err 3.4e-09 | best 2.6e-15 (p 3e-16 d 4e-16 g 3e-15)
+  Chol. refined optimal     17 it     0.08 s/it  obj 1.2576995034e+03  err 3.4e-09 | best 2.6e-17 (p 3e-17 d 7e-19 g 0e+00)
+  ABS normal    optimal     17 it     0.22 s/it  obj 1.2576995034e+03  err 3.4e-09 | best 5.0e-15 (p 6e-16 d 1e-15 g 5e-15)
+  ABS Huang     optimal     17 it     0.23 s/it  obj 1.2576995034e+03  err 3.4e-09 | best 1.0e-15 (p 2e-17 d 1e-15 g 0e+00) min rank 360
+standmps.mps: 467 x 1258
+  Cholesky      optimal     24 it     0.14 s/it  obj 1.4060175009e+03  err 8.0e-10 | best 2.5e-14 (p 3e-15 d 3e-14 g 1e-14)
+  Chol. patched optimal     24 it     0.16 s/it  obj 1.4060175009e+03  err 8.0e-10 | best 2.2e-14 (p 8e-15 d 2e-14 g 2e-14)
+  Chol. refined optimal     24 it     0.14 s/it  obj 1.4060175009e+03  err 8.0e-10 | best 9.7e-15 (p 4e-17 d 1e-14 g 1e-16)
+  ABS normal    optimal     24 it     0.36 s/it  obj 1.4060175009e+03  err 8.0e-10 | best 3.4e-14 (p 2e-15 d 3e-14 g 6e-15)
+  ABS Huang     optimal     24 it     0.30 s/it  obj 1.4060175009e+03  err 8.0e-10 | best 4.6e-14 (p 2e-16 d 5e-14 g 3e-15) min rank 467
+scrs8.mps: 490 x 1275
+  Cholesky      optimal     19 it     0.14 s/it  obj 9.0429695383e+02  err 5.8e-11 | best 5.8e-11 (p 4e-14 d 8e-16 g 6e-11)
+  Chol. patched optimal     19 it     0.14 s/it  obj 9.0429695383e+02  err 5.8e-11 | best 5.0e-14 (p 5e-14 d 6e-16 g 2e-15)
+  Chol. refined optimal     19 it     0.14 s/it  obj 9.0429695383e+02  err 5.8e-11 | best 1.9e-15 (p 2e-15 d 4e-16 g 1e-15)
+  ABS normal    optimal     19 it     0.38 s/it  obj 9.0429695383e+02  err 5.8e-11 | best 2.9e-13 (p 4e-14 d 1e-15 g 3e-13)
+  ABS Huang     optimal     19 it     0.36 s/it  obj 9.0429695383e+02  err 5.8e-11 | best 2.6e-15 (p 3e-15 d 9e-16 g 9e-16) min rank 486
+shell.mps: 536 x 1527
+  Cholesky      breakdown    0 it     0.19 s/it  obj 0.0000000000e+00  err inf | best inf (p inf d inf g inf)
+  Chol. patched optimal     18 it     0.22 s/it  obj 1.2088253465e+09  err 1.3e-09 | best 1.8e-14 (p 7e-16 d 5e-16 g 2e-14)
+  Chol. refined optimal     18 it     0.25 s/it  obj 1.2088253465e+09  err 1.3e-09 | best 7.3e-16 (p 5e-17 d 2e-16 g 7e-16)
+  ABS normal    optimal     18 it     0.47 s/it  obj 1.2088253465e+09  err 1.3e-09 | best 3.1e-14 (p 3e-14 d 1e-16 g 1e-14)
+  ABS Huang     optimal     18 it     0.53 s/it  obj 1.2088253465e+09  err 1.3e-09 | best 1.1e-16 (p 1e-17 d 1e-16 g 0e+00) min rank 535
+perold.mps: 625 x 1530
+  Cholesky      breakdown   25 it     0.31 s/it  obj -9.3805331019e+03  err 4.1e-05 | best 4.1e-05 (p 5e-06 d 1e-11 g 4e-05)
+  Chol. patched stalled     38 it     0.29 s/it  obj -9.3805331019e+03  err 4.1e-05 | best 4.1e-05 (p 5e-06 d 1e-11 g 4e-05)
+  Chol. refined stalled     38 it     0.29 s/it  obj -9.3805470887e+03  err 4.0e-05 | best 4.0e-05 (p 3e-08 d 1e-11 g 4e-05)
+  ABS normal    stalled     38 it     0.83 s/it  obj -9.3805471745e+03  err 4.0e-05 | best 4.0e-05 (p 2e-06 d 1e-11 g 4e-05)
+  ABS Huang     optimal     28 it     0.77 s/it  obj -9.3807552780e+03  err 5.9e-11 | best 1.2e-11 (p 1e-11 d 5e-14 g 3e-12) min rank 617
+25fv47.mps: 821 x 1876
+  Cholesky      breakdown    0 it     0.63 s/it  obj 0.0000000000e+00  err inf | best inf (p inf d inf g inf)
+  Chol. patched optimal     25 it     0.69 s/it  obj 5.5018458981e+03  err 2.2e-09 | best 1.4e-13 (p 1e-13 d 2e-16 g 1e-13)
+  Chol. refined optimal     25 it     0.65 s/it  obj 5.5018458981e+03  err 2.2e-09 | best 7.5e-15 (p 8e-15 d 3e-16 g 2e-15)
+  ABS normal    optimal     25 it     1.79 s/it  obj 5.5018458981e+03  err 2.2e-09 | best 1.1e-13 (p 1e-13 d 3e-16 g 2e-14)
+  ABS Huang     optimal     25 it     1.75 s/it  obj 5.5018458981e+03  err 2.2e-09 | best 1.1e-14 (p 1e-14 d 3e-16 g 3e-15) min rank 819
