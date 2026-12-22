@@ -15,6 +15,8 @@
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
 //   linear_programming.hpp  interior point method for LP, with Cholesky or ABS linear algebra
+//   explicit_inequalities.hpp  all the solutions of A x <= b (m <= n) with a formula, and the LP
+//   linear_inequalities.hpp    a point with A x = b, C x <= d, or a proof that none exists
 //   mps.hpp                 reader of MPS files (linear programs)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
@@ -27,12 +29,14 @@
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
+#include "explicit_inequalities.hpp"
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
 #include "implicit_qr.hpp"
 #include "incremental.hpp"
 #include "limited_memory.hpp"
+#include "linear_inequalities.hpp"
 #include "linear_programming.hpp"
 #include "kkt.hpp"
 #include "kkt_sparse.hpp"

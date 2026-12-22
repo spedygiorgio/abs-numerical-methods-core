@@ -107,3 +107,7 @@ if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
+
+# Linear inequalities (linear_inequalities.hpp): active set, parallel blocks, the published rule
+add_executable(benchmark_inequalities benchmark_inequalities.cpp)
+target_link_libraries(benchmark_inequalities absla)
