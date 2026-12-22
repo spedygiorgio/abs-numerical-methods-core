@@ -22,4 +22,4 @@ Priority order. Items marked CODE probably contain source listings.
    cited in math/0105075).
 10. Abaffy J. (1987), *The description of a package for sparse linear systems using six
     algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield.
-11. Galantai A., Spedicato E. (2007), ABS methods for nonlinear systems (Unibg working paper, Aisberg).
+11. FOUND (local, see LITERATURE.md GS07) - Galantai A., Spedicato E. (2007), ABS methods for nonlinear systems (Unibg working paper, Aisberg).
