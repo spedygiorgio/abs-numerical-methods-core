@@ -86,7 +86,8 @@ null-space solver (`kkt.hpp`), large sparse KKT / QP with a limited-memory Huang
 Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
   (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
-- rank-one revised systems: update of the general solution after a rank-one change [AM04]
+- rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
+  (`rank_one.hpp`, `IncrementalLX::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
 - two equations per step (rank-two update) [AMP04, ASA17]
 - linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07]; explicit solution for m <= n [ESM04])
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
