@@ -137,10 +137,12 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
 | `nonlinear_multistep.hpp` | multistep block ABS (order t+2 with one Jacobian per iteration) and quasi-Newton ABS (one Jacobian in total, O(n^2) per iteration), from the Galántai-Spedicato 2007 survey. Results in `docs/NONLINEAR_MULTISTEP.md` |
+| `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
+| `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 26 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 27 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -176,6 +178,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.
 * `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.
+* `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s

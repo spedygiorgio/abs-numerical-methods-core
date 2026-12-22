@@ -108,6 +108,10 @@ if(LAPACK_LIB)
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
 
+# Integer ABS methods (diophantine.hpp): growth of the numbers
+add_executable(benchmark_diophantine benchmark_diophantine.cpp)
+target_link_libraries(benchmark_diophantine absla)
+
 # Linear inequalities (linear_inequalities.hpp): active set, parallel blocks, the published rule
 add_executable(benchmark_inequalities benchmark_inequalities.cpp)
 target_link_libraries(benchmark_inequalities absla)

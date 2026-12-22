@@ -31,16 +31,24 @@
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
+//   bigint.hpp         integers of arbitrary size (no external library), integer matrices
+//   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
+//   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
+//   interlocking.hpp   generalized ABS: WZ, ZW and octant factorizations, real or integer
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
 #include "explicit_inequalities.hpp"
 #include "feasible_direction.hpp"
 #include "implicit_lx.hpp"
+#include "bigint.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
 #include "implicit_qr.hpp"
+#include "diophantine.hpp"
 #include "incremental.hpp"
+#include "interlocking.hpp"
+#include "lattice_reduction.hpp"
 #include "limited_memory.hpp"
 #include "linear_inequalities.hpp"
 #include "linear_programming.hpp"
