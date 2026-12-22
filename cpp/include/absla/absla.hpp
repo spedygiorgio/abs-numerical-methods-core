@@ -22,6 +22,7 @@
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
+//   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
 #pragma once
 #include "classic.hpp"
@@ -40,6 +41,7 @@
 #include "matrix.hpp"
 #include "mps.hpp"
 #include "nonlinear.hpp"
+#include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
 #include "sparse.hpp"

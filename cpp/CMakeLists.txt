@@ -38,3 +38,11 @@ endif()
 if(ABSPACK_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
+
+# Multistep and quasi-Newton nonlinear ABS (nonlinear_multistep.hpp)
+add_executable(test_nonlinear_multistep tests/test_nonlinear_multistep.cpp)
+target_link_libraries(test_nonlinear_multistep absla)
+add_test(NAME test_nonlinear_multistep COMMAND test_nonlinear_multistep)
+
+add_executable(benchmark_nonlinear_multistep examples/benchmark_nonlinear_multistep.cpp)
+target_link_libraries(benchmark_nonlinear_multistep absla)
