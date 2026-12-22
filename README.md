@@ -16,6 +16,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`) |
 
 ## The C++ library (`cpp/`)
 
@@ -132,7 +133,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 19 programs)
+## Tests (`ctest`, 19 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),

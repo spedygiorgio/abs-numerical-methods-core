@@ -1,0 +1,5 @@
+/* Symbols visible outside libabspack.so: only the C interface. */
+ABSPACK_2 {
+  global: absp_*;
+  local: *;
+};
