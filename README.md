@@ -12,6 +12,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 | `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
 | `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code |
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
+| `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
 | `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 
@@ -124,7 +125,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 14 programs)
+## Tests (`ctest`, 15 programs)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -148,6 +149,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_craig`: ABS-Craig in limited memory = dense optimally stable Craig = textbook Craig, iterate by iterate.
 * `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
+* `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
