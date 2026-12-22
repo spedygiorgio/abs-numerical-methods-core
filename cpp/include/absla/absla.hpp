@@ -11,6 +11,8 @@
 //   implicit_qr.hpp    compact implicit QR for least squares, with reprojection of search and
 //                      scaling vectors                              (implicit_qr_least_squares)
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
+//   rank_one.hpp       general solution of (A + u v^T) x = b from the one of A x = b, for any scaled
+//                      ABS method (Amini 2004); for repeated changes see incremental.hpp
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
@@ -19,6 +21,9 @@
 //   linear_inequalities.hpp    a point with A x = b, C x <= d, or a proof that none exists
 //   mps.hpp                 reader of MPS files (linear programs)
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
+//   xia.hpp            Xia's symmetric algorithm (H_1 = G^-1); rows can be added and removed
+//   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
+//   feasible_direction.hpp     smooth f with linear constraints: Wolfe, Rosen, Xia as one ABS class
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
@@ -30,6 +35,7 @@
 #include "classic.hpp"
 #include "core.hpp"
 #include "explicit_inequalities.hpp"
+#include "feasible_direction.hpp"
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
@@ -48,6 +54,9 @@
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"
+#include "quadratic_programming.hpp"
+#include "rank_one.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "subclasses.hpp"
+#include "xia.hpp"

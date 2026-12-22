@@ -62,7 +62,7 @@ basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / 
 | basic | z = w = e_k, k = argmax abs((H_i a_i)_k) | **implicit LX** (no pivoting needed, claimed most efficient) | done: dense, compact R2, blocked + OpenMP (`blocked_lx.hpp`), incremental (`incremental.hpp`) |
 | basic | z = w = a_i | Huang / implicit Gram-Schmidt, modified Huang (reprojection) | done: dense, limited memory / streaming (`limited_memory.hpp`), block (`block_huang.hpp`) |
 | basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do |
-| basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's QP / Goldfarb-Idnani link | possible with `Parameters::H1` in `solve_generic` (tested in `test_generic`, `test_plss`); no dedicated solver, QP / feasible-direction link to do [NATO94 §4.2, §8] |
+| basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's algorithm = Goldfarb-Idnani | done: `xia.hpp` (rows added and removed, BFGS update of G), QP in `quadratic_programming.hpp` [NATO94 §4.2, §8] |
 | conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
 | conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | done: ABS-CG = Hestenes-Stiefel (`krylov.hpp`, `subclasses.hpp`); Lanczos form not separate |
 | orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done; compact form with reprojection of search and scaling vectors in `implicit_qr.hpp` (`docs/IMPLICIT_QR_BLOCK_HUANG.md`) |
@@ -86,16 +86,18 @@ null-space solver (`kkt.hpp`), large sparse KKT / QP with a limited-memory Huang
 Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
   (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
-- rank-one revised systems: update of the general solution after a rank-one change [AM04]
+- rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
+  (`rank_one.hpp`, `IncrementalLX::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
 - two equations per step (rank-two update) [AMP04, ASA17]
 - linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
-  (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95] is in pull request 16
+  (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
-  Goldfarb-Idnani) with row deletion for active sets, simplex via implicit LX, quasi-Newton
-  general solutions with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]
+  Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
+  `docs/XIA_FEASIBLE_DIRECTIONS.md`); to do: simplex via implicit LX, quasi-Newton general solutions
+  with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]
 
 ## 4. Phases
 

@@ -120,9 +120,13 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
-| `incremental.hpp` | `IncrementalLX`: equations added one at a time |
+| `incremental.hpp` | `IncrementalLX`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
+| `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
+| `xia.hpp` | **Xia's symmetric algorithm** (`XiaAbaffian`: Huang with `H_1 = G^-1`), rows added and removed in O(n^2), BFGS update of `G` |
+| `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), nearest feasible point |
+| `feasible_direction.hpp` | smooth `f` with linear constraints (`minimize_linear_constraints`): Wolfe, Rosen and Xia as one ABS class. Results of the three headers in `docs/XIA_FEASIBLE_DIRECTIONS.md` |
 | `normal_equations.hpp` | normal equations of the second kind `A A^T x = b` (interior point methods) without forming `A A^T` (`solve_normal_second_kind`, `ScaledNormalEquations`), after Spedicato-Bonomi 2007. Results in `docs/NORMAL_EQUATIONS.md` |
 | `explicit_inequalities.hpp` | **all** the solutions of `A x <= b` (m <= n, full rank) with a formula, and the LP `max c^T x` on that set without iterations (Esmaeili, Mahdavi-Amiri, Spedicato 2004) |
 | `linear_inequalities.hpp` | a point with `A x = b`, `C x <= d`, any size and rank, or a certificate that none exists (after Pang, Spedicato, Xia, Wang 2007). Results of the two headers in `docs/LINEAR_INEQUALITIES.md` |
@@ -136,7 +140,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 22 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 26 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -151,6 +155,11 @@ All code is commented for readers who do not know the ABS literature.
   redundant and incompatible constraints.
 * `test_explicit_inequalities`, `test_linear_inequalities`: the statements of the two papers one by one;
   3000 degenerate integer systems where every answer is proved, by substitution or by a Farkas certificate.
+* `test_xia`, `test_qp`, `test_feasible_direction`: Xia's Abaffian against its definition, also after
+  thousands of added and removed rows; QP against exhaustive search over the active sets; the three
+  feasible-direction methods against their classical formulas and on Hock-Schittkowski problems.
+* `test_rank_one`: general solution after a rank-one change for seven ABS methods, every case of Amini's
+  theorem (rank up, down, no solution), thousands of mixed updates of the streaming LX.
 * `test_krylov`: ABS-CG / ABS-GMRES / ABS-LSQR in operator form give the same iterates as the
   dense ABS engine and as textbook CG / GMRES / LSQR (differences 1e-16 after 6 steps); all
   solvers converge on sparse Poisson, convection-diffusion and least-squares problems, also

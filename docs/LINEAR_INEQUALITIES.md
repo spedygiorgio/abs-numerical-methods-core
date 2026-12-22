@@ -94,9 +94,9 @@ verificate per sostituzione o con il certificato.
 ## 3. Tempi
 
 Millisecondi, migliore di 3, 4 core. f = con soluzione, i = impossibile per 10^-3. La colonna GI è
-`find_feasible_point` della pull request 16 (Goldfarb-Idnani con l'Abaffiana di Huang).
+`find_feasible_point` di `quadratic_programming.hpp` (Goldfarb-Idnani con l'Abaffiana di Huang).
 
-| disug. x incognite | insieme attivo | 4 blocchi | GI (PR 16) | HiGHS (simplesso duale, da scipy) |
+| disug. x incognite | insieme attivo | 4 blocchi | GI | HiGHS (simplesso duale, da scipy) |
 |---|---|---|---|---|
 | 500 x 25 f | 1.2 | 32 | 0.28 | 6.6 |
 | 1000 x 50 f | 12 | 53 | 2.3 | 29 |
@@ -109,9 +109,9 @@ Millisecondi, migliore di 3, 4 core. f = con soluzione, i = impossibile per 10^-
   tutti i 24 casi della tabella completa è stato l'insieme attivo a finire il lavoro. L'articolo non
   contiene esperimenti numerici e li indica tra gli sviluppi futuri.
 - **Il metodo più veloce è Goldfarb-Idnani** con l'Abaffiana di Huang (l'idea di Zhang 1995), tranne che nei
-  casi più piccoli, dove i due sono vicini. Per un punto ammissibile conviene quello, quando la PR 16
-  sarà in `main`. Il codice di questa pagina dà in più il certificato e accetta equazioni ridondanti
-  attraverso il primo stadio ABS.
+  casi più piccoli, dove i due sono vicini. Per un punto ammissibile conviene quello
+  (`quadratic_programming.hpp`). Il codice di questa pagina dà in più il
+  certificato di impossibilità.
 - HiGHS è un risolutore generale per problemi sparsi; qui le matrici sono piene e piccole, il caso a lui meno
   adatto, e il tempo comprende la chiamata da Python. In 4 dei 12 sistemi impossibili termina con
   "stato sconosciuto". Il confronto non dice nulla sui problemi sparsi grandi.
@@ -128,5 +128,5 @@ Le formule sono state lette dal testo dei PDF e, per i punti dubbi, dalle immagi
 
 ## 5. Che cosa manca
 
-- Usare Goldfarb-Idnani come terza scelta del secondo stadio, dopo la PR 16.
+- Usare Goldfarb-Idnani come terza scelta del secondo stadio.
 - Matrici sparse; interfaccia C.

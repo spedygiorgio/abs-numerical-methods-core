@@ -70,7 +70,7 @@ scripts/inequalities_vs_highs.py: HiGHS through scipy, same systems and machine 
   4000    200 f |                 1333.71    feasible
   4000    200 i |                 9078.67     unknown
 
-find_feasible_point of pull request 16 (Goldfarb-Idnani with the Huang Abaffian), same systems and machine
+find_feasible_point of quadratic_programming.hpp (Goldfarb-Idnani with the Huang Abaffian), same systems and machine
      k      n   |         ms   steps status (0 feasible, 1 infeasible)
     50     25 f |       0.05      30 0
     50     25 i |       0.05      36 1
