@@ -1,0 +1,36 @@
+# benchmark_active_set (cmake -DABSLA_NATIVE=ON), OMP_NUM_THREADS=1, Intel(R) Xeon(R) Processor @ 2.10GHz
+
+Table 1. Milliseconds to change one row, n/2 rows held (removal: first row, the worst case)
+     n |   Xia add    remove   rebuild |    LX add    remove   rebuild
+   100 |     0.008     0.015       0.4 |     0.006     0.003       0.1
+   200 |     0.031     0.079       3.9 |     0.020     0.010       0.9
+   400 |     0.122     0.326      32.6 |     0.080     0.047       7.1
+   800 |     0.571     1.449     307.8 |     0.345     0.215      61.5
+
+Table 2. Quadratic programs with 3n inequalities (errors relative to the size of the terms)
+    n  cond G |  active  steps removals |        ms   gradient  violation
+   50   1e+02 |      50    122       36 |      1.14    1.5e-14    4.9e-15
+  100   1e+02 |      97    269       86 |      8.97    1.3e-14    1.0e-14
+  200   1e+02 |     197    485      144 |     65.44    2.9e-14    2.3e-14
+  400   1e+02 |     397   1123      363 |    625.15    3.1e-14    5.2e-14
+  100   1e+06 |      97    303      103 |      9.37    1.4e-12    2.6e-13
+  100   1e+10 |      97    499      201 |     14.82    2.5e-11    2.0e-13
+
+Table 3. Feasible directions: iterations (evaluations of f and gradient), n = 50, 100 inequalities,
+f = 1/2 x^T G x + g^T x + sum of 0.1 x_j^4, tolerance 1e-6, limit 20000 iterations
+ cond G |              Wolfe              Rosen         Xia (BFGS)
+  1e+01 |     410 (   816)        50 (    85)        47 (    48)  
+  1e+02 |     145 (   280)        60 (   101)        54 (    55)  
+  1e+03 |    1048 (  1444)       151 (   288)        74 (    75)  
+  1e+04 |    4979 (  6178)       678 (   950)       118 (   119)  
+* = stopped before reaching the tolerance
+
+# scripts/qp_vs_quadprog.py, quadprog 0.1.14, same machine, the programs of table 2 in the same order
+
+    n  rows |  absla ms  quadprog ms |  |dx|/|x|    df/|f|
+   50   150 |      1.14         0.82 |   4.7e-14   1.6e-14
+  100   300 |      8.97         6.61 |   9.9e-14   7.5e-14
+  200   600 |     65.44        45.84 |   1.7e-13  -8.3e-14
+  400  1200 |    625.15       460.90 |   3.2e-13  -1.4e-13
+  100   300 |      9.37         7.23 |   1.2e-12   9.6e-13
+  100   300 |     14.82        10.62 |   7.8e-11   3.2e-13
