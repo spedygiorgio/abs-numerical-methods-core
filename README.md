@@ -128,6 +128,8 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), nearest feasible point |
 | `feasible_direction.hpp` | smooth `f` with linear constraints (`minimize_linear_constraints`): Wolfe, Rosen and Xia as one ABS class. Results of the three headers in `docs/XIA_FEASIBLE_DIRECTIONS.md` |
 | `normal_equations.hpp` | normal equations of the second kind `A A^T x = b` (interior point methods) without forming `A A^T` (`solve_normal_second_kind`, `ScaledNormalEquations`), after Spedicato-Bonomi 2007. Results in `docs/NORMAL_EQUATIONS.md` |
+| `explicit_inequalities.hpp` | **all** the solutions of `A x <= b` (m <= n, full rank) with a formula, and the LP `max c^T x` on that set without iterations (Esmaeili, Mahdavi-Amiri, Spedicato 2004) |
+| `linear_inequalities.hpp` | a point with `A x = b`, `C x <= d`, any size and rank, or a certificate that none exists (after Pang, Spedicato, Xia, Wang 2007). Results of the two headers in `docs/LINEAR_INEQUALITIES.md` |
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG (optionally with full re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
@@ -138,7 +140,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 24 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 26 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -151,6 +153,8 @@ All code is commented for readers who do not know the ABS literature.
   Moore-Penrose conditions) and underdetermined cases.
 * `test_kkt`: null-space and full-system solvers against dense LU, positive definite and indefinite `G`,
   redundant and incompatible constraints.
+* `test_explicit_inequalities`, `test_linear_inequalities`: the statements of the two papers one by one;
+  3000 degenerate integer systems where every answer is proved, by substitution or by a Farkas certificate.
 * `test_xia`, `test_qp`, `test_feasible_direction`: Xia's Abaffian against its definition, also after
   thousands of added and removed rows; QP against exhaustive search over the active sets; the three
   feasible-direction methods against their classical formulas and on Hock-Schittkowski problems.

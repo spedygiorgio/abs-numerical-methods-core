@@ -89,7 +89,8 @@ Later extensions:
 - rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
   (`rank_one.hpp`, `IncrementalLX::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
 - two equations per step (rank-two update) [AMP04, ASA17]
-- linear inequalities (Huang + Goldfarb-Idnani [Zhang95]; ABS-MPVT [MCM07]; explicit solution for m <= n [ESM04])
+- linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
+  (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]

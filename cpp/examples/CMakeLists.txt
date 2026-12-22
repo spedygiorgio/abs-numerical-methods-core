@@ -108,6 +108,10 @@ if(LAPACK_LIB)
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
 
+# Linear inequalities (linear_inequalities.hpp): active set, parallel blocks, the published rule
+add_executable(benchmark_inequalities benchmark_inequalities.cpp)
+target_link_libraries(benchmark_inequalities absla)
+
 # Xia's algorithm: adding and removing constraints, quadratic programs, feasible directions
 add_executable(benchmark_active_set benchmark_active_set.cpp)
 target_link_libraries(benchmark_active_set absla)
