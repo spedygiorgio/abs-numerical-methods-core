@@ -12,6 +12,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 | `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
 | `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code |
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
+| `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
 | `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 

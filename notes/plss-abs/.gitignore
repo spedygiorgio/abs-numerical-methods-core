@@ -1,0 +1,8 @@
+# LaTeX build by-products (the PDF itself is committed)
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+__pycache__/
