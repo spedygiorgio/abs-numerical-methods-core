@@ -1,0 +1,15 @@
+absp_blas
+absp_dkkt
+absp_dlp
+absp_dlstsq
+absp_dminnorm
+absp_dnullspace
+absp_dsolve
+absp_dstream_add
+absp_dstream_create
+absp_dstream_free
+absp_dstream_nullspace
+absp_dstream_solution
+absp_last_error
+absp_status_string
+absp_version

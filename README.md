@@ -15,6 +15,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 | `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
 | `code/original/` | code found in the papers, extracted verbatim (C++ implicit LU, math/0105167) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`) |
 
 ## The C++ library (`cpp/`)
 

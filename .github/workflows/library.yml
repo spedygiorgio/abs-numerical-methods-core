@@ -1,0 +1,74 @@
+# Builds the C++ library, runs all the tests and tries the installed package on the three systems.
+name: library
+on:
+  push:
+    branches: [main]
+    paths: ["cpp/**", ".github/workflows/library.yml"]
+  pull_request:
+    paths: ["cpp/**", ".github/workflows/library.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+# A new push cancels the runs of the previous one.
+concurrency:
+  group: library-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux, OpenBLAS
+            os: ubuntu-latest
+            options: -DABSPACK_BLAS=ON -DBLA_VENDOR=OpenBLAS
+          - name: Linux, static, built-in products, sanitizers
+            os: ubuntu-latest
+            options: >-
+              -DABSPACK_BLAS=OFF -DBUILD_SHARED_LIBS=OFF -DABSPACK_BUILD_EXAMPLES=OFF
+              "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all"
+              "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all"
+          - name: macOS, Accelerate
+            os: macos-latest
+            options: -DABSPACK_BLAS=ON -DBLA_VENDOR=Apple -DABSPACK_BUILD_EXAMPLES=OFF
+          - name: Windows, OpenBLAS
+            os: windows-latest
+            options: -DABSPACK_BLAS=ON -DBLAS_LIBRARIES=$OPENBLAS/lib/libopenblas.lib -DABSPACK_BUILD_EXAMPLES=OFF
+          - name: Windows, built-in products
+            os: windows-latest
+            options: -DABSPACK_BLAS=OFF
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install OpenBLAS (Linux)
+        if: matrix.name == 'Linux, OpenBLAS'
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev
+      - name: Install OpenBLAS (Windows)
+        if: matrix.name == 'Windows, OpenBLAS'
+        run: |
+          curl -sSfL -o openblas.zip https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.32/OpenBLAS-0.3.32-x64.zip
+          echo "fafa367e9493649f5472a11ad7c41a1968bbdc4e28a16be62254057489ad1e63 *openblas.zip" | sha256sum -c
+          unzip -q openblas.zip -d openblas
+          echo "OPENBLAS=$(cygpath -m "$PWD/openblas")" >> "$GITHUB_ENV"
+          cygpath -w "$PWD/openblas/bin" >> "$GITHUB_PATH"
+      - name: Configure
+        run: cmake -S cpp -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+      - name: Use the installed package from another project
+        if: ${{ !contains(matrix.name, 'sanitizers') }}
+        run: |
+          cmake --install build --config Release --prefix stage
+          cmake -S cpp/tests/consumer -B consumer -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/stage"
+          cmake --build consumer --config Release
+          export PATH="$PWD/stage/bin:$PATH"
+          $(find consumer -type f \( -name consumer -o -name consumer.exe \) | head -1)
