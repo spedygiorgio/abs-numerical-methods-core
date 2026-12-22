@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software in published work, please cite it as below."
+type: software
+title: "absla: ABS (Abaffy-Broyden-Spedicato) numerical methods in modern C++"
+authors:
+  - family-names: Spedicato
+    given-names: Giorgio Alfredo
+repository-code: "https://github.com/spedygiorgio/abs-numerical-methods-core"
+license: Apache-2.0
+keywords:
+  - ABS methods
+  - numerical linear algebra
+  - linear systems
+  - least squares
+references:
+  - type: article
+    title: "A class of direct methods for linear systems"
+    authors:
+      - family-names: Abaffy
+        given-names: József
+      - family-names: Broyden
+        given-names: Charles G.
+      - family-names: Spedicato
+        given-names: Emilio
+    journal: "Numerische Mathematik"
+    volume: 45
+    start: 361
+    end: 376
+    year: 1984
