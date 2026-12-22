@@ -4,7 +4,8 @@
 // (2) the minimum-norm solution of an underdetermined system; (3) the basis Q is orthonormal;
 // (4) dependent rows are skipped and an incompatible system is reported; (5) single precision
 // works with the accuracy expected of float; (6) passes = 1 (plain Huang) is less accurate than
-// passes = 2 on an ill-conditioned matrix, as the theory of reprojection says.
+// passes = 2 on an ill-conditioned matrix, as the theory of reprojection says; (7) on an
+// ill-conditioned matrix error and orthogonality do not depend on the block size.
 #include "absla/block_huang.hpp"
 #include "testing.hpp"
 using namespace absla;
@@ -94,6 +95,34 @@ int main() {
         const double r1 = residual_norm(A, solve_block_huang(A, b, o1).x, b);
         const double r2 = residual_norm(A, solve_block_huang(A, b, o2).x, b);
         check(r2 < r1, "Hilbert 12: modified Huang residual " + num(r2) + " < plain Huang " + num(r1));
+    }
+    // ---- (7) ill-conditioned matrix: the accuracy must not depend on the block size ----------------
+    {
+        // A = U D V, singular values from 1 to 1e-10, U and V orthogonal (products of reflections).
+        const std::size_t n = 100;
+        Matrix A(n, n);
+        for (std::size_t i = 0; i < n; ++i) A(i, i) = std::pow(10.0, -10.0 * double(i) / double(n - 1));
+        for (unsigned k = 0; k < 200; ++k) {
+            const Vector u = random_vector(n, 100 + k);
+            const bool left = k % 2 == 0;
+            const Vector w = left ? matTvec(A, u) : matvec(A, u);
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j) A(i, j) -= 2 / dot(u, u) * (left ? u[i] * w[j] : w[i] * u[j]);
+        }
+        const Vector xs = random_vector(n, 8), b = matvec(A, xs);
+        double err1 = 0;
+        for (std::size_t kb : {1, 8, 32, 64}) {
+            BlockHuangOptions o;
+            o.block = kb;
+            const BlockHuangResult R = solve_block_huang(A, b, o);
+            const double err = rel_err(R.x, xs);
+            if (kb == 1) err1 = err;
+            double orth = 0;
+            for (std::size_t s = 0; s < R.Q.size(); ++s)
+                for (std::size_t t = 0; t < s; ++t) orth = std::max(orth, std::fabs(dot(R.Q[s], R.Q[t])));
+            check(R.rank == n && orth < 1e-14 && err < 5 * err1, "cond 1e10, block " + std::to_string(kb) + ": error " +
+                      num(err) + ", orthogonality " + num(orth));
+        }
     }
     return finish();
 }
