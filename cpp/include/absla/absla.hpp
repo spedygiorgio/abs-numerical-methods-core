@@ -8,6 +8,9 @@
 //   core.hpp           the general scaled ABS class (solve_generic), reprojection, refinement
 //   classic.hpp        fast fixed versions: implicit LU/LX, Huang, modified Huang  (absla::solve)
 //   implicit_lx.hpp    compact implicit LU/LX with factors and null space      (solve_implicit)
+//   implicit_qr.hpp    compact implicit QR for least squares, with reprojection of search and
+//                      scaling vectors                              (implicit_qr_least_squares)
+//   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
@@ -25,6 +28,8 @@
 #include "core.hpp"
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
+#include "block_huang.hpp"
+#include "implicit_qr.hpp"
 #include "incremental.hpp"
 #include "limited_memory.hpp"
 #include "linear_programming.hpp"

@@ -1,0 +1,53 @@
+# benchmark_implicit_qr (cmake -DABSLA_NATIVE=ON), single thread, LAPACK dgels = Householder QR
+
+COMPATIBLE least squares, m = 240, n = 60
+  cond     method                    error        A^T r   orth. loss    reuse error
+  1e+04    Householder QR         1.65e-13     3.26e-16            -       1.89e-13
+           implicit QR            4.72e-13     4.28e-16     9.42e-13       1.83e-09
+             + search reproj.     3.74e-13     1.29e-15     4.88e-13       1.35e-09
+             + scaling reproj.    2.55e-13     3.06e-16     1.52e-16       4.31e-13
+             + both (Bodon)       4.92e-13     5.64e-16     1.69e-16       2.98e-13
+  1e+08    Householder QR         3.03e-10     1.79e-16            -       5.01e-10
+           implicit QR            3.47e-09     5.98e-16     1.11e-08       1.80e-01
+             + search reproj.     5.49e-09     2.40e-15     4.50e-09       5.53e-02
+             + scaling reproj.    3.88e-09     6.13e-16     1.32e-16       4.09e-09
+             + both (Bodon)       2.97e-09     3.23e-15     1.60e-16       4.12e-09
+  1e+12    Householder QR         8.20e-06     3.89e-16            -       3.82e-06
+           implicit QR            2.64e-05     2.53e-15     6.76e-05       2.15e+06
+             + search reproj.     6.55e-05     7.54e-16     1.04e-04       4.39e+06
+             + scaling reproj.    3.39e-05     1.43e-15     1.69e-16       2.36e-05
+             + both (Bodon)       3.59e-05     1.66e-15     1.58e-16       1.35e-05
+  1e+14    Householder QR         4.76e-04     2.32e-16            -       1.89e-04
+           implicit QR            1.49e-03     1.17e-15     1.56e-02       8.10e+10
+             + search reproj.     4.04e-03     8.95e-16     4.58e-03       2.73e+10
+             + scaling reproj.    2.99e-03     4.13e-16     1.42e-16       3.63e-03
+             + both (Bodon)       4.27e-03     2.27e-15     2.10e-16       1.00e-03
+  1e+15    Householder QR         6.92e-03     5.55e-16            -       2.00e-03
+           implicit QR            9.58e-02     1.28e-15     1.15e-01       1.22e+13
+             + search reproj.     4.14e-02     1.34e-15     3.71e-02       1.73e+12
+             + scaling reproj.    5.77e-02     5.83e-16     1.52e-16       1.62e-02
+             + both (Bodon)       5.31e-02     5.69e-15     1.67e-16       2.03e-02
+
+INCOMPATIBLE least squares, m = 240, n = 60
+  cond     method                    error        A^T r   orth. loss    reuse error
+  1e+04    Householder QR         1.04e-13     9.68e-17            -       1.89e-13
+           implicit QR            4.83e-13     4.40e-16     9.42e-13       1.83e-09
+             + search reproj.     3.58e-13     1.26e-15     4.88e-13       1.35e-09
+             + scaling reproj.    2.64e-13     4.16e-16     1.52e-16       4.31e-13
+             + both (Bodon)       5.18e-13     6.98e-16     1.69e-16       2.98e-13
+  1e+08    Householder QR         5.57e-10     8.88e-17            -       5.01e-10
+           implicit QR            2.00e-08     5.96e-16     1.11e-08       1.80e-01
+             + search reproj.     2.56e-08     1.56e-15     4.50e-09       5.53e-02
+             + scaling reproj.    1.52e-08     4.29e-16     1.32e-16       4.09e-09
+             + both (Bodon)       2.35e-08     3.90e-15     1.60e-16       4.12e-09
+  1e+12    Householder QR         1.09e-01     8.05e-17            -       3.82e-06
+           implicit QR            2.20e-01     4.18e-16     6.76e-05       2.15e+06
+             + search reproj.     5.41e-01     1.68e-15     1.04e-04       4.39e+06
+             + scaling reproj.    1.73e-01     1.95e-15     1.69e-16       2.36e-05
+             + both (Bodon)       7.14e-01     1.88e-15     1.58e-16       1.35e-05
+  1e+14    Householder QR         3.25e+02     9.26e-14            -       1.89e-04
+           implicit QR            1.45e+03     1.35e-12     1.56e-02       8.10e+10
+             + search reproj.     7.37e+03     9.06e-13     4.58e-03       2.73e+10
+             + scaling reproj.    8.04e+02     3.63e-13     1.42e-16       3.63e-03
+             + both (Bodon)       7.17e+03     1.04e-12     2.10e-16       1.00e-03
+  1e+15    Householder QR         2.70e+04     1.63e-12     

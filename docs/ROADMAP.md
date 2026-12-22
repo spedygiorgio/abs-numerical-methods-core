@@ -45,7 +45,7 @@ Separate three independent choices:
    - R3 limited memory / Gram-Schmidt form `H_{i+1} = H_1 - S_i U_i^T` with 2i vectors,
      best for m << n (underdetermined, constrained optimisation) [CEJOR10 §6]
    - R4 n-i vector (Sloboda) form, best for m = n [CEJOR10 §6]
-   - R5 block ABS (several equations per step) [Galántai, in AS89] — later
+   - R5 block ABS (several equations per step) [Galántai, in AS89] — blocked LX and block modified Huang (`block_huang.hpp`) done
 3. **Numerical options**: tolerances for the zero tests in step (B) (the papers use
    `||s_i|| <= eps ||A^T v_i||`, eps ~ 1e-6 single, machine-eps order double [MP93 §6]),
    reprojection `Hq -> H(Hq)` valid when `H_1 = I` [JCAM00 §4, CEJOR10 §5], ABS iterative
@@ -65,7 +65,7 @@ basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / 
 | basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's QP / Goldfarb-Idnani link | to do |
 | conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
 | conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | to do |
-| orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done (no reprojection yet) |
+| orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done; compact form with reprojection of search and scaling vectors in `implicit_qr.hpp` (`docs/IMPLICIT_QR_BLOCK_HUANG.md`) |
 | orthogonally scaled | Krylov z | ABS GMRES, conjugate residual | to do |
 | optimally stable (v = A^-T p) | z = A^T t | Huang, ABS Craig, Gram-Schmidt | done |
 | variational (Bodon) | V = A^-T Y P | unifies the three subclasses: x_{i+1} minimises the Y-norm error [CEJOR10 §4] | test only |
@@ -99,7 +99,7 @@ Later extensions:
 4. **Modern benchmark** against LAPACK (gesv, gels, gelsy, gelss), Eigen and, for
    iterative variants, CG/GMRES/LSQR/Craig; accuracy on ill-conditioned and rank-deficient
    families (IDF1-3, IR50/IR500, Hilbert, Kahan, random with prescribed spectrum).
-5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking). Blocked LX DONE; detailed plan for comparisons, sparsity and limited memory in `PLAN_COMPARISONS_SPARSE_LIMITED_MEMORY.md`.
+5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking). Blocked LX DONE; block modified Huang DONE (Bodon 1993 table repeated, `docs/IMPLICIT_QR_BLOCK_HUANG.md`); detailed plan for comparisons, sparsity and limited memory in `PLAN_COMPARISONS_SPARSE_LIMITED_MEMORY.md`.
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
 7. **Packaging**: Python bindings (pybind11 / nanobind), documentation, possible Rust port,
    then contact with open-source projects depending on where ABS shows an advantage.

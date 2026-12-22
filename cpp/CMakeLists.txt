@@ -167,3 +167,24 @@ add_test(NAME test_lp COMMAND test_lp)
 
 add_executable(benchmark_lp examples/benchmark_lp.cpp)
 target_link_libraries(benchmark_lp absla)
+
+# Compact implicit QR with reprojection of search and scaling vectors (implicit_qr.hpp) and
+# block modified Huang (block_huang.hpp), with the Bodon 1993 experiment (NATO ASI 434, ch. 11)
+add_executable(test_implicit_qr tests/test_implicit_qr.cpp)
+target_link_libraries(test_implicit_qr absla)
+add_test(NAME test_implicit_qr COMMAND test_implicit_qr)
+
+add_executable(test_block_huang tests/test_block_huang.cpp)
+target_link_libraries(test_block_huang absla)
+add_test(NAME test_block_huang COMMAND test_block_huang)
+
+add_executable(benchmark_bodon93 examples/benchmark_bodon93.cpp)
+target_link_libraries(benchmark_bodon93 absla)
+add_executable(benchmark_implicit_qr examples/benchmark_implicit_qr.cpp)
+target_link_libraries(benchmark_implicit_qr absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_bodon93 ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_bodon93 PRIVATE HAVE_LAPACKE)
+  target_link_libraries(benchmark_implicit_qr ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_implicit_qr PRIVATE HAVE_LAPACKE)
+endif()
