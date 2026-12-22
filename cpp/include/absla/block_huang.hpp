@@ -43,6 +43,17 @@
 //      same block (again twice), test for dependence, normalise q = y_j / ||y_j||, and move
 //          x <- x + q (b_j - a_j^T x) / (a_j^T q)              (the Huang step, alpha_j = r_j / a_j^T p_j)
 //      which satisfies equation j while keeping the previous ones (q is orthogonal to them).
+//
+// WHY THE BLOCK NEEDS ONE MORE REPROJECTION.  After point 1 the vectors y_j are orthogonal to the old
+// Q up to errors of size eps ||y_j||.  Point 2 can shorten y_j a lot, when row j is nearly a combination
+// of the old rows AND of the previous rows of its own block; the errors along the old Q keep their size, so
+// after the normalisation they are eps ||y_j|| / ||y_j new||, much larger than eps (with cond = 1e10 and
+// block 64 the error on x was 100 times that of block 1).
+// Reprojecting inside the block does not see them.  Hence, when the length drops below one half, y_j is
+// projected again on the WHOLE basis (the "twice is enough" criterion of Gram-Schmidt).  With
+// block = 1 nothing happens in point 2 and the case does not arise.  The rows that do not need it cost
+// nothing more.
+//
 // block = 1 gives the ordinary (row-by-row) modified Huang algorithm in factored form.
 //
 // Cost (n x n system, full rank): about 2 n^3 multiplications for the modified algorithm (two
@@ -179,15 +190,27 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
             for (std::size_t c = 0; c < n; ++c) y[c] = Yt[c * kb + j];
             const T* a = arow[j].data();
             const T na = std::sqrt(dotT(a, a));
-            // project against the vectors created earlier in THIS block (modified Gram-Schmidt)
-            for (int pass = 0; pass < opt.passes; ++pass)
-                for (std::size_t t = r0; t < Q.size(); ++t) {
+            // y <- y - sum_t q_t (q_t^T y), t = from, from+1, ... (modified Gram-Schmidt)
+            auto project = [&](std::size_t from) {
+                for (std::size_t t = from; t < Q.size(); ++t) {
                     const T g = dotT(Q[t].data(), y.data());
                     const T* q = Q[t].data();
                     for (std::size_t c = 0; c < n; ++c) y[c] -= g * q[c];
                 }
+            };
+            T before = std::sqrt(dotT(y.data(), y.data()));
+            // project against the vectors created earlier in THIS block
+            for (int pass = 0; pass < opt.passes; ++pass) project(r0);
+            T ny = std::sqrt(dotT(y.data(), y.data()));
+            // Modified Huang: if y became much shorter, its rounding errors became relatively larger,
+            // also along the vectors of the PREVIOUS blocks.  Reproject on the whole basis until the
+            // length settles (see "WHY THE BLOCK NEEDS ONE MORE REPROJECTION" above).
+            for (int again = 0; opt.passes > 1 && again < 3 && ny < T(0.5) * before && ny > dep_tol * na; ++again) {
+                before = ny;
+                project(0);
+                ny = std::sqrt(dotT(y.data(), y.data()));
+            }
             const T ri = dotT(a, res.x.data()) - T(b[row]);         // violation of equation `row`
-            const T ny = std::sqrt(dotT(y.data(), y.data()));
 
             if (Q.size() == n || ny <= dep_tol * std::max(na, std::numeric_limits<T>::min())) {
                 const T scale = std::fabs(T(b[row])) + na * std::sqrt(dotT(res.x.data(), res.x.data()));
