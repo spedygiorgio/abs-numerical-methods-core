@@ -19,7 +19,19 @@ foreach(name
     test_normal_equations
     test_lp
     test_implicit_qr
-    test_block_huang)
+    test_block_huang
+    test_diophantine
+    test_xia
+    test_qp
+    test_feasible_direction
+    test_rank_one)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} absla)
+  add_test(NAME ${name} COMMAND ${name})
+endforeach()
+
+# Linear inequalities: the explicit solution (ESM04) and the two-stage method (MCM07)
+foreach(name test_explicit_inequalities test_linear_inequalities)
   add_executable(${name} ${name}.cpp)
   target_link_libraries(${name} absla)
   add_test(NAME ${name} COMMAND ${name})

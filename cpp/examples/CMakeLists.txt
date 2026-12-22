@@ -111,3 +111,19 @@ if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
+
+# Integer ABS methods (diophantine.hpp): growth of the numbers
+add_executable(benchmark_diophantine benchmark_diophantine.cpp)
+target_link_libraries(benchmark_diophantine absla)
+
+# Linear inequalities (linear_inequalities.hpp): active set, parallel blocks, the published rule
+add_executable(benchmark_inequalities benchmark_inequalities.cpp)
+target_link_libraries(benchmark_inequalities absla)
+
+# Xia's algorithm: adding and removing constraints, quadratic programs, feasible directions
+add_executable(benchmark_active_set benchmark_active_set.cpp)
+target_link_libraries(benchmark_active_set absla)
+
+# Change of rank one of the matrix (rank_one.hpp, incremental.hpp)
+add_executable(benchmark_rank_one benchmark_rank_one.cpp)
+target_link_libraries(benchmark_rank_one absla)
