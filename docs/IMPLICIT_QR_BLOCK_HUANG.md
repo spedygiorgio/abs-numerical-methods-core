@@ -124,7 +124,7 @@ Errore su x, n = 100, mediana di 11 sistemi (`docs/results/benchmark_block_huang
 | 1e10 | 1.1e-7 | 1.1e-5 | 1.1e-7 |
 | 1e14 | 8.8e-4 | 1.6 | 1.1e-3 |
 
-Il tempo non cambia in modo misurabile. Le tabelle di Bodon qui sopra sono precedenti alla correzione. Rifatte dopo,
+Con n = 1000 il tempo aumenta del 5-10% (media di 5 misure, con oscillazioni della stessa ampiezza). Le tabelle di Bodon qui sopra sono precedenti alla correzione. Rifatte dopo,
 danno per MHUANGBLOCK errori simili e residui più piccoli: in singola precisione, ER2 7.9e-7 invece di
 2.7e-6 a n = 500 e 9.5e-7 invece di 2.0e-6 a n = 1000.
 
