@@ -124,6 +124,7 @@ accessi indiretti della memorizzazione compatta.
 ## Non ancora fatto (possibili passi successivi)
 
 - Multistep e quasi-Newton sono ora in `NONLINEAR_MULTISTEP.md`, basati sulla rassegna 2007.
-- Versioni alle differenze N4-N6 della rassegna, ABS per minimi quadrati non lineari.
+- Versioni alle differenze N4-N6 della rassegna. I minimi quadrati non lineari sono in
+  `NONLINEAR_LEAST_SQUARES.md`.
 - Line search più moderna (Armijo sul merito ||F||^2) e globalizzazione trust-region, per un
   confronto equo con solutori attuali (MINPACK hybrj, KINSOL).

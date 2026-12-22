@@ -24,9 +24,13 @@
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
+//   nonlinear_least_squares.hpp  min ||f(x)||^2: orthogonally scaled ABS sweeps, Gauss-Newton, damping
+//   forward_ad.hpp     automatic directional derivatives for the residuals written as a template
+//   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"
+#include "forward_ad.hpp"
 #include "implicit_lx.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"
@@ -41,6 +45,8 @@
 #include "matrix.hpp"
 #include "mps.hpp"
 #include "nonlinear.hpp"
+#include "nonlinear_least_squares.hpp"
+#include "nonlinear_ls_problems.hpp"
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
 #include "normal_equations.hpp"

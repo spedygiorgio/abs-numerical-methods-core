@@ -92,6 +92,9 @@ Later extensions:
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
+- nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
+  (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition because
+  Huang 1992 and Spedicato-Huang 1992 are not available
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
   Goldfarb-Idnani) with row deletion for active sets, simplex via implicit LX, quasi-Newton
   general solutions with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]

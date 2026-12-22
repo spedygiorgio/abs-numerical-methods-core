@@ -79,6 +79,10 @@ target_link_libraries(benchmark_craig absla)
 add_executable(benchmark_nonlinear benchmark_nonlinear.cpp)
 target_link_libraries(benchmark_nonlinear absla)
 
+# Nonlinear least squares: ABS sweeps against Gauss-Newton and Levenberg-Marquardt
+add_executable(benchmark_nonlinear_ls benchmark_nonlinear_ls.cpp)
+target_link_libraries(benchmark_nonlinear_ls absla)
+
 # Normal equations of the second kind A A^T x = b (normal_equations.hpp)
 add_executable(benchmark_normal_equations benchmark_normal_equations.cpp)
 target_link_libraries(benchmark_normal_equations absla)
