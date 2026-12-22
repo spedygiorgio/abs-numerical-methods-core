@@ -11,7 +11,7 @@ Codice:
 | `cpp/include/absla/implicit_qr.hpp` | implicit QR compatto per i minimi quadrati, con riproiezione dei vettori di ricerca e/o di scala; `solve(b)` riusa i fattori (MP93 Alg. 6) |
 | `cpp/include/absla/block_huang.hpp` | Huang modificato a blocchi, in forma fattorizzata (base ortonormale Q), `double` o `float`, OpenMP opzionale |
 | `cpp/tests/test_implicit_qr.cpp` | 34 controlli (in ctest) |
-| `cpp/tests/test_block_huang.cpp` | 14 controlli (in ctest) |
+| `cpp/tests/test_block_huang.cpp` | 18 controlli (in ctest) |
 | `cpp/examples/benchmark_implicit_qr.cpp` | effetto della riproiezione; output in `docs/results/benchmark_implicit_qr.txt` |
 | `cpp/examples/benchmark_bodon93.cpp` | ripetizione della tabella di Bodon (1993); output in `docs/results/benchmark_bodon93.txt` |
 
@@ -109,6 +109,24 @@ Singola precisione, come nel 1993:
 
 Doppia precisione, n = 1000: LAPACK dgesv 0.048 s; MHUANG con H densa 1.99 s; MHUANG fattorizzato
 1.29 s; MHUANGBLOCK 0.69 s (0.23 s con 4 thread, contro 0.034 s di dgesv con 4 thread).
+
+### Correzione del 2026-12-22: sistemi mal condizionati
+
+La prima versione perdeva accuratezza con blocchi grandi. Dentro il blocco le righe venivano riproiettate
+solo contro i vettori del blocco stesso: se una riga si accorciava molto, gli errori lungo la base
+**precedente** restavano e, dopo la normalizzazione, diventavano grandi. Ora, quando la lunghezza scende
+sotto la metà, la riga viene riproiettata su tutta la base (la libreria compilata lo faceva già).
+Errore su x, n = 100, mediana di 11 sistemi (`docs/results/benchmark_block_huang_accuracy.txt`):
+
+| cond | blocco 1 | blocco 64, prima | blocco 64, dopo |
+|---|---|---|---|
+| 1e6 | 1.9e-11 | 9.5e-11 | 2.0e-11 |
+| 1e10 | 1.1e-7 | 1.1e-5 | 1.1e-7 |
+| 1e14 | 8.8e-4 | 1.6 | 1.1e-3 |
+
+Il tempo non cambia in modo misurabile. Le tabelle di Bodon qui sopra sono precedenti alla correzione. Rifatte dopo,
+danno per MHUANGBLOCK errori simili e residui più piccoli: in singola precisione, ER2 7.9e-7 invece di
+2.7e-6 a n = 500 e 9.5e-7 invece di 2.0e-6 a n = 1000.
 
 ### Cosa se ne ricava
 
