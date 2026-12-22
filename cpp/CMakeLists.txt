@@ -151,3 +151,11 @@ target_link_libraries(benchmark_nonlinear absla)
 add_executable(test_plss tests/test_plss.cpp)
 target_link_libraries(test_plss absla)
 add_test(NAME test_plss COMMAND test_plss)
+
+# Normal equations of the second kind A A^T x = b (normal_equations.hpp)
+add_executable(test_normal_equations tests/test_normal_equations.cpp)
+target_link_libraries(test_normal_equations absla)
+add_test(NAME test_normal_equations COMMAND test_normal_equations)
+
+add_executable(benchmark_normal_equations examples/benchmark_normal_equations.cpp)
+target_link_libraries(benchmark_normal_equations absla)
