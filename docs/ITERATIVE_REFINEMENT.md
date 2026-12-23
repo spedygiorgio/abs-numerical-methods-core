@@ -52,6 +52,41 @@ Che cosa significa e che cosa no:
 **Tempo.** Con n = 400 e senza BLAS il raffinamento dell'LX costa circa quanto la soluzione semplice, perché i fattori in
 `float` sono più rapidi. `absp_dlstsq_refined` (fattori in `double`, BLAS) costa il 25-40% più di `absp_dlstsq`.
 
+### GMRES tra `float` e `double`
+
+Quando i fattori in `float` non bastano, `solve_refined` prova a usarli come precondizionatore di GMRES per il sistema della
+correzione (Carson e Higham 2017, 2018) prima di fattorizzare di nuovo in `double`. La loro teoria riguarda LU: per l'implicit
+LX abbiamo solo misure. Tempi in ms con n = 800, un thread, senza BLAS (tra parentesi le iterazioni di GMRES, `-` = non
+converge):
+
+| valori singolari | cond(A) | solo `float` | GMRES senza limite | predefinito | senza GMRES | solo `double` |
+|---|---|---|---|---|---|---|
+| uno piccolo, gli altri 1 | 1e8 | - | 113 (10) | 113 | 218 | 130 |
+| | 1e12 | - | 121 (16) | 107 | 185 | 119 |
+| progressione aritmetica | 1e8 | - | 120 (9) | 119 | 224 | 136 |
+| | 1e12 | - | 104 (19) | 104 | 181 | 119 |
+| progressione geometrica | 1e8 | - | 665 (621) | 186 | 170 | 100 |
+| | 1e12 | - | 5866 (3764) | 195 | 180 | 113 |
+
+- **Fin dove converge.** `float` da solo si ferma tra 1e6 e 1e8. Con GMRES, in un prototipo senza controlli, si arriva a 1e14 con
+  tutti e tre gli spettri. La libreria si ferma a una stima di circa 1e12, perché più in là non si distingue con sicurezza
+  una matrice singolare; poi usa `double`.
+- **Quanto costa.** Servono circa tante iterazioni quanti sono i valori singolari sotto la precisione di `float`. Se sono
+  pochi, il tempo quasi si dimezza. Se sono molti, GMRES è fino a 50 volte più lento di nuovi fattori.
+- **Scelta predefinita.** GMRES è attivo da n = 200, con al massimo n/40 iterazioni (almeno 16), poi `double`. Quando il
+  tentativo fallisce il tempo cresce di circa il 10%. Si regola con `RefinedOptions::gmres_iterations` (0 = mai).
+- Con questo codice senza BLAS partire subito da `double` costa più o meno come il caso migliore con GMRES. Il vantaggio di
+  `float` può crescere dove la singola precisione è molto più rapida, come su una GPU: qui non è stato misurato.
+
+### Matrici singolari prese per regolari
+
+Gli arrotondamenti possono far sembrare indipendente un'equazione che non lo è. Se il sistema è compatibile il raffinamento
+converge lo stesso, e il rango era sbagliato con `converged = true`: 189 casi su 4000 matrici intere di rango n-1
+(n tra 25 e 59). Ora, quando i fattori non mostrano con chiarezza che le equazioni sono indipendenti, gli stessi
+fattori raffinano un sistema con termine noto casuale, che con equazioni dipendenti non può convergere. Dopo la
+correzione: 0 errori sulle stesse 4000 matrici e nessuna matrice regolare rifiutata in più, fino a cond 1e15. Le matrici con cond(A) oltre
+circa 1e4 costano qualche passo in più. `least_squares_refined` non aveva il difetto (0 casi su 30000).
+
 ## 2. Implicit QR nella forma del 1989
 
 Il codice BOD89 calcola gli stessi vettori con un'altra aritmetica: `v_k` viene dalla colonna `a_k` con Gram-Schmidt modificato,

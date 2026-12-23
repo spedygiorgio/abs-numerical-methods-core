@@ -110,6 +110,62 @@ int main() {
         try { solve_refined(A, b); } catch (const std::invalid_argument&) { refused = true; }
         check(refused, "NaN refused");
     }
+    // GMRES with the factors in float (between float and double).
+    {
+        const Matrix A = integer_hilbert(8);                     // cond 1.5e10: float alone is not enough
+        const Vector x = integers(8, 1, 7, 9).data, b = matvec(A, x);
+        RefinedOptions o;
+        o.fallback = false;
+        check(!solve_refined(A, b, o).converged, "Hilbert 8, factors in float alone: no convergence");
+        o.gmres_iterations = 100;
+        const RefinedResult r = solve_refined(A, b, o);
+        check(r.converged && r.gmres && r.factors == FactorPrecision::Single && r.rank == 8 && rel(r.x, x) < 1e-15,
+              "the same with GMRES: error " + num(rel(r.x, x)) + ", iterations " + std::to_string(r.gmres_iterations));
+        o.gmres_iterations = 2;
+        const RefinedResult s = solve_refined(A, b, o);
+        check(!s.converged && s.gmres_iterations == 2, "too few iterations allowed: no convergence, and it says so");
+        o.fallback = true;
+        const RefinedResult d = solve_refined(A, b, o);
+        check(d.converged && !d.gmres && d.gmres_iterations == 2 && d.factors == FactorPrecision::Double && rel(d.x, x) < 1e-15,
+              "then factors in double");
+        o.gmres_iterations = 100;
+        check(solve_refined(integer_hilbert(10), Vector(10, 1.0), o).factors == FactorPrecision::Double,
+              "cond 1.6e13 is too close to singular for GMRES: factors in double");
+        o.dep_tol = 1e-6;                                        // a tolerance of the user decides the rank, with or without GMRES
+        const RefinedResult u = solve_refined(A, b, o);
+        check(!u.gmres && u.rank < 8, "the dependence tolerance of the user is respected");
+    }
+    // By default GMRES is tried for n >= 200.  A = D + u e^T with integer entries and one nearly dependent row.
+    {
+        const std::size_t n = 200;
+        Matrix A = integers(n, n, 21, 9);
+        for (std::size_t j = 0; j < n; ++j) A(5, j) = 16777216.0 * (A(1, j) + A(2, j)) + (j == 0);
+        const Vector x = integers(n, 1, 22, 9).data, b = matvec(A, x);
+        const RefinedResult r = solve_refined(A, b);
+        check(r.converged && r.gmres && r.rank == n && rel(r.x, x) < 1e-15, "n = 200, an equation dependent in float: GMRES, " +
+              std::to_string(r.gmres_iterations) + " iterations");
+        for (std::size_t j = 0; j < n; ++j) A(5, j) = A(1, j) + A(2, j);
+        const RefinedResult s = solve_refined(A, matvec(A, x));
+        check(!s.gmres && s.rank == n - 1 && s.compatible && s.dependent_rows == std::vector<std::size_t>{5}, "the same, singular: found with factors in double");
+    }
+    // Singular matrices A = B C with small integers.  Rounding errors could make A look
+    // regular (about 5 cases out of 100, with factors in double too), and a compatible system then converged with a wrong rank.
+    {
+        std::mt19937 g(1);
+        std::size_t wrong = 0, runs = 0;
+        for (; runs < 4000; ++runs) {
+            const std::size_t n = 25 + g() % 35, r = n - 1;
+            const Matrix B = integers(n, r, (unsigned)g(), 4), C = integers(r, n, (unsigned)g(), 4);
+            Matrix A(n, n);
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j)
+                    for (std::size_t k = 0; k < r; ++k) A(i, j) += B(i, k) * C(k, j);
+            RefinedOptions o;
+            o.gmres_iterations = runs % 2 ? 0 : 50;
+            wrong += solve_refined(A, matvec(A, integers(n, 1, (unsigned)g(), 9).data), o).rank != r;
+        }
+        check(wrong == 0, "rank n-1 found in " + std::to_string(runs - wrong) + " singular matrices out of " + std::to_string(runs));
+    }
     // The sum in twice the working precision: 1e16 + 1 - 1e16 = 1.
     {
         detail::TwofoldSum s;

@@ -9,7 +9,9 @@
 // Part 3  discretized methods N4-N6: cost in evaluations of F, rules for the step h, values of f in
 //         single precision.
 //
-//   benchmark_nonlinear_robust [part]        part = 1, 2 or 3; default: all
+// Part 4  the quasi-Newton methods N8-N11 and Broyden's, with and without safeguards, from the 600 points of part 2.
+//
+//   benchmark_nonlinear_robust [part]        part = 1, 2, 3 or 4; default: all
 //   benchmark_nonlinear_robust starts        prints the starting points of part 2, one per line, for
 //                                            examples/compare_minpack.py (same points for MINPACK)
 //
@@ -188,6 +190,59 @@ static void part3() {
     }
 }
 
+// The quasi-Newton methods.  For each: problems solved in the two orders, then work and number of Jacobians, median on
+// the problems solved by all the variants of the same method.
+static void part4() {
+    std::printf("=== Part 4: quasi-Newton methods from the points of part 2 ===\n");
+    std::printf("%-26s %-24s %8s %9s %10s %10s\n", "method", "safeguards", "given", "shuffled", "F-equiv", "Jacobians");
+    std::vector<Problem> shuffled;
+    const std::vector<Problem> given = random_starts(shuffled);
+    NonlinearOptions o; o.eps_f = 1e-10; o.max_iter = 200;
+    const std::pair<const char*, QuasiNewtonOptions> forms[] = {
+        {"N8  (inverse)", {QuasiNewtonForm::InverseN8, 1, true, false}}, {"N10 (inverse, 2 sweeps)", {QuasiNewtonForm::InverseN8, 2, true, false}},
+        {"N9  (QR, Huang)", {QuasiNewtonForm::QRN9, 1, true, false}},    {"N11 (QR, 2 sweeps)", {QuasiNewtonForm::QRN9, 2, true, false}},
+        {"Broyden (QR)", {QuasiNewtonForm::QRN9, 1, false, false}}};
+    for (const auto& form : forms) {
+        std::vector<std::pair<std::string, std::function<NonlinearResult(const Problem&)>>> S;
+        const QuasiNewtonOptions qo = form.second;
+        S.push_back({"none", [=](const Problem& P) { return solve_quasi_newton(P.sys, P.x0, qo, o); }});
+        auto guarded = [&](const char* name, QuasiNewtonSafeguards g) {
+            S.push_back({name, [=](const Problem& P) -> NonlinearResult { return solve_quasi_newton_robust(P.sys, P.x0, qo, g, o); }});
+        };
+        QuasiNewtonSafeguards g;
+        g.common.order = EquationOrder::Natural;
+        g.poor_steps = 0;       guarded("damping, new Jacobian", g);
+        g.poor_steps = 2;       guarded("  + poor steps", g);
+        if (qo.moving) {
+            g.common.order = EquationOrder::ByNonlinearity;
+            guarded("  + order (default)", g);
+        }
+        std::vector<std::vector<double>> F(S.size()), J(S.size());
+        std::vector<int> a(S.size(), 0), b(S.size(), 0);
+        for (std::size_t p = 0; p < given.size(); ++p) {
+            std::vector<NonlinearResult> r;
+            bool all = true;
+            for (std::size_t k = 0; k < S.size(); ++k) {
+                r.push_back(S[k].second(given[p]));
+                a[k] += r[k].converged;
+                b[k] += S[k].second(shuffled[p]).converged;
+                all = all && r[k].converged;
+            }
+            const double n = double(given[p].sys.n);
+            for (std::size_t k = 0; all && k < S.size(); ++k)
+                F[k].push_back(fequiv(r[k], given[p].sys.n)), J[k].push_back(double(r[k].stats.partial_derivatives) / (n * n));
+        }
+        auto median = [](std::vector<double>& v) {
+            if (v.empty()) return 0.0;
+            std::nth_element(v.begin(), v.begin() + std::ptrdiff_t(v.size() / 2), v.end());
+            return v[v.size() / 2];
+        };
+        for (std::size_t k = 0; k < S.size(); ++k)
+            std::printf("%-26s %-24s %8d %9d %10.1f %10.1f\n", k ? "" : form.first, S[k].first.c_str(), a[k], b[k], median(F[k]), median(J[k]));
+    }
+    std::printf("(of %zu runs)\n", given.size());
+}
+
 int main(int argc, char** argv) {
     const std::string arg = argc > 1 ? argv[1] : "";
     if (arg == "starts") {
@@ -202,5 +257,6 @@ int main(int argc, char** argv) {
     if (part == 0 || part == 1) part1();
     if (part == 0 || part == 2) part2();
     if (part == 0 || part == 3) part3();
+    if (part == 0 || part == 4) part4();
     return 0;
 }

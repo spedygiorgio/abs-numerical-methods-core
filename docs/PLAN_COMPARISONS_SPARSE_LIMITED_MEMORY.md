@@ -88,6 +88,7 @@ even on banded matrices. The compact block C stays small for bands (peak w n), b
 directions are dense (P = U^-1, nnz n^2/2), so the work is O(w n^2). With AMD ordering ABS is
 8-14x faster than in natural order on 2D grids, still 20-140x slower than UMFPACK. Markowitz
 threshold 0.1 can be unstable (growth 1e15 measured); default 0.5 with a growth monitor.
+Update 2026-12-23: for bands `banded.hpp` never stores P, and is as fast as LAPACK on narrow bands (README, "Banded systems").
 SuiteSparse download blocked from the build machine: the benchmark reads Matrix Market files.
 Effort: 2-3 days (the most uncertain package). Dependencies: B for the KKT case.
 

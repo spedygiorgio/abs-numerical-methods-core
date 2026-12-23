@@ -158,6 +158,33 @@ target_link_libraries(benchmark_active_set absla)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
 
+# Truncated ABS methods: convergence against memory (truncated.hpp)
+add_executable(benchmark_truncated benchmark_truncated.cpp)
+target_link_libraries(benchmark_truncated absla)
+# Integer systems and Hermite form against FLINT and PARI.  Only this program uses them, if they are installed
+# (Ubuntu: libflint-dev, libpari-dev); FLINT is LGPL and PARI is GPL.
+find_library(FLINT_LIB flint)
+find_library(GMP_LIB gmp)
+find_library(PARI_LIB pari)
+add_executable(benchmark_exact_libraries benchmark_exact_libraries.cpp)
+target_link_libraries(benchmark_exact_libraries absla)
+if(FLINT_LIB AND GMP_LIB)
+  target_link_libraries(benchmark_exact_libraries ${FLINT_LIB} ${GMP_LIB})
+  target_compile_definitions(benchmark_exact_libraries PRIVATE HAVE_FLINT)
+endif()
+if(PARI_LIB)
+  target_link_libraries(benchmark_exact_libraries ${PARI_LIB})
+  target_compile_definitions(benchmark_exact_libraries PRIVATE HAVE_PARI)
+endif()
+
+# Banded and tridiagonal systems (banded.hpp) against LAPACK dgbsv and dgtsv
+add_executable(benchmark_banded benchmark_banded.cpp)
+target_link_libraries(benchmark_banded absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_banded ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_banded PRIVATE HAVE_LAPACKE)
+endif()
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)
@@ -166,3 +193,7 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_link_libraries(benchmark_refinement ${LAPACKE_LIB} ${LAPACK_LIB})
   target_compile_definitions(benchmark_refinement PRIVATE HAVE_LAPACKE)
 endif()
+
+# The functions that take one constraint or one equation at a time, through the C interface (level2.hpp)
+add_executable(benchmark_blas_level2 benchmark_blas_level2.cpp)
+target_link_libraries(benchmark_blas_level2 abspack)

@@ -3,6 +3,11 @@
 Dicembre 2026, versione 2.1.0. Fino a qui i tempi erano "il migliore di tre" e le matrici erano casuali. Questo
 documento spiega come si misura ora e che cosa danno le matrici vere.
 
+**Attenzione:** tutte le misure qui sotto sono della 2.1.0. La 2.2.0 ha reso `dlstsq` e `dminnorm` più veloci (dal 25% al 50% di tempo
+in meno, vedi `CHANGELOG.md`): i tempi di quelle due funzioni e le conclusioni che ne seguono vanno rifatti. La tabella aggiornata
+dei tempi su matrici casuali è in `docs/C_API.md`.
+La precisione sulle matrici pubbliche è stata ricontrollata con il codice della 2.2.0: le conclusioni non cambiano.
+
 ## 1. Come si misurano i tempi
 
 Il codice è in `cpp/examples/benchmark_timing.hpp`.
