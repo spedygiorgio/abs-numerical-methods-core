@@ -844,6 +844,85 @@ static void test_nonlinear_lstsq(void) {
           "nonlinear least squares: max_iter");
 }
 
+/* Rosenbrock's function of x / scale, times size.  Not defined where x_0 < -1.5 scale. */
+typedef struct { double scale, size; int left, calls, gradients; } valley;
+static int rosenbrock(const double *x, double *f, double *g, void *data) {
+    valley *v = data;
+    const double a = x[0] / v->scale, b = x[1] / v->scale, t = b - a * a;
+    if (v->left-- == 0) return 1;
+    ++v->calls;
+    *f = a < -1.5 ? NAN : v->size * (100 * t * t + (1 - a) * (1 - a));
+    if (g) ++v->gradients, g[0] = v->size * (-400 * t * a - 2 * (1 - a)) / v->scale, g[1] = v->size * 200 * t / v->scale;
+    return 0;
+}
+static int slope(const double *x, double *f, double *g, void *data) {
+    (void)data;
+    *f = x[0];
+    if (g) g[0] = 1, g[1] = 0;
+    return 0;
+}
+
+static void test_minimize(void) {
+    static const double sizes[] = {1, 1e-15, 1e15};
+    const double A[] = {1, 1}, C[] = {1, 1, 0, 1}, none = 0;       /* x_0 + x_1;  x_0 and x_0 + x_1, by columns 2 x 2 */
+    double x[2], y, z[2], value, g[2], x0[2], b, d[2];
+    absp_int iterations, evaluations;
+    int s, t, derivatives, status;
+    for (s = 0; s < 3; ++s)
+        for (t = 0; t < 3; ++t)
+            for (derivatives = 0; derivatives < 2; ++derivatives) {
+                valley v = {1, 1, -1, 0, 0};
+                const double unit = sizes[s] / sizes[t];
+                char text[120];
+                v.size = sizes[s], v.scale = sizes[t];
+                sprintf(text, "minimize: f in units of %g, x in units of %g, derivatives %d", v.size, v.scale, derivatives);
+                x0[0] = -1.2 * v.scale, x0[1] = v.scale;
+                /* no constraints: (1, 1) */
+                status = absp_dminimize(2, 0, 0, rosenbrock, derivatives, &v, NULL, 1, NULL, NULL, 1, NULL, x0, 0, 0, x, NULL,
+                                        NULL, &value, &iterations, &evaluations);
+                check(status == 0 && fabs(x[0] / v.scale - 1) < 1e-5 && fabs(x[1] / v.scale - 1) < 1e-5 && iterations > 0 &&
+                          evaluations == v.calls && v.gradients == (derivatives ? v.calls : 0), text);
+                /* x_0 <= 0.5 active, x_0 + x_1 <= 5 not; x0 is a feasible point */
+                d[0] = 0.5 * v.scale, d[1] = 5 * v.scale;
+                status = absp_dminimize(2, 0, 2, rosenbrock, derivatives, &v, NULL, 1, NULL, C, 2, d, x0, 0, 0, x, NULL, z, &value,
+                                        NULL, NULL);
+                check(status == 0 && fabs(x[0] / v.scale - 0.5) < 1e-12 && fabs(x[1] / v.scale - 0.25) < 1e-5 &&
+                          fabs(value / v.size - 0.25) < 1e-9 && fabs(z[0] / unit - 1) < 1e-3 && z[1] == 0, text);
+                /* x_0 + x_1 = 1, from a point that does not satisfy it */
+                b = v.scale, x0[0] = 1.2 * v.scale;
+                status = absp_dminimize(2, 1, 0, rosenbrock, derivatives, &v, A, 1, &b, NULL, 1, NULL, x0, 0, 0, x, &y, NULL, NULL,
+                                        NULL, NULL);
+                rosenbrock(x, &value, g, &v);
+                check(status == 0 && fabs((x[0] + x[1]) / v.scale - 1) < 1e-12 && fabs(g[0] + y) < 1e-4 * unit &&
+                          fabs(g[1] + y) < 1e-4 * unit && fabs(x[0] / v.scale - 0.61879562) < 1e-6, text);
+            }
+    {
+        valley v = {1, 1, 5, 0, 0}, free = {1, 1, -1, 0, 0};
+        const double minus = -1, C2[] = {1, -1, 0, 0}, d2[] = {0, -1}, bad[] = {-2, 0}, start[] = {1, 1};
+        x[0] = 77;
+        check(absp_dminimize(2, 0, 0, rosenbrock, 1, &v, NULL, 1, NULL, NULL, 1, NULL, start, 1e-300, 0, x, NULL, NULL, NULL,
+                             NULL, NULL) == ABSP_OK, "minimize: starting from the solution");
+        x[0] = 77, v.left = 5, x0[0] = -1.2, x0[1] = 1;
+        check(absp_dminimize(2, 0, 0, rosenbrock, 1, &v, NULL, 1, NULL, NULL, 1, NULL, x0, 0, 0, x, NULL, NULL, NULL, NULL, NULL) ==
+                      ABSP_STOPPED && x[0] == 77, "minimize: the callback stops");
+        check(absp_dminimize(2, 0, 0, rosenbrock, 1, &free, NULL, 1, NULL, NULL, 1, NULL, x0, 0, 2, x, NULL, NULL, &value, NULL,
+                             NULL) == ABSP_NOT_CONVERGED && value < 24.2, "minimize: max_iter");
+        check(absp_dminimize(2, 0, 0, rosenbrock, 0, &free, NULL, 1, NULL, NULL, 1, NULL, bad, 0, 0, x, NULL, NULL, NULL, NULL,
+                             NULL) == ABSP_NOT_CONVERGED && strstr(absp_last_error(), "starting") != NULL,
+              "minimize: f is NaN at the start");
+        check(absp_dminimize(2, 0, 2, rosenbrock, 1, &free, NULL, 1, NULL, C2, 2, d2, x0, 0, 0, x, NULL, z, NULL, NULL, NULL) ==
+                      ABSP_INCOMPATIBLE && isnan(x[0]) && isnan(z[0]), "minimize: no feasible point");
+        check(absp_dminimize(2, 1, 0, slope, 0, NULL, A, 1, &none, NULL, 1, NULL, x0, 0, 0, x, NULL, NULL, NULL, NULL, NULL) ==
+                      ABSP_UNBOUNDED, "minimize: no minimum");
+        check(absp_dminimize(2, 0, 0, NULL, 0, NULL, NULL, 1, NULL, NULL, 1, NULL, x0, 0, 0, x, NULL, NULL, NULL, NULL, NULL) == -4,
+              "minimize: no function");
+        check(absp_dminimize(2, 1, 0, slope, 0, NULL, A, 0, &minus, NULL, 1, NULL, x0, 0, 0, x, NULL, NULL, NULL, NULL, NULL) == -8,
+              "minimize: lda");
+        check(absp_dminimize(2, 0, 0, slope, 0, NULL, NULL, 1, NULL, NULL, 1, NULL, x0, NAN, 0, x, NULL, NULL, NULL, NULL, NULL) == -14,
+              "minimize: tol is NaN");
+    }
+}
+
 int main(void) {
     test_info();
     test_systems(4, 4);
@@ -875,6 +954,7 @@ int main(void) {
     test_sparse_kkt();
     test_nonlinear();
     test_nonlinear_lstsq();
+    test_minimize();
     printf("\n%d checks, %d failed\n", checks, failures);
     return failures != 0;
 }

@@ -57,8 +57,11 @@ struct FeasibleDirectionOptions {
     FeasibleDirection method = FeasibleDirection::Xia;
     Matrix G;                    // Xia only: approximation of the Hessian at x0 (empty = I, scaled)
     bool bfgs = true;            // Xia only: update G at each step; false keeps G constant
-    double tol = 1e-7;           // stop when |grad f - A^T lambda|_inf <= tol (1 + |grad f|_inf)
-                                 // and no multiplier has the wrong sign by more than that
+    // Stop when no multiplier has the wrong sign and |grad f - A^T lambda|_inf <= tol |grad f|_inf.  Xia only: also when the
+    // decrease of f that the quasi-Newton model still promises is below tol^2 |f|, because without active constraints grad f
+    // goes to zero and the first test alone would never be satisfied.  Neither test depends on the units of f and x.  For
+    // Wolfe and Rosen, which have no model, the first test has 1 + |grad f| on the right.
+    double tol = 1e-7;
     std::size_t max_iter = 2000;
 };
 
@@ -67,6 +70,8 @@ struct FeasibleDirectionResult {
         Converged,        // first-order (Kuhn-Tucker) conditions satisfied
         Infeasible,       // the constraints have no common point
         IterationLimit,
+        NoStart,          // no feasible point was found, nor a proof that there is none
+        Undefined,        // f or its gradient is not a number at the (feasible) starting point
         Stalled,          // no further decrease possible in this arithmetic; see kkt_residual
         Unbounded         // f decreases without limit along a feasible direction
     };
@@ -149,7 +154,8 @@ struct XiaRows : HeldRows {            // Xia; with G = I and no update it is Hu
 
 // Line search along d from (f0, slope0 < 0): find alpha <= limit with enough decrease and a slope
 // reduced to  |slope| <= c2 |slope0|  (strong Wolfe conditions), by secant steps kept in a bracket.
-// If the decrease is still going on at `limit` then alpha = limit, exactly.
+// If the decrease is still going on at `limit` then alpha = limit, exactly.  A point where f or its gradient is not a
+// number counts as too far.
 struct LineSearch {
     double alpha = 0, f = 0;
     Vector x, g;
@@ -157,7 +163,7 @@ struct LineSearch {
 };
 inline LineSearch line_search(const Objective& fun, const Vector& x0, const Vector& d, double f0, double slope0,
                               double first, double limit, double c2, std::size_t& evaluations) {
-    const double noise = 1e-15 * (1 + std::fabs(f0)) * 10;       // rounding error of f
+    const double noise = 1e-14 * std::fabs(f0);                  // rounding error of f
     const double inf = std::numeric_limits<double>::infinity();
     const std::size_t n = x0.size();
     LineSearch best, now;
@@ -168,13 +174,14 @@ inline LineSearch line_search(const Objective& fun, const Vector& x0, const Vect
         now.f = fun(now.x, now.g);
         now.alpha = a;
         ++evaluations;
+        const double s = dot(now.g, d);
+        if (!std::isfinite(s)) now.f = inf;
         double next;
         if (!std::isfinite(now.f) || now.f > f0 + 1e-4 * a * slope0 + noise) {
             hi = a;                                              // too long: minimum of a parabola
             const double w = a - lo, q = std::isfinite(now.f) ? now.f - flo - slo * w : inf;
             next = q > 0 && q < inf ? lo - slo * w * w / (2 * q) : lo + 0.1 * w;
         } else {
-            const double s = dot(now.g, d);
             now.ok = true;
             if (best.x.empty() || now.f <= best.f) best = now;
             if (std::fabs(s) <= c2 * std::fabs(slope0) || (s < 0 && a >= limit)) return now;
@@ -192,7 +199,7 @@ inline LineSearch line_search(const Objective& fun, const Vector& x0, const Vect
             const double w = hi - lo;                            // stay inside the bracket
             if (w <= 1e-15 * hi) break;
             next = std::min(std::max(next, lo + 0.05 * w), hi - 0.05 * w);
-        } else if (a > 1e20) {
+        } else if (a > 1e20 * first) {
             best.unbounded = true;
             break;
         }
@@ -217,15 +224,21 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
 
     // ---- a feasible start ---------------------------------------------------------------------
     double worst = 0;
-    for (std::size_t i = 0; i < m; ++i) worst = std::max(worst, c.violation(i, x) / (1 + std::fabs(c.b[i])));
+    for (std::size_t i = 0; i < m; ++i) {
+        const double v = c.violation(i, x);
+        if (v > 0) worst = std::max(worst, v / (std::fabs(c.b[i]) + detail::max_abs(x)));
+    }
     if (worst > 1e-12) {
         const QpResult start = find_feasible_point(constraints, x0);
         if (!start.ok()) {
-            out.status = start.status == QpResult::Status::Infeasible ? Status::Infeasible : Status::IterationLimit;
+            out.status = start.status == QpResult::Status::Infeasible ? Status::Infeasible : Status::NoStart;
             return out;
         }
         x = start.x;
     }
+
+    // The largest coordinate met on the way: rounding errors of the slacks are proportional to it.
+    double reach = detail::max_abs(x);
 
     // ---- the Abaffian of the chosen method, and the rows active at the start --------------------
     std::unique_ptr<detail::HeldRows> rows;
@@ -244,13 +257,19 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
         return true;
     };
     for (std::size_t i = 0; i < m; ++i)
-        if (i < c.equalities || c.slack(i, x) <= 1e-10 * (1 + std::fabs(c.b[i]))) hold(i);   // dependent: skipped
+        if (i < c.equalities || c.slack(i, x) <= 1e-10 * (std::fabs(c.b[i]) + reach)) hold(i);   // dependent: skipped
 
     Vector g(n), lambda, y(n);
     out.f = fun(x, g);
     ++out.evaluations;
+    if (!std::isfinite(out.f) || !std::isfinite(detail::max_abs(g)) || !std::isfinite(norm(g))) {
+        out.status = Status::Undefined;
+        return out;
+    }
+    double f_max = std::fabs(out.f), g_max = detail::max_abs(g);   // the largest met: they measure the rounding errors
     double last_decrease = 0;           // alpha * slope of the last step, to guess the next alpha
     std::size_t zero_steps = 0;
+    int flat = 0;                       // consecutive steps that did not decrease f
 
     for (;; ++out.iterations) {
         // ---- multipliers and Kuhn-Tucker test ----------------------------------------------------
@@ -259,7 +278,7 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
         for (std::size_t j = 0; j < held.size(); ++j)
             for (std::size_t t = 0; t < n; ++t) rest[t] -= lambda[j] * c.A(held[j], t);
         out.kkt_residual = detail::max_abs(rest);
-        const double accept = opt.tol * (1 + detail::max_abs(g));
+        const double accept = opt.tol * (detail::max_abs(g) + (xia ? 0 : 1));
         // The row to remove: the most negative multiplier; after many steps of length zero (a
         // degenerate vertex) the first negative one instead, Bland's rule against cycling.
         std::size_t out_row = held.size();
@@ -286,8 +305,11 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
         // ---- direction, and the longest step allowed by the rows not held ----------------------------
         const Vector d = rows->direction(g);
         const double slope = dot(g, d), length = norm(d);
-        if (!(slope < 0)) {
-            out.status = Status::Stalled;
+        // The model is trusted once G has the size of the Hessian, and only if the gradient has become small too.
+        const bool newton = xia && (own_G || last_decrease != 0);
+        const bool small = newton && out.kkt_residual <= std::sqrt(opt.tol) * g_max;
+        if (!(slope < 0) || (small && -slope <= opt.tol * opt.tol * std::fabs(out.f))) {
+            out.status = small || slope == 0 ? Status::Converged : Status::Stalled;
             break;
         }
         double limit = inf;
@@ -301,18 +323,20 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
         }
 
         // ---- step -------------------------------------------------------------------------------------
-        bool at_limit = limit * length <= 1e-15 * (1 + detail::max_abs(x));   // blocked at once
+        bool at_limit = limit * length <= 1e-15 * reach;   // blocked at once
         if (at_limit) {
             ++zero_steps;
         } else {
             zero_steps = 0;
             // Quasi-Newton: the natural step is 1.  Gradient methods: same decrease as last time.
-            const bool newton = xia && (own_G || last_decrease != 0);
-            const double first = newton ? 1.0 : last_decrease != 0 ? last_decrease / slope : 1.0 / length;
+            const double first = newton ? 1.0 : last_decrease != 0 ? last_decrease / slope : (reach > 0 ? std::min(1.0, reach) : 1.0) / length;
             detail::LineSearch ls = detail::line_search(fun, x, d, out.f, slope, first, limit, xia ? 0.9 : 0.1,
                                                         out.evaluations);
-            if (!ls.ok || ls.unbounded) {
-                out.status = ls.unbounded ? Status::Unbounded : Status::Stalled;
+            flat = ls.ok && ls.f < out.f ? 0 : flat + 1;
+            if (!ls.ok || ls.unbounded || flat == 3) {
+                // No decrease found, or three steps without any.  If the one expected is below the rounding errors of f, the minimum is reached.
+                const bool finished = xia && -slope <= 1e-13 * f_max;
+                out.status = ls.unbounded ? Status::Unbounded : finished ? Status::Converged : Status::Stalled;
                 break;
             }
             for (std::size_t j = 0; j < n; ++j) y[j] = ls.g[j] - g[j];
@@ -322,6 +346,9 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
             x = std::move(ls.x);
             g = std::move(ls.g);
             out.f = ls.f;
+            f_max = std::max(f_max, std::fabs(out.f));
+            g_max = std::max(g_max, detail::max_abs(g));
+            reach = std::max(reach, detail::max_abs(x));
         }
         if (at_limit) {
             if (!hold(hit)) {                                    // numerically dependent: give up

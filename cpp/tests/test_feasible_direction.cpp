@@ -223,6 +223,34 @@ int main() {
         check(r.ok() && max_abs_diff(r.x, q.x) < 1e-9 && r.iterations <= r.additions + r.removals + 2,
               "exact Hessian: at most one step per change of the active set (" + std::to_string(r.iterations) + " iterations)");
     }
+    // The answer must not depend on the units of f and x, nor stop at the start when the gradient is small.
+    for (const double size : {1e-12, 1.0, 1e12})
+        for (const double unit : {1e-9, 1.0, 1e9}) {
+            bool right = true;
+            for (unsigned seed = 0; seed < 30; ++seed) {
+                const std::size_t n = 8, m = 14;
+                const Matrix G = spd_matrix(n, 700 + seed);
+                Vector g = random_vector(n, 800 + seed);
+                for (double& v : g) v *= 20;
+                LinearConstraints c{random_matrix(m, n, 900 + seed), Vector(m, -0.3), 2};
+                const QpResult q = solve_qp(G, g, c);
+                for (double& v : c.b) v *= unit;
+                const Objective f = [&](const Vector& x, Vector& grad) {
+                    Vector u(x);
+                    for (double& v : u) v /= unit;
+                    grad = matvec(G, u);
+                    const double v = 0.5 * dot(u, grad) + dot(g, u);
+                    for (std::size_t j = 0; j < n; ++j) grad[j] = (grad[j] + g[j]) * size / unit;
+                    return v * size;
+                };
+                const FeasibleDirectionResult r = minimize_linear_constraints(f, c, Vector(n, 0.0));
+                Vector u(r.x);
+                for (double& v : u) v /= unit;
+                right = right && q.ok() && r.ok() && max_abs_diff(u, q.x) < 1e-5;
+            }
+            check(right, "units: f times " + num(size) + ", x times " + num(unit));
+        }
+
     // Outcomes that are not a solution.
     {
         const Objective linear = [](const Vector& x, Vector& g) { g = {1.0, 0.0}; return x[0]; };

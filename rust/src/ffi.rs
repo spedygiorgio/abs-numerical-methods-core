@@ -18,6 +18,7 @@ pub struct AbspIntegers {
 pub type Product = unsafe extern "C" fn(c_int, *const f64, *mut f64, *mut c_void) -> c_int;
 pub type Equations = unsafe extern "C" fn(Int, *const f64, *mut f64, *mut c_void) -> c_int;
 pub type Residuals = unsafe extern "C" fn(*const f64, *const f64, *mut f64, *mut c_void) -> c_int;
+pub type Objective = unsafe extern "C" fn(*const f64, *mut f64, *mut f64, *mut c_void) -> c_int;
 
 // The four functions that exist for every type of number.  Complex numbers are pairs, hence the real type R.
 macro_rules! family {
@@ -113,6 +114,11 @@ extern "C" {
     pub fn absp_dnonlinear_lstsq(
         method: c_int, m: Int, n: Int, f: Residuals, derivatives: c_int, data: *mut c_void, x0: *const f64, tol: f64,
         max_iter: Int, x: *mut f64, sum_squares: *mut f64, iterations: *mut Int, evaluations: *mut Int,
+    ) -> c_int;
+    pub fn absp_dminimize(
+        n: Int, m: Int, k: Int, f: Objective, derivatives: c_int, data: *mut c_void, a: *const f64, lda: Int, b: *const f64,
+        c: *const f64, ldc: Int, d: *const f64, x0: *const f64, tol: f64, max_iter: Int, x: *mut f64, y: *mut f64, z: *mut f64,
+        value: *mut f64, iterations: *mut Int, evaluations: *mut Int,
     ) -> c_int;
 
     pub fn absp_isolve(

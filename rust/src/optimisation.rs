@@ -15,7 +15,7 @@ pub struct Constraints<'a> {
     pub d: &'a [f64],
 }
 impl Constraints<'_> {
-    fn check(&self, n: usize) -> Result<()> {
+    pub(crate) fn check(&self, n: usize) -> Result<()> {
         require(self.a.cols() == n && self.c.cols() == n, "A and C must have one column for each unknown")?;
         require(
             self.b.len() == self.a.rows() && self.d.len() == self.c.rows(),

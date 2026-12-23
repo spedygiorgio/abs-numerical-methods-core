@@ -1,5 +1,5 @@
 // Nonlinear equations and least squares, and the care needed by the functions of the caller.
-use crate::{ffi, require, Error, Result};
+use crate::{ffi, require, Constraints, Error, Result};
 use std::any::Any;
 use std::os::raw::{c_int, c_void};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
@@ -205,4 +205,105 @@ pub fn nonlinear_lstsq(
         None => Ok(Nonlinear { x, value, iterations: it as usize, evaluations: ev as usize }),
         Some(e) => Err(e.with_best(x)),
     }
+}
+
+/// Result of [`minimize`]: `grad f + A'y + C'z = 0`, `z >= 0`, and `z_i = 0` where `C x < d`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Minimum {
+    /// The point found, usually a local minimum.
+    pub x: Vec<f64>,
+    /// Multipliers of the equations.
+    pub y: Vec<f64>,
+    /// Multipliers of the inequalities.
+    pub z: Vec<f64>,
+    /// `f(x)`.
+    pub value: f64,
+    /// Iterations.
+    pub iterations: usize,
+    /// Calls of the function.
+    pub evaluations: usize,
+}
+type ObjectiveFn<'a> = dyn FnMut(&[f64], &mut [f64]) -> f64 + 'a;
+struct Objective<'a> {
+    f: &'a mut ObjectiveFn<'a>,
+    n: usize,
+    guard: Guard,
+}
+unsafe extern "C" fn objective(x: *const f64, value: *mut f64, gradient: *mut f64, data: *mut c_void) -> c_int {
+    // SAFETY: data is the Objective of minimum(); x has n elements, gradient too unless it is NULL.
+    let o = &mut *(data as *mut Objective<'_>);
+    let x = std::slice::from_raw_parts(x, o.n);
+    let gradient = if gradient.is_null() { &mut [][..] } else { std::slice::from_raw_parts_mut(gradient, o.n) };
+    let f = &mut o.f;
+    o.guard.run(|| *value = f(x, gradient))
+}
+fn minimum<'a>(
+    f: &'a mut ObjectiveFn<'a>, derivatives: bool, constraints: Constraints<'_>, x0: &[f64], tol: f64, max_iter: usize,
+) -> Result<Minimum> {
+    let n = x0.len();
+    require(n > 0, "at least one unknown is needed")?;
+    constraints.check(n)?;
+    let Constraints { a, b, c, d } = constraints;
+    let mut o = Objective { f, n, guard: Guard::default() };
+    let (mut x, mut y, mut z) = (vec![0.0; n], vec![0.0; b.len()], vec![0.0; d.len()]);
+    let (mut value, mut it, mut ev) = (0.0, 0i64, 0i64);
+    // SAFETY: the callback receives `o`, which outlives the call; sizes checked above.
+    let status = unsafe {
+        ffi::absp_dminimize(
+            n as i64,
+            b.len() as i64,
+            d.len() as i64,
+            objective,
+            derivatives as c_int,
+            &mut o as *mut Objective<'_> as *mut c_void,
+            a.as_slice().as_ptr(),
+            a.ld(),
+            b.as_ptr(),
+            c.as_slice().as_ptr(),
+            c.ld(),
+            d.as_ptr(),
+            x0.as_ptr(),
+            tol,
+            max_iter as i64,
+            x.as_mut_ptr(),
+            y.as_mut_ptr(),
+            z.as_mut_ptr(),
+            &mut value,
+            &mut it,
+            &mut ev,
+        )
+    };
+    let error = if status == 0 { None } else { Some(Error::from_status(status)) };
+    o.guard.resume();
+    match error {
+        None => Ok(Minimum { x, y, z, value, iterations: it as usize, evaluations: ev as usize }),
+        Some(e) => Err(e.with_best(x)),
+    }
+}
+/// Minimises a smooth function under linear constraints, from `x0` (which needs not satisfy them), by an active-set method with
+/// quasi-Newton updates of Xia's Abaffian.  Where `f` is not defined it can return NaN.  Derivatives are computed by differences;
+/// [`minimize_with_gradient`] uses exact ones.  `tol = 0` means 1e-7, `max_iter = 0` a number that depends on the size.
+///
+/// Fails with `Incompatible` if no point satisfies the constraints ([`crate::feasible_point`] gives a proof), `Unbounded`,
+/// `NotConverged`.
+///
+/// ```
+/// use abspack::{minimize, Constraints, Matrix};
+/// // entropy of three numbers whose sum is 1
+/// let (sum, none) = (Matrix::from_rows(&[[1.0, 1.0, 1.0]]), Matrix::from_columns(0, 3, vec![]));
+/// let f = |x: &[f64]| x.iter().map(|t| t * t.ln()).sum::<f64>();
+/// let r = minimize(f, Constraints { a: &sum, b: &[1.0], c: &none, d: &[] }, &[0.2, 0.3, 0.5], 0.0, 0)?;
+/// assert!((r.x[0] - 1.0 / 3.0).abs() < 1e-6);
+/// # Ok::<(), abspack::Error>(())
+/// ```
+pub fn minimize(
+    mut f: impl FnMut(&[f64]) -> f64, constraints: Constraints<'_>, x0: &[f64], tol: f64, max_iter: usize,
+) -> Result<Minimum> {
+    minimum(&mut |x, _| f(x), false, constraints, x0, tol, max_iter)
+}
+/// As [`minimize`]; `f(x, gradient)` returns the value and writes the gradient.
+pub fn minimize_with_gradient(
+    mut f: impl FnMut(&[f64], &mut [f64]) -> f64, constraints: Constraints<'_>, x0: &[f64], tol: f64, max_iter: usize,
+) -> Result<Minimum> {
+    minimum(&mut f, true, constraints, x0, tol, max_iter)
 }
