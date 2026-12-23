@@ -4,11 +4,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
 
 #include "absla/iterative_refinement.hpp"
+#include "absla/level2.hpp"
 
 namespace abspack {
 namespace {
@@ -21,11 +23,7 @@ std::size_t count(Int r, Int c) {
     return static_cast<std::size_t>(r * c);
 }
 
-double dot(const double* a, const double* b, Int n) {
-    double s = 0;
-    for (Int i = 0; i < n; ++i) s += a[i] * b[i];
-    return s;
-}
+double dot(const double* a, const double* b, Int n) { return absla::detail::dot_unrolled(a, b, static_cast<std::size_t>(n)); }
 // As absla::norm: when the squares overflow or vanish the sum is repeated on scaled numbers.
 double norm(const double* a, Int n) {
     const double s = dot(a, a, n);
@@ -216,6 +214,42 @@ void Lx::null_space(double* Z, Int ldz) const {
 // =============================================================================================
 // Modified Huang
 // =============================================================================================
+// WHEN IS THE SECOND PROJECTION NEEDED?
+// One projection leaves along Q an error of about eps ||v||, plus what comes from the vectors of Q not being exactly
+// orthogonal.  The usual rule repeats it when what remains is much shorter than v.  Alone it is not enough: when every
+// column loses a little less than the limit the errors build up from one column to the next (in a test with 400 columns
+// the loss of orthogonality reached 3e-10).  So the loss is also measured.  The exact ||Q^T y|| would cost as much as half
+// a projection.  Instead we keep a few sums  z = +-q_1 +-q_2 ...  with random signs:  y^T z = sum +-(q_t^T y)  has the
+// size of ||Q^T y||, and costs one inner product.  One sum can be small by chance, four together hardly ever.
+constexpr double kShorter = 0.5;
+class Probe {
+public:
+    explicit Probe(Int p) : p_(p), z_(count(p, kSums), 0.0) {}
+    void add(const double* q) {
+        for (Int s = 0; s < kSums; ++s) {
+            state_ = state_ * 6364136223846793005u + 1442695040888963407u;   // Knuth's generator: the same signs every time
+            double* z = z_.data() + s * p_;
+            if (state_ >> 63) for (Int i = 0; i < p_; ++i) z[i] += q[i];
+            else for (Int i = 0; i < p_; ++i) z[i] -= q[i];
+        }
+        ++k_;
+    }
+    // Is y, of norm ny, orthogonal enough?  The second term is the rounding error of the test itself.
+    bool orthogonal(const double* y, double ny) const {
+        const double limit = (kLoss + 2e-16 * std::sqrt(double(k_))) * ny;
+        for (Int s = 0; s < kSums; ++s)
+            if (!(std::fabs(dot(z_.data() + s * p_, y, p_)) <= limit)) return false;
+        return true;
+    }
+
+private:
+    static constexpr Int kSums = 4;
+    static constexpr double kLoss = 5e-15;
+    Int p_, k_ = 0;
+    std::uint64_t state_ = 1;
+    Array z_;
+};
+
 Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
     Huang f;
     f.p = p, f.q = q;
@@ -225,8 +259,9 @@ Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
     f.R.assign(count(f.ldr, q), 0.0);
     const Int ldq = std::max<Int>(1, p);
     double* Q = f.Q.data();
-    Array Y(count(p, std::min(kBlock, q))), G(count(f.ldr, std::min(kBlock, q)));
+    Array Y(count(p, std::min(kBlock, q))), Y2(Y.size()), c, G(count(f.ldr, std::min(kBlock, q)));
 
+    Probe probe(p);
     std::vector<Int> todo(static_cast<std::size_t>(q)), waiting;
     std::iota(todo.begin(), todo.end(), Int(0));
     for (double defer : kDeferHuang) {
@@ -238,12 +273,29 @@ Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
                 std::fill_n(f.R.data() + col[j] * f.ldr, f.ldr, 0.0);   // it may have waited: start again
             }
 
-            // The Abaffian I - Q Q^T of the previous blocks, applied twice (reprojection).
-            for (int pass = 0; pass < 2 && r0 > 0; ++pass) {
-                gemm(true, r0, nb, p, 1.0, Q, ldq, Y.data(), ldq, 0.0, G.data(), f.ldr);
-                gemm(false, p, nb, r0, -1.0, Q, ldq, G.data(), f.ldr, 1.0, Y.data(), ldq);
-                for (Int j = 0; j < nb; ++j)
-                    for (Int t = 0; t < r0; ++t) f.R[t + col[j] * f.ldr] += G[t + j * f.ldr];
+            // The Abaffian I - Q Q^T of the previous blocks, a second time (reprojection) only where it is needed.
+            std::vector<Int> again(static_cast<std::size_t>(r0 > 0 ? nb : 0));
+            std::iota(again.begin(), again.end(), Int(0));
+            for (int pass = 0; pass < 2 && !again.empty(); ++pass) {
+                const Int na = Int(again.size());
+                double* Z = Y.data();                   // the columns to project, contiguous
+                if (na < nb) {
+                    Z = Y2.data();
+                    for (Int a = 0; a < na; ++a) std::copy_n(Y.data() + again[a] * p, p, Z + a * p);
+                }
+                gemm(true, r0, na, p, 1.0, Q, ldq, Z, ldq, 0.0, G.data(), f.ldr);
+                gemm(false, p, na, r0, -1.0, Q, ldq, G.data(), f.ldr, 1.0, Z, ldq);
+                std::vector<Int> shorter;
+                for (Int a = 0; a < na; ++a) {
+                    const Int j = again[a];
+                    if (na < nb) std::copy_n(Z + a * p, p, Y.data() + j * p);
+                    double* R = f.R.data() + col[j] * f.ldr;
+                    for (Int t = 0; t < r0; ++t) R[t] += G[t + a * f.ldr];
+                    if (pass > 0) continue;
+                    const double nz = norm(Z + a * p, p);
+                    if (nz < kShorter * norm(V + col[j] * ldv, p) || !probe.orthogonal(Z + a * p, nz)) shorter.push_back(j);
+                }
+                again.swap(shorter);
             }
             // Inside the block, one vector at a time.
             for (Int j = 0; j < nb; ++j) {
@@ -251,18 +303,18 @@ Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
                 double* R = f.R.data() + col[j] * f.ldr;
                 const double nv = norm(V + col[j] * ldv, p);
                 double before = norm(y, p);
-                auto project = [&](Int from) {
-                    for (Int t = from; t < f.rank; ++t) {
-                        const double c = dot(Q + t * ldq, y, p);
-                        R[t] += c;
-                        for (Int i = 0; i < p; ++i) y[i] -= c * Q[i + t * ldq];
-                    }
+                auto project = [&](Int from) {          // classical Gram-Schmidt: two matrix-vector products
+                    const std::size_t k = std::size_t(f.rank - from);
+                    c.assign(k, 0.0);
+                    absla::detail::add_product(1.0, Q + from * ldq, k, std::size_t(p), std::size_t(ldq), y, c.data());
+                    absla::detail::add_product_T(-1.0, Q + from * ldq, k, std::size_t(p), std::size_t(ldq), c.data(), y);
+                    for (std::size_t t = 0; t < k; ++t) R[from + Int(t)] += c[t];
                 };
                 project(r0);
                 double ny = norm(y, p);
                 // If the vector became much shorter, its rounding errors became relatively larger, also along
                 // the vectors of the previous blocks: repeat with all of them until the length settles.
-                for (int pass = 0; pass < 3 && ny < 0.5 * before && ny > dep_tol * nv; ++pass) {
+                for (int pass = 0; pass < 3 && ny > dep_tol * nv && (ny < 0.5 * before || !probe.orthogonal(y, ny)); ++pass) {
                     before = ny;
                     project(0);
                     ny = norm(y, p);
@@ -277,6 +329,7 @@ Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
                 }
                 R[f.rank] = ny;
                 for (Int i = 0; i < p; ++i) Q[i + f.rank * ldq] = y[i] / ny;
+                probe.add(Q + f.rank * ldq);
                 f.columns.push_back(col[j]);
                 ++f.rank;
             }
@@ -307,6 +360,11 @@ Int least_squares(Int m, Int n, Int nrhs, const double* A, Int lda, const double
     const Int r = f.rank, ldc = std::max<Int>(1, r);
     Array c(count(ldc, nrhs));                      // Q^T B: the coordinates of the projection of B
     gemm(true, r, nrhs, m, 1.0, f.Q.data(), std::max<Int>(1, m), B, ldb, 0.0, c.data(), ldc);
+    // Once more on what remains of B: it removes the effect of the small loss of orthogonality of Q.
+    Array rest(count(m, nrhs));
+    for (Int k = 0; k < nrhs; ++k) std::copy_n(B + k * ldb, m, rest.data() + k * m);
+    gemm(false, m, nrhs, r, -1.0, f.Q.data(), std::max<Int>(1, m), c.data(), ldc, 1.0, rest.data(), std::max<Int>(1, m));
+    gemm(true, r, nrhs, m, 1.0, f.Q.data(), std::max<Int>(1, m), rest.data(), std::max<Int>(1, m), 1.0, c.data(), ldc);
     if (r == n) {          // R, with its columns in the order of f.columns, is square and triangular
         for (Int k = 0; k < nrhs; ++k) {
             double* y = c.data() + k * ldc;

@@ -14,7 +14,7 @@ in a few ill-conditioned cases.
 
 | Task | Compared with | Verdict |
 |---|---|---|
-| Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 2-2.5x the time of `dgels` |
+| Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 1.2-1.3x the time of `dgels` (up to 2.2x if the matrix is square) |
 | Equations added one at a time | QR from scratch | 100x or more cheaper per equation. A row-updated QR has the same order of cost |
 | Constraint added or removed, rank-one change | our own solve from scratch | 20 to 290x cheaper. The same algebra as known update formulas. After many changes call `solve(b)`: the carried solution drifts |
 | Quadratic programming | `quadprog` | Same method (Goldfarb-Idnani), our code about 1.4x slower |

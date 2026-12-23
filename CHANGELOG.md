@@ -16,6 +16,8 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 * `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the BLAS. For n = 400 on one thread they take from 30% to 60% of
   the previous time; small problems take the same time as before (table in `docs/C_API.md`).
+* `absp_dlstsq` and `absp_dminnorm` take 25% to 50% less time: the second projection of the modified Huang method is done only for the vectors
+  that need it. The loss of orthogonality is measured while the method runs, so the accuracy does not change.
 * C++: `StreamingHuang::row_space_basis()` returns a `Matrix`, one vector per row.
 
 **Corrections**

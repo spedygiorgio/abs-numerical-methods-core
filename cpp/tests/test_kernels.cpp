@@ -1,5 +1,6 @@
 // test_kernels.cpp - the blocked kernels of the compiled library against the header-only algorithms.
 #include <array>
+#include <sstream>
 
 #include "kernels.hpp"
 #include "testing.hpp"
@@ -123,7 +124,34 @@ static void test_nearly_dependent() {
     check(f.rank == Int(q) && worst < 1e-13, "nearly dependent columns: orthogonality " + num(worst));
 }
 
+// Every column keeps the fraction `keep` of its length outside the span of the previous ones, just enough for the second
+// projection not to seem necessary.  Without the measure made in huang_factor the errors build up: 3e-10 with 400 columns.
+static void test_orthogonality(double keep, bool equal) {
+    const Int p = 600, q = 300;
+    const abspack::Huang u = abspack::huang_factor(p, q, columns(random_matrix(p, q, 71)).data(), p, 0.0);
+    const absla::Matrix c = random_matrix(q, q, 72);
+    Array v(p * q, 0.0), g(q * q);
+    for (Int j = 0; j < q; ++j) {
+        double s = 0;
+        for (Int t = 0; t < j; ++t) s += equal ? 1.0 : c(j, t) * c(j, t);
+        for (Int t = 0; t <= j; ++t) {
+            const double f = t == j ? keep : (equal ? 1.0 : c(j, t)) * std::sqrt((1 - keep * keep) / s);
+            for (Int i = 0; i < p; ++i) v[i + j * p] += f * u.Q[i + t * p];
+        }
+    }
+    const abspack::Huang f = abspack::huang_factor(p, q, v.data(), p, 1e-14);
+    abspack::gemm(true, q, q, p, 1.0, f.Q.data(), p, f.Q.data(), p, 0.0, g.data(), q);
+    double loss = 0;
+    for (Int j = 0; j < q; ++j)
+        for (Int i = 0; i < q; ++i) loss = std::max(loss, std::fabs(g[i + j * q] - (i == j)));
+    std::ostringstream name;
+    name << "huang: orthogonality when columns keep " << keep << " of their length, loss " << loss;
+    check(f.rank == q && loss < 1e-13, name.str());
+}
+
 int main() {
+    for (double keep : {0.72, 0.6, 0.505, 0.3})
+        for (bool equal : {false, true}) test_orthogonality(keep, equal);
     test_gemm();
     for (auto [m, n, r] : {std::array<std::size_t, 3>{5, 5, 5}, {100, 100, 100}, {97, 97, 40}, {150, 70, 70},
                            {150, 70, 33}, {60, 140, 60}, {60, 140, 31}, {1, 9, 1}}) {
