@@ -168,10 +168,53 @@ static void test_quadratic() {
     std::printf("  quadratic equation: conjecture failed in %d of 2000 cases\n", conjecture);
 }
 
+// The safe first stage when a column of B is parallel to the current d = B y.  Then gcd(d + k b) can never be
+// gcd(d, b) (d = 4c, b = 6c): the first version searched for k forever.  The 3 x 3 matrix is the case found
+// while checking the Smith form; the random ones are rank-one matrices and matrices with repeated columns.
+static void test_parallel_columns() {
+    const IM B({{BigInt(0), BigInt(0), BigInt(6)}, {BigInt(-6), BigInt(-10), BigInt(-2)}, {BigInt(3), BigInt(5), BigInt(2)}});
+    const QuadraticDiophantineResult r = solve_quadratic_diophantine(B, BigInt(1));
+    check(r.solvable && dot(r.x, multiply(B, r.y)) == BigInt(1), "parallel column: B = [0 0 6; -6 -10 -2; 3 5 2] ends, x^T B y = 1");
+    const IV y = detail::quadratic_first_stage_columns(B);
+    check(detail::gcd_of(multiply(B, y)) == BigInt(1), "parallel column: gcd(B y) = gcd(B) in the safe first stage");
+
+    std::mt19937 g(11);
+    int wrong = 0;
+    for (int trial = 0; trial < 3000; ++trial) {
+        const std::size_t m = 1 + std::size_t(uniform(g, 0, 4)), n = 1 + std::size_t(uniform(g, 0, 4));
+        IM P(m, n);
+        if (trial % 2 == 0) {  // rank one: c r^T, so every column is parallel to every other
+            IV c(m), row(n);
+            for (BigInt& t : c) t = BigInt(uniform(g, -6, 6));
+            for (BigInt& t : row) t = BigInt(uniform(g, -12, 12));
+            for (std::size_t i = 0; i < m; ++i)
+                for (std::size_t j = 0; j < n; ++j) P(i, j) = c[i] * row[j];
+        } else {  // random columns, each one possibly a multiple of an earlier column
+            P = random_integers(m, n, 8, g);
+            for (std::size_t j = 1; j < n; ++j)
+                if (uniform(g, 0, 1)) {
+                    const std::size_t from = std::size_t(uniform(g, 0, int(j) - 1));
+                    const BigInt f(uniform(g, -5, 5));
+                    for (std::size_t i = 0; i < m; ++i) P(i, j) = f * P(i, from);
+                }
+        }
+        const BigInt gP = detail::gcd_of(P.data);
+        if (detail::gcd_of(multiply(P, detail::quadratic_first_stage_columns(P))) != gP) ++wrong;
+        if (!gP.is_zero()) {
+            const QuadraticDiophantineResult q = solve_quadratic_diophantine(P, gP);
+            if (!q.solvable || dot(q.x, multiply(P, q.y)) != gP) ++wrong;
+        }
+        const SmithForm f = smith_normal_form(P);
+        if (!is_smith(P, f) || f.diagonal != divisors_by_minors(P)) ++wrong;
+    }
+    check(wrong == 0, "parallel columns: 3000 rank-one and repeated-column matrices, safe first stage, quadratic equation and Smith form");
+}
+
 int main() {
     test_paper_example();
     test_known();
     test_random();
     test_quadratic();
+    test_parallel_columns();
     return testing::finish();
 }

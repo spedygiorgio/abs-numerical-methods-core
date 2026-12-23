@@ -52,8 +52,10 @@
 //
 // WHAT IS OURS
 //   * the safe fallback for the first stage: columns of B are added one at a time to d = B w with a
-//     multiplier k chosen so that gcd(d + k b_j) = gcd(d, b_j); for every prime only one residue of
-//     k is bad, so a small k always exists (it is found by trying k = 0, 1, 2, ...);
+//     multiplier k chosen so that gcd(d + k b_j) = gcd(d, b_j).  If b_j is not parallel to d, only the
+//     finitely many primes dividing all the 2 x 2 minors of [d b_j] can exclude a residue of k, so a k
+//     exists and is found by trying k = 0, 1, 2, ...; if b_j is parallel to d no such k may exist, and
+//     d is replaced by the Bezout combination u d + v b_j instead;
 //   * Step 6 of Algorithm 5 (choosing among the factorizations k = lambda theta the one that gives
 //     the shortest w) is replaced by an LLL reduction of the null-space bases (Reduction::EveryStep),
 //     which keeps the numbers small in a different way;
@@ -138,9 +140,41 @@ inline IntegerVector quadratic_first_stage_columns(const IntegerMatrix& B) {
         IntegerVector b(B.rows);
         for (std::size_t i = 0; i < B.rows; ++i) b[i] = B(i, j);
         const BigInt target = gcd(gcd_of(d), gcd_of(b));
-        if (target.is_zero()) continue;
-        // For each prime p not dividing target at most one residue of k makes p divide all of
-        // d + k b, so a small k works; in practice k <= 3 almost always.
+        if (target.is_zero()) continue;  // d = b = 0: nothing to add
+        // Are d and b parallel (all 2 x 2 minors d_i b_l - d_l b_i zero)?  Then d = alpha c and
+        // b = beta c for one primitive vector c, and gcd(d + k b) = |alpha + k beta|, which in general
+        // never equals gcd(alpha, beta) (for example alpha = 4, beta = 6): the search over k below would
+        // not end.  In that case d is replaced by u d + v b with u alpha + v beta = gcd(alpha, beta)
+        // (Bezout), and y by u y + v e_j.  d = 0 is parallel too and gives u = 0, v = +-1.
+        std::size_t piv = B.rows;  // a row with b_piv != 0
+        for (std::size_t i = 0; i < B.rows && piv == B.rows; ++i)
+            if (!b[i].is_zero()) piv = i;
+        bool parallel = true;
+        if (piv == B.rows) {
+            parallel = false;  // b = 0: k = 0 keeps d, whose gcd is already the target
+        } else {
+            for (std::size_t i = 0; i < B.rows && parallel; ++i)
+                if (!(d[i] * b[piv] - d[piv] * b[i]).is_zero()) parallel = false;
+        }
+        if (parallel) {
+            // c = b / gcd(b) is primitive; beta = gcd(b) and alpha = d_piv / c_piv (exact, since d = alpha c).
+            const BigInt beta = gcd_of(b);
+            const BigInt c_piv = b[piv] / beta;
+            const BigInt alpha = d[piv] / c_piv;
+            const GcdCombination g = gcd_combination(IntegerVector{alpha, beta});
+            const BigInt& u = g.z[0];
+            const BigInt& v = g.z[1];
+            IntegerVector e(B.rows);
+            subtract_multiple(e, -u, d);
+            subtract_multiple(e, -v, b);
+            for (BigInt& t : y) t *= u;
+            y[j] = v;
+            d = std::move(e);
+            continue;
+        }
+        // Not parallel.  For a prime p that does not divide target at most one residue of k makes p
+        // divide all of d + k b, and only the finitely many primes dividing every 2 x 2 minor can do so;
+        // so a good k exists (Chinese remainder theorem), and in practice it is small (k <= 3 almost always).
         for (BigInt k;; k += BigInt(1)) {
             IntegerVector e = d;
             subtract_multiple(e, -k, b);
