@@ -117,8 +117,7 @@ le direzioni coniugate: riusarle per sequenze di sistemi con la stessa matrice o
 **H. Diffusione.** Binding Python (pybind11) e un pacchetto Julia (oppure contributi a Krylov.jl)
 sono il modo più rapido per farlo usare a qualcuno. Senza questi, nessuno proverà il codice.
 
-**I. Benchmark su matrici reali.** La collezione SuiteSparse non era raggiungibile dalla macchina di
-build. Il benchmark legge già file `.mtx`: basta scaricarli e lanciarlo.
+**I. Benchmark su matrici reali.** Fatto il 23 dicembre 2026 su 151 matrici Harwell-Boeing: `docs/MEASUREMENTS.md`.
 
 ---
 

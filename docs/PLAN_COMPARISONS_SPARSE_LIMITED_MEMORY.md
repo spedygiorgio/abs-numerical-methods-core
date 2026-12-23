@@ -60,7 +60,7 @@ Expected: decisive advantage in memory for m << n, which is exactly the KKT/acti
 Effort: ~1 day. Dependencies: none (A2 reuses B5).
 
 ---------------------------------------------------------------------------------------------
-## C. Sparsity - C1, C2, C4 (generated matrices), C5 DONE 2026-12-20 (README, "Sparsity"); C3 KKT DONE (kkt_sparse.hpp, projected CG with the Huang projector); SuiteSparse runs still open (download host blocked)
+## C. Sparsity - C1, C2, C4 (generated matrices), C5 DONE 2026-12-20 (README, "Sparsity"); C3 KKT DONE (kkt_sparse.hpp, projected CG with the Huang projector); SuiteSparse runs DONE 2026-12-23 (docs/MEASUREMENTS.md)
 
 Why: real problems (optimisation, PDEs, networks) are sparse. ABS processes one equation at a
 time, so it can read sparse rows directly; the risk is FILL-IN in H (the compact block C fills

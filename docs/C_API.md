@@ -155,15 +155,15 @@ built-in) at every change of `cpp/`.
 
 ## Speed and accuracy
 
-`benchmark_abspack` on a 4-core cloud machine, random matrices, seconds. The first three columns are square
+`benchmark_abspack` on a 4-core cloud machine, random matrices, median seconds of 5 runs (the last row: an older measure on another machine). The first three columns are square
 n x n systems, the last two are 2n x n least squares:
 
 | n, threads | `absp_dsolve` | `absp_dminnorm` | LAPACK `dgesv` | `absp_dlstsq` | LAPACK `dgels` |
 |---|---|---|---|---|---|
-| 1000, 1 thread | 0.054 | 0.22 | 0.036 | 0.42 | 0.18 |
-| 2000, 1 thread | 0.22 | 1.13 | 0.14 | 2.6 | 1.1 |
-| 1000, 4 threads | 0.040 | 0.12 | 0.035 | 0.18 | 0.085 |
-| 2000, 4 threads | 0.17 | 0.59 | 0.16 | 0.99 | 0.52 |
+| 1000, 1 thread | 0.0272 | 0.127 | 0.0193 | 0.224 | 0.0947 |
+| 2000, 1 thread | 0.227 | 1.05 | 0.154 | 1.94 | 0.807 |
+| 1000, 4 threads | 0.0244 | 0.0866 | 0.0208 | 0.126 | 0.0598 |
+| 2000, 4 threads | 0.133 | 0.445 | 0.15 | 0.733 | 0.3 |
 | 1000, 1 thread, built-in product | 0.076 | 0.46 | | 0.98 | |
 
 Relative error of the solution, n = 200 (least squares 400 x 200):
@@ -184,6 +184,10 @@ Since 2.1.0 the equations whose new part is small are examined last, which makes
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
 squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
+
+On 151 matrices of the Harwell-Boeing collection (`docs/MEASUREMENTS.md`, in Italian) `absp_dsolve` is as accurate as `dgesvx`, the LAPACK driver
+that rescales the matrix, and at least 10 times more accurate than `dgesv` on 33 of the 126 nonsingular ones, those with badly scaled rows. There it
+takes 1.3 to 3.4 times the time of `dgesv` (median 1.6): when many equations have a small new part, examining them again costs time.
 
 `absp_dlstsq_refined` takes 25 to 40% more time than `absp_dlstsq` (n = 500 and 1000, one thread) and removes the growth of the
 error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
