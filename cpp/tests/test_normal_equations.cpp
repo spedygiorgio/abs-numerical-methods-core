@@ -43,7 +43,7 @@ int main() {
             o.second_stage = st.s;
             const auto r = solve_normal_second_kind(A, b, o);
             const std::string tag = "8x" + std::to_string(n) + ", " + st.name;
-            check(r.rank == 8 && r.compatible && r.redundant_rows.empty(), tag + ": full rank");
+            check(r.rank == 8 && r.compatible && r.dependent_rows.empty(), tag + ": full rank");
             check(max_abs_diff(r.x, x_lu) < 1e-11 * (1 + norm(x_lu)), tag + ": x equals LU (" + num(max_abs_diff(r.x, x_lu)) + ")");
             check(max_abs_diff(r.y, matTvec(A, r.x)) < 1e-12 * (1 + norm(r.y)), tag + ": y = A^T x");
         }
@@ -59,7 +59,7 @@ int main() {
             NormalEquationsOptions o;
             o.second_stage = st.s;
             const auto r = solve_normal_second_kind(A, b, o);
-            check(r.rank == 5 && r.compatible && r.redundant_rows == std::vector<std::size_t>{4}, std::string("redundant row found, ") + st.name);
+            check(r.rank == 5 && r.compatible && r.dependent_rows == std::vector<std::size_t>{4}, std::string("redundant row found, ") + st.name);
             check(relative_residual(A, r.x, b) < 1e-13, std::string("redundant row: residual ") + num(relative_residual(A, r.x, b)));
             check(std::fabs(dot(r.x, u)) < 1e-12 * norm(r.x), std::string("redundant row: x has minimum norm, ") + st.name);
         }

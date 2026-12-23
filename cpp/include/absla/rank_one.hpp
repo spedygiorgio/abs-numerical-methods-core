@@ -30,7 +30,7 @@
 // LIMITS
 //   * The result is the general solution of the new system, not a new set of ABS vectors (p_i, v_i), so
 //     it cannot be the starting point of another call.  For a SEQUENCE of changes use
-//     IncrementalLX::rank_one_update (incremental.hpp), which keeps its table up to date.
+//     IncrementalLx::rank_one_update (incremental.hpp), which keeps its table up to date.
 //   * x is a solution, not the one of minimum norm, even when the first solve used Huang's method.
 #pragma once
 #include "core.hpp"
@@ -48,7 +48,7 @@ enum class RankOneStatus {
     Incompatible  // A' x = b has no solution
 };
 
-struct RankOneSolution {
+struct RankOneResult {
     RankOneStatus status = RankOneStatus::Solved;
     Vector x;              // a solution of (A + u v^T) x = b
     Matrix H;              // its ROWS span Null(A + u v^T); n or n+1 rows, not all independent
@@ -63,12 +63,13 @@ struct RankOneSolution {
         return y;
     }
 };
+using RankOneSolution [[deprecated("renamed RankOneResult")]] = RankOneResult;   // name until 2.0.0
 
 // General solution of  (A + u v^T) x = b.
 //   A    the ORIGINAL matrix                 solved   result of solve_generic(A, ., ...)
 //   b    the right-hand side; it may differ from the one of the first solve (Remark 1 of the paper)
 //   opt  dep_tol decides when s or sigma count as zero, res_tol when a residual does
-inline RankOneSolution solve_rank_one_revised(const Matrix& A, const GenericResult& solved, const Vector& b,
+inline RankOneResult solve_rank_one_revised(const Matrix& A, const GenericResult& solved, const Vector& b,
                                               const Vector& u, const Vector& v,
                                               RankOnePivot pivot = RankOnePivot::Balanced, Options opt = {}) {
     const std::size_t m = A.rows, n = A.cols;
@@ -104,7 +105,7 @@ inline RankOneSolution solve_rank_one_revised(const Matrix& A, const GenericResu
     const Vector s = matvec(solved.H, v), p = matTvec(solved.H, s);
     const double vr1 = dot(v, r1), vr2 = dot(v, r2);
 
-    RankOneSolution res;
+    RankOneResult res;
     res.x = r2;
     res.H = solved.H;
     res.rank = solved.rank;

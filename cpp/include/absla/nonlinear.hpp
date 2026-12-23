@@ -115,7 +115,7 @@ enum class RowPoint { Moving, Frozen };
 // Why the iteration stopped (the four criteria of math/0106029, plus breakdowns).
 enum class NonlinearStop {
     Residual,        // ||F(x)||_inf <= eps_f                          (success)
-    SmallStep,       // ||x_{k+1}-x_k||_inf <= tol_x ||x_k||_inf        (paper's mark "(x)")
+    SmallStep,       // ||x_{k+1}-x_k||_inf <= xtol ||x_k||_inf        (paper's mark "(x)")
     NoProgress,      // best ||F|| not improved in the last no_progress sweeps ("(o)"/"(div)")
     MaxIterations,   // itmax reached
     Breakdown,       // Newton: singular Jacobian; ABS: every row dependent / non-finite values
@@ -151,7 +151,7 @@ struct NonlinearOptions {
     // relative pivot threshold of the LU factorisation.
     double dep_tol = 1e-13;
     double eps_f = 1e-12;       // criterion 1: ||F(x)||_inf <= eps_f
-    double tol_x = 1e-15;       // criterion 2: ||x_{k+1}-x_k||_inf <= tol_x * ||x_k||_inf
+    double xtol = 1e-15;       // criterion 2: ||x_{k+1}-x_k||_inf <= xtol * ||x_k||_inf
     int no_progress = 10;       // criterion 3: n_s sweeps without improving the best ||F||_inf
     int max_iter = 100;         // criterion 4: itmax
     bool line_search = false;   // halving line search when ||F|| increases (math/0106029 §2)
@@ -602,7 +602,7 @@ inline NonlinearResult solve_nonlinear(const NonlinearSystem& sys, Vector x0, No
         if (fnew <= opt.eps_f) { res.fnorm = fnew; res.x = x; res.best_iteration = it; return finish(NonlinearStop::Residual); }
         double dx = 0.0;
         for (std::size_t k = 0; k < x.size(); ++k) dx = std::max(dx, std::fabs(x[k] - xold[k]));
-        if (dx <= opt.tol_x * inf_norm(xold)) return finish(NonlinearStop::SmallStep);
+        if (dx <= opt.xtol * inf_norm(xold)) return finish(NonlinearStop::SmallStep);
         if (since_best >= opt.no_progress) return finish(NonlinearStop::NoProgress);
         fn = fnew;
     }

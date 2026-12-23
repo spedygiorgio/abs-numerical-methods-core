@@ -118,7 +118,7 @@ static void test_long_sequence() {
     const std::size_t n = 20, m = 60;
     const Matrix G = spd_matrix(n, 21), A = random_matrix(m, n, 22);
     XiaAbaffian xia(G);
-    IncrementalLX lx(n, 1e-10, 1e-8, true);
+    IncrementalLx lx(n, 1e-10, 1e-8, true);
     std::vector<std::size_t> held;
     std::mt19937 rng(23);
     std::size_t changes = 0;
@@ -127,7 +127,7 @@ static void test_long_sequence() {
         const bool in = std::find(held.begin(), held.end(), row) != held.end();
         if (!in && held.size() < n - 2) {
             const bool a = xia.add_row(A.row(row));
-            const bool b = lx.add_equation(A.row(row), 0.0) == IncrementalLX::Status::Added;
+            const bool b = lx.add_equation(A.row(row), 0.0) == IncrementalLx::Status::Added;
             if (a && b) held.push_back(row), ++changes;
         } else if (!held.empty()) {
             const std::size_t k = rng() % held.size();
@@ -155,7 +155,7 @@ static void test_lx_removal() {
     double null = 0, solution = 0, mult = 0, release = 0;
     bool ranks = true;
     for (std::size_t k = 0; k < m; ++k) {
-        IncrementalLX s(n, 1e-10, 1e-8, true);
+        IncrementalLx s(n, 1e-10, 1e-8, true);
         for (std::size_t i = 0; i < m; ++i) s.add_equation(A.row(i), b[i]);
         const Vector u = s.release_direction(k), Au = matvec(A, u);
         release = std::max(release, max_abs_diff(Au, unit(m, k)));
@@ -181,7 +181,7 @@ static void test_lx_removal() {
     check(release < 1e-11, "implicit LX: release_direction changes one equation only");
     check(solution < 1e-11, "implicit LX: replacing an equation gives the solution of the new system");
     bool thrown = false;
-    IncrementalLX plain(n);
+    IncrementalLx plain(n);
     plain.add_equation(A.row(0), b[0]);
     try { plain.remove_equation(0); } catch (const std::logic_error&) { thrown = true; }
     check(thrown, "implicit LX: removal without removable = true is refused");

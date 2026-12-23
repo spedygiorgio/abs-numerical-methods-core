@@ -111,6 +111,16 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
     const T res_tol = opt.res_tol >= 0 ? T(opt.res_tol) : std::max(T(1e-8), T(1000) * eps * size);
 
     auto dotT = [n](const T* a, const T* c) { T s = 0; for (std::size_t k = 0; k < n; ++k) s += a[k] * c[k]; return s; };
+    // As absla::norm: when the squares overflow or vanish the sum is repeated on scaled numbers.
+    auto normT = [n, eps](const T* a) {
+        T s = 0, big = 0, scaled = 0;
+        for (std::size_t k = 0; k < n; ++k) s += a[k] * a[k];
+        if (s > std::numeric_limits<T>::min() / (eps * eps) && s < std::numeric_limits<T>::max()) return std::sqrt(s);
+        for (std::size_t k = 0; k < n; ++k) big = std::max(big, std::fabs(a[k]));
+        if (big == T(0) || !std::isfinite(big)) return big;
+        for (std::size_t k = 0; k < n; ++k) scaled += (a[k] / big) * (a[k] / big);
+        return big * std::sqrt(scaled);
+    };
 
     BlockHuangResultT<T> res;
     res.x.assign(n, T(0));
@@ -140,8 +150,8 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) if (r0 * n * k > 2000000)
 #endif
-                for (std::ptrdiff_t tt = 0; tt < (std::ptrdiff_t)r0; ++tt) {
-                    const std::size_t t = (std::size_t)tt;
+                for (std::ptrdiff_t tt = 0; tt < static_cast<std::ptrdiff_t>(r0); ++tt) {
+                    const std::size_t t = static_cast<std::size_t>(tt);
                     const T* q = Q[t].data();
                     T* g = &G[t * kb];
                     if (k == 1) {               // a single row: a plain dot product (stride kb)
@@ -164,8 +174,8 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) if (r0 * n * k > 2000000)
 #endif
-                for (std::ptrdiff_t cc = 0; cc < (std::ptrdiff_t)((n + chunk - 1) / chunk); ++cc) {
-                    const std::size_t c0 = (std::size_t)cc * chunk, c1 = std::min(n, c0 + chunk);
+                for (std::ptrdiff_t cc = 0; cc < static_cast<std::ptrdiff_t>((n + chunk - 1) / chunk); ++cc) {
+                    const std::size_t c0 = static_cast<std::size_t>(cc) * chunk, c1 = std::min(n, c0 + chunk);
                     for (std::size_t t = 0; t < r0; ++t) {
                         const T* q = Q[t].data();
                         const T* g = &G[t * kb];
@@ -189,7 +199,7 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
             const std::size_t row = first + j;
             for (std::size_t c = 0; c < n; ++c) y[c] = Yt[c * kb + j];
             const T* a = arow[j].data();
-            const T na = std::sqrt(dotT(a, a));
+            const T na = normT(a);
             // y <- y - sum_t q_t (q_t^T y), t = from, from+1, ... (modified Gram-Schmidt)
             auto project = [&](std::size_t from) {
                 for (std::size_t t = from; t < Q.size(); ++t) {
@@ -198,22 +208,22 @@ BlockHuangResultT<T> solve_block_huang(const Matrix& A, const Vector& b, BlockHu
                     for (std::size_t c = 0; c < n; ++c) y[c] -= g * q[c];
                 }
             };
-            T before = std::sqrt(dotT(y.data(), y.data()));
+            T before = normT(y.data());
             // project against the vectors created earlier in THIS block
             for (int pass = 0; pass < opt.passes; ++pass) project(r0);
-            T ny = std::sqrt(dotT(y.data(), y.data()));
+            T ny = normT(y.data());
             // Modified Huang: if y became much shorter, its rounding errors became relatively larger,
             // also along the vectors of the PREVIOUS blocks.  Reproject on the whole basis until the
             // length settles (see "WHY THE BLOCK NEEDS ONE MORE REPROJECTION" above).
             for (int again = 0; opt.passes > 1 && again < 3 && ny < T(0.5) * before && ny > dep_tol * na; ++again) {
                 before = ny;
                 project(0);
-                ny = std::sqrt(dotT(y.data(), y.data()));
+                ny = normT(y.data());
             }
             const T ri = dotT(a, res.x.data()) - T(b[row]);         // violation of equation `row`
 
             if (Q.size() == n || ny <= dep_tol * std::max(na, std::numeric_limits<T>::min())) {
-                const T scale = std::fabs(T(b[row])) + na * std::sqrt(dotT(res.x.data(), res.x.data()));
+                const T scale = std::fabs(T(b[row])) + na * normT(res.x.data());
                 if (std::fabs(ri) <= res_tol * std::max(scale, std::numeric_limits<T>::min())) {
                     res.dependent_rows.push_back(row);               // redundant and compatible
                     continue;

@@ -241,6 +241,8 @@ inline StochasticResult solve_stochastic(const Matrix& A, const NormalLaw& eta, 
     Matrix M = C1.rows ? Matrix::identity(n) : Matrix();      // needed only when xi_1 is random
     std::vector<Vector> alpha_eta, alpha_start;               // alpha_i as a linear function of eta and xi_1
     std::size_t next_dependent = 0;
+    Vector row_norm(m);                                       // the units of the coefficients of eta
+    for (std::size_t j = 0; j < m; ++j) row_norm[j] = norm(A.row(j), n);
 
     // `step` runs over the equations looked at; the one where solve_generic failed is not included.
     const std::size_t looked_at = g.rank + g.dependent_steps.size();
@@ -259,7 +261,13 @@ inline StochasticResult solve_stochastic(const Matrix& A, const NormalLaw& eta, 
             ++next_dependent;
             double scale = detail::sd_scale(uG, S) + detail::sd_scale(v, S);
             for (std::size_t j = 0; j < C1.rows; ++j) scale += norm(u) * std::sqrt(C1(j, j));
-            if (std::sqrt(tau_var) > opt.sd_tol * scale) {
+            // A coefficient of eta that should be zero is a rounding error of the largest ones.  If eta_j is the
+            // only random component, that error alone makes both sides of the test below.
+            double size = 0, noise = 0;
+            for (std::size_t j = 0; j < m; ++j) size = std::max(size, std::max(std::fabs(uG[j]), std::fabs(v[j])) * row_norm[j]);
+            for (std::size_t j = 0; j < S.rows; ++j)
+                if (row_norm[j] > 0) noise += 1e-13 * size / row_norm[j] * std::sqrt(S(j, j));
+            if (std::sqrt(tau_var) > opt.sd_tol * scale + noise) {
                 res.compatible = false;
                 res.breakdown = false;
                 res.failed_step = step;

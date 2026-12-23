@@ -124,7 +124,7 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
     R.x.assign(n, 0.0);
     Vector r = b, p = b;                       // r = b - A x with x = 0 (classical sign)
     double rr = dot(r, r);
-    const double nb = std::sqrt(rr);
+    const double nb = norm(b);
     std::vector<Vector> Q;                     // normalised residuals (only with reorthogonalize)
     if (opt.reorthogonalize && nb > 0.0) { Q.push_back(r); for (double& t : Q[0]) t /= nb; }
     R.history.push_back(1.0);
@@ -134,6 +134,10 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         const Vector Ap = matvec(A, p);
         ++R.matvecs;
         const double pAp = dot(p, Ap);
+        if (!detail::usable_denominator(rr, 0.0) || !(pAp <= 0.0 || detail::usable_denominator(pAp, 0.0))) {
+            R.message = "r^T r or p^T A p overflows or vanishes: scale the problem";
+            break;
+        }
         if (!(pAp > 0.0)) { R.message = "p^T A p <= 0: matrix not positive definite"; break; }
         const double alpha = rr / pAp;
         axpy(alpha, p, R.x);
@@ -266,7 +270,7 @@ IterativeResult lsqr(const Op& A, const Vector& b, IterativeOptions opt = {}) {
     for (double& t : v) t /= alpha;
     Vector w = v;
     double phibar = beta, rhobar = alpha;
-    const double normATb = alpha * beta;       // ||A^T b||
+    const double alpha1 = alpha, beta1 = beta; // ||A^T b|| = alpha1 beta1, a product that may overflow
     for (std::size_t it = 1; it <= max_iter; ++it) {
         // bidiagonalisation:  beta u = A v - alpha u,   alpha v = A^T u - beta v
         Vector Av = matvec(A, v);
@@ -288,10 +292,10 @@ IterativeResult lsqr(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         phibar = s * phibar;
         axpy(phi / rho, w, R.x);
         for (std::size_t j = 0; j < n; ++j) w[j] = v[j] - (theta / rho) * w[j];
-        const double normATr = phibar * alpha * std::fabs(c);   // ||A^T r_k||
+        const double reduction = (phibar / beta1) * (alpha / alpha1) * std::fabs(c);   // ||A^T r_k|| / ||A^T b||
         R.iterations = it;
-        R.history.push_back(normATr / normATb);
-        if (normATr <= opt.tol * normATb || phibar <= opt.tol * norm(b)) { R.converged = true; break; }
+        R.history.push_back(reduction);
+        if (reduction <= opt.tol || phibar <= opt.tol * beta1) { R.converged = true; break; }
         if (alpha == 0.0 || beta == 0.0) { R.message = "bidiagonalisation terminated"; R.converged = true; break; }
     }
     R.seconds = since(t0);

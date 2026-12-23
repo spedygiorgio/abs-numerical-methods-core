@@ -20,7 +20,7 @@
 //   The pivot is the entry of column i of B^{-1}, so B^{-1} must be stored too (k x k numbers).  It
 //   is the inverse built by the ABS steps, B^{-1} = P L^{-1}.  We choose the q with the largest pivot,
 //   so that no multiplier exceeds 1.  Cost O(n k), against O(n k^2) for starting again.
-//   To use it, construct with  removable = true  (about k^2 more numbers and operations per step).
+//   To use it, construct with  removable = true  (n^2 more numbers for B^{-1} and n^2 for A).
 //   Xia, Liu and Zhang (1993) treat the removal for other forms of the Abaffian; the formulas for
 //   this compact form are derived here.
 //
@@ -41,16 +41,22 @@
 //   If sigma = 0 and s = 0 one equation has become a combination of the others: it leaves the table.
 //
 // USAGE
-//   IncrementalLX s(n);
+//   IncrementalLx s(n);
 //   auto status = s.add_equation(a, b);      // a points to n doubles
 //   s.x(); s.rank(); s.null_space();
-//   IncrementalLX t(n, 1e-10, 1e-8, true);   // true = removable
+//   IncrementalLx t(n, 1e-10, 1e-8, true);   // true = removable
 //   t.remove_equation(2);                    // the third of the equations accepted so far
 //   t.rank_one_update(u, v);                 // A <- A + u v^T, one entry of u per accepted equation
 //   t.solve(b);                              // x = basic solution for the right-hand sides b, from the table
 //
 // LONG SEQUENCES OF CHANGES
-//   The table (B^{-1}, C) stays accurate, but x may not.  Each operation moves x as little as it can, so
+//   THE TABLE (B^{-1}, C) loses accuracy when the changes pass through an ill-conditioned matrix, and the
+//   later ones do not give it back: after a matrix with condition number 1e7 the errors remained 1e-10 on
+//   matrices with condition number 9, and a change that made two equations equal was not recognised.
+//   For this reason the class keeps the equations too.  After each removal or change it checks the table on
+//   one test point, O(n k), and if it finds errors much above rounding it builds the table again, O(n k^2).
+//   The pivot columns may then change, x does not.
+//   THE POINT x is another matter.  Each operation moves x as little as it can, so
 //   an unknown that becomes free keeps its value, and after hundreds of removals or updates the
 //   component of x in the null space can become huge (|x| doubled every 20-30 replaced rows in our
 //   measures), with a residual that grows like it.  solve(b) sets the free unknowns to zero and
@@ -60,15 +66,15 @@
 
 namespace absla {
 
-class IncrementalLX {
+class IncrementalLx {
 public:
     enum class Status { Added, Redundant, Incompatible };
 
-    explicit IncrementalLX(std::size_t n, double dep_tol = 1e-10, double res_tol = 1e-8,
+    explicit IncrementalLx(std::size_t n, double dep_tol = 1e-10, double res_tol = 1e-8,
                            bool removable = false)
         : n_(n), dep_tol_(resolve_tol(dep_tol, n, n)), res_tol_(res_tol), removable_(removable), C_(n, n),
           x_(n, 0.0), s_(n, 0.0), pk_(n, 0.0) {
-        if (removable_) Binv_ = Matrix(n, n);
+        if (removable_) A_ = Matrix(n, n), Binv_ = Matrix(n, n);
         for (std::size_t j = 0; j < n; ++j) free_.push_back(j);
     }
 
@@ -77,18 +83,15 @@ public:
         const std::size_t T = piv_.size();
         const double na = norm(a, n_);
         // s = H a on the unused columns
-        double ns2 = 0;
         for (std::size_t r : free_) {
             double v = a[r];
             const double* Cr = C_.row(r);
             for (std::size_t t = 0; t < T; ++t) v += a[piv_[t]] * Cr[t];
             s_[r] = v;
-            ns2 += v * v;
         }
         const double ri = dot(a, x_.data(), n_) - b;   // how much the equation is violated now
-        if (std::sqrt(ns2) <= dep_tol_ * std::max(na, 1e-300)) {
-            const double scale = std::fabs(b) + na * norm(x_.data(), n_);
-            return std::fabs(ri) <= res_tol_ * std::max(scale, 1e-300) ? Status::Redundant : Status::Incompatible;
+        if (norm_at(s_, free_) <= dep_tol_ * std::max(na, 1e-300)) {
+            return detail::equation_holds(ri, b, na, norm(x_), res_tol_) ? Status::Redundant : Status::Incompatible;
         }
         // pivot = unused column with the largest |s_r| (implicit LX)
         std::size_t kpos = 0;
@@ -120,6 +123,7 @@ public:
             }
             for (std::size_t j = 0; j < T; ++j) Binv_(T, j) = -w[j] / sk;
             Binv_(T, T) = 1.0 / sk;
+            std::copy(a, a + n_, A_.row(T));
         }
         free_.erase(free_.begin() + static_cast<std::ptrdiff_t>(kpos));
         piv_.push_back(k);
@@ -131,9 +135,9 @@ public:
     // ones were never stored, so they do not count and do not come back).  The others keep their
     // order.  x does not change: it still satisfies all the equations left.
     void remove_equation(std::size_t i) {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
         const std::size_t T = piv_.size();
-        if (i >= T) throw std::out_of_range("absla::IncrementalLX::remove_equation: no such equation");
+        if (i >= T) throw std::out_of_range("absla::IncrementalLx::remove_equation: no such equation");
         std::size_t q = 0;                                  // the unknown that becomes free
         for (std::size_t t = 1; t < T; ++t)
             if (std::fabs(Binv_(t, i)) > std::fabs(Binv_(q, i))) q = t;
@@ -142,7 +146,8 @@ public:
         Vector f(T);
         for (std::size_t t = 0; t < T; ++t) f[t] = Binv_(t, i) / pivot;
         release_pivot(q, f);
-        drop_equation_column(i);
+        drop_equation(i);
+        refresh_if_inaccurate();
     }
 
     enum class UpdateStatus {
@@ -164,9 +169,9 @@ public:
     // have become independent.  If there were any, add their new version again with add_equation.
     // Needs removable = true.
     UpdateResult rank_one_update(const Vector& u, const Vector& v) {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
         const std::size_t T = piv_.size();
-        if (u.size() != T || v.size() != n_) throw std::invalid_argument("absla::IncrementalLX::rank_one_update: wrong sizes");
+        if (u.size() != T || v.size() != n_) throw std::invalid_argument("absla::IncrementalLx::rank_one_update: wrong sizes");
         // The quantities d, w, s, sigma of the header comment.
         Vector d(T, 0.0), w(T, 0.0);
         double sigma = 1.0, sigma_scale = 1.0;
@@ -180,7 +185,7 @@ public:
             sigma += vt * d[t];
             sigma_scale += std::fabs(vt * d[t]);
         }
-        double ns2 = 0, best = -1;
+        double best = -1;
         std::size_t kpos = 0;                               // k = free_[kpos]: the largest |s_k|
         for (std::size_t j = 0; j < free_.size(); ++j) {
             const std::size_t r = free_[j];
@@ -188,11 +193,10 @@ public:
             double value = v[r];
             for (std::size_t t = 0; t < T; ++t) value += Cr[t] * v[piv_[t]];
             s_[r] = value;
-            ns2 += value * value;
             if (std::fabs(value) > best) best = std::fabs(value), kpos = j;
         }
         const double tau = dot(v, x_);                      // A' x - b = tau u  at the present x
-        const bool s_zero = std::sqrt(ns2) <= dep_tol_ * norm(v);
+        const bool s_zero = norm_at(s_, free_) <= dep_tol_ * norm(v);
         const bool sigma_zero = std::fabs(sigma) <= dep_tol_ * sigma_scale;
 
         if (s_zero && sigma_zero) {
@@ -212,8 +216,10 @@ public:
             // Exchange t with the pivot unknown x_q:  the coefficients of t are -d.
             Vector f(T);
             for (std::size_t t = 0; t < T; ++t) f[t] = d[t] / d[q];
+            for (std::size_t j = 0; j < T; ++j) change_row(j, u[j], v);
             release_pivot(q, f);
-            drop_equation_column(i);
+            drop_equation(i);
+            refresh_if_inaccurate();
             return {UpdateStatus::RankReduced, i};          // x is unchanged, because tau = 0
         }
 
@@ -271,6 +277,8 @@ public:
         Vector r(T);
         for (std::size_t j = 0; j < T; ++j) r[j] = tau * u[j];
         correct(r);
+        for (std::size_t j = 0; j < T; ++j) change_row(j, u[j], v);
+        refresh_if_inaccurate();
         return {UpdateStatus::Updated, 0};
     }
 
@@ -279,16 +287,16 @@ public:
     // described in "long sequences" and it is also the way to change the right-hand sides.  O(k^2).
     // Needs removable = true.
     void solve(const Vector& b) {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
-        if (b.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLX: one entry per accepted equation");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
+        if (b.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLx: one entry per accepted equation");
         x_.assign(n_, 0.0);
         for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] = dot(Binv_.row(t), b.data(), b.size());
     }
     // x <- x - B^{-1} r  on the pivot unknowns only: the value of equation i decreases by r_i.  With
     // r = A x - b computed from the data it is a step of iterative refinement.  Needs removable = true.
     void correct(const Vector& r) {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
-        if (r.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLX: one entry per accepted equation");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
+        if (r.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLx: one entry per accepted equation");
         for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] -= dot(Binv_.row(t), r.data(), r.size());
     }
 
@@ -328,7 +336,7 @@ public:
     // lambda = B^{-T} g_B: the coefficients of g = A^T lambda, exact on the pivot columns (these are
     // the multipliers of the reduced gradient method).  Needs removable = true.
     Vector multipliers(const Vector& g) const {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
         Vector lambda(piv_.size(), 0.0);
         for (std::size_t t = 0; t < piv_.size(); ++t)
             for (std::size_t j = 0; j < piv_.size(); ++j) lambda[j] += Binv_(t, j) * g[piv_[t]];
@@ -338,8 +346,8 @@ public:
     // The direction u with  a_i^T u = 1  and  a_j^T u = 0  for the other accepted equations: moving
     // along u changes the value of equation i only.  Column i of B^{-1}.  Needs removable = true.
     Vector release_direction(std::size_t i) const {
-        if (!removable_) throw std::logic_error("absla::IncrementalLX: construct with removable = true");
-        if (i >= piv_.size()) throw std::out_of_range("absla::IncrementalLX::release_direction: no such equation");
+        if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
+        if (i >= piv_.size()) throw std::out_of_range("absla::IncrementalLx::release_direction: no such equation");
         Vector u(n_, 0.0);
         for (std::size_t t = 0; t < piv_.size(); ++t) u[piv_[t]] = Binv_(t, i);
         return u;
@@ -369,20 +377,57 @@ private:
         piv_.pop_back();
         free_.push_back(column);
     }
-    // Drop column i of B^{-1} (equation i), keeping the order of the others.  Call after release_pivot.
-    void drop_equation_column(std::size_t i) {
+    // Drop equation i: its row of A and its column of B^{-1}, keeping the order of the others.  Call after
+    // release_pivot.
+    void drop_equation(std::size_t i) {
         const std::size_t last = piv_.size();
+        for (std::size_t j = i; j < last; ++j) std::copy(A_.row(j + 1), A_.row(j + 1) + n_, A_.row(j));
         for (std::size_t t = 0; t < last; ++t)
             for (std::size_t j = i; j < last; ++j) Binv_(t, j) = Binv_(t, j + 1);
+    }
+
+    void change_row(std::size_t i, double factor, const Vector& v) {
+        for (std::size_t j = 0; j < n_; ++j) A_(i, j) += factor * v[j];
+    }
+    // The largest relative error of the table on one test point: free unknowns and values y of the equations
+    // equal to 1 or -1, pivot unknowns from the table; then A z must be y.  O(n k), as the change itself.
+    double table_error() const {
+        const std::size_t T = piv_.size();
+        Vector y(T), z(n_);
+        auto test_value = [](std::size_t j) { return j % 3 == 1 ? -1.0 : 1.0; };
+        for (std::size_t j = 0; j < T; ++j) y[j] = test_value(j);
+        for (std::size_t t = 0; t < T; ++t) z[piv_[t]] = dot(Binv_.row(t), y.data(), T);
+        for (std::size_t j = 0; j < free_.size(); ++j) {
+            const double value = z[free_[j]] = test_value(j);
+            for (std::size_t t = 0; t < T; ++t) z[piv_[t]] += C_(free_[j], t) * value;
+        }
+        double worst = 0;
+        for (std::size_t i = 0; i < T; ++i) {
+            double r = -y[i], size = 1.0;
+            for (std::size_t j = 0; j < n_; ++j) r += A_(i, j) * z[j], size += std::fabs(A_(i, j) * z[j]);
+            worst = std::max(worst, std::fabs(r) / size);
+        }
+        return worst;
+    }
+    // See "long sequences" at the top of the file.  x is kept: it does not come from the table.
+    void refresh_if_inaccurate() {
+        if (piv_.empty() || table_error() <= 1e-13 * std::sqrt(static_cast<double>(n_))) return;
+        IncrementalLx fresh(n_, dep_tol_, res_tol_, true);
+        for (std::size_t i = 0; i < piv_.size(); ++i)
+            if (fresh.add_equation(A_.row(i), 0.0) != Status::Added) return;   // almost dependent: keep the old table
+        fresh.x_ = std::move(x_);
+        *this = std::move(fresh);
     }
 
     std::size_t n_;
     double dep_tol_, res_tol_;
     bool removable_;
+    Matrix A_;                         // if removable_: the accepted equations, one per row
     Matrix C_;                         // compact Abaffian block (see implicit_lx.hpp)
     Matrix Binv_;                      // if removable_: row t = pivot unknown piv_[t], column = equation
     Vector x_, s_, pk_;
     std::vector<std::size_t> free_, piv_;
 };
+using IncrementalLX [[deprecated("renamed IncrementalLx")]] = IncrementalLx;   // name until 2.0.0
 
 }  // namespace absla

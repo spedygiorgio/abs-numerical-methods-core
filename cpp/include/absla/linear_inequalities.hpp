@@ -331,6 +331,18 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
         }
         return y;
     };
+    // Is v a combination of the executed rows?  Judged on each unknown separately, on the original data.
+    auto in_row_space = [&](const Vector& v) {
+        const Vector y = solve_transposed(v);
+        Vector sum = v, terms(n);
+        for (std::size_t j = 0; j < n; ++j) terms[j] = std::fabs(v[j]);
+        for (std::size_t i = 0; i < m; ++i)
+            for (std::size_t j = 0; j < n && y[i] != 0; ++j)
+                sum[j] -= y[i] * Aw(i, j), terms[j] += std::fabs(y[i] * Aw(i, j));
+        for (std::size_t j = 0; j < n; ++j)
+            if (!(std::fabs(sum[j]) <= opt.dep_tol * terms[j])) return false;
+        return true;
+    };
     // Complete a certificate: scale it so that b^T y + d^T lambda = -1, check it, set the status.
     auto finish_certificate = [&]() {
         const double value = dot(b, out.y) + dot(d, out.lambda);
@@ -383,7 +395,7 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
     Vector scale;                                            // norm of their reduced gradients
     Matrix G(k, free);
     Vector e;
-    const double x1max = largest(x1);
+    const double x1max = largest(x1), zmax = largest(Z.data);
     for (std::size_t i = 0; i < k; ++i) {
         double* g = free ? G.row(rows.size()) : nullptr;
         double terms = 0;                                    // size of what is summed in Z^T c_i
@@ -394,7 +406,10 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
             terms = std::max(terms, std::fabs(cij) * (free ? norm(Z.row(j), free) : 0.0));
         }
         const double l = free ? norm(g, free) : 0.0;
-        if (l <= opt.dep_tol * terms || l == 0) {
+        // The entries of Z that should be zero are rounding errors, and `terms` does not see it when c_i has only
+        // such unknowns: a very small g is examined again.
+        const bool suspect = l <= 1e-8 * norm(C.row(i), n) * zmax;
+        if (l <= opt.dep_tol * terms || l == 0 || (suspect && in_row_space(Vector(C.row(i), C.row(i) + n)))) {
             // H c_i = 0: the equations fix the value of c_i^T x.  It is right or wrong, for every q
             // (Corollary 2.1 of the paper).
             if (violation(i, x1) > accepted(i, x1max)) {

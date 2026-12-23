@@ -17,7 +17,7 @@ int main() {
     std::printf("rank %zu, x = %.3f %.3f %.3f\n", r.rank, r.x[0], r.x[1], r.x[2]);
 
     // The same system one equation at a time.  After each call x() satisfies all equations so far.
-    absla::IncrementalLX lx(3);
+    absla::IncrementalLx lx(3);
     lx.add_equation({1, 2, 2}, 9);
     lx.add_equation({2, 1, -2}, 9);
     lx.add_equation({0, 0, 1}, 1);    // a new equation arrives: one more step, nothing is redone

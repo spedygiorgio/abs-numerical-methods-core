@@ -87,7 +87,7 @@ Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
   (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
 - rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
-  (`rank_one.hpp`, `IncrementalLX::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
+  (`rank_one.hpp`, `IncrementalLx::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
 - optimally conditioned scaling vectors [SY90]: DONE (`optimal_scaling.hpp`, `docs/OPTIMAL_SCALING.md`);
   every ABS method with H_1 = I has such a form with the same iterates, no gain for Huang and LX
 - two equations per step (rank-two update) [AMP04, ASA17]: DONE (`two_step.hpp`, `docs/TWO_STEP.md`);

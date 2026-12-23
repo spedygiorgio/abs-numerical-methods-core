@@ -12,6 +12,7 @@
    only the releases made after this.
 6. **Release.** On GitHub: Releases, "Draft a new release", new tag `X.Y.Z` (without "v") on `main`, the
    section of `CHANGELOG.md` as text, "Publish release". Zenodo then archives it and assigns the DOI.
+   With 2.1.0, change `IncrementalLX` to `IncrementalLx` in `site/guide.html`, which describes the published version.
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.

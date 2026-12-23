@@ -6,7 +6,35 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## 2.1.0 (not released yet)
 
-Everything that existed in 2.0.0 is unchanged: programs compiled with it run with this version.
+The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
+give better answers in difficult cases (see "Corrections"), and a few C++ names have changed.
+
+**Corrections** (`docs/ROBUSTNESS.md`)
+
+* Rank of random matrices of deficient rank: `absp_dsolve` judged it wrongly in about 1 case out of 1000 for
+  n = 100 and 1 out of 100 for n = 300, and then returned a wrong solution as a success. Equations whose new part
+  is small now wait until the others have been processed. No error in 24,500 matrices, same speed. When a system
+  has many basic solutions, `absp_dsolve` may return a different one from 2.0.0.
+* Data near the limits of double precision (above about 1e155 or below 1e-160): the rank was 0 and the status could
+  be a success.
+* `absp_dlp`: costs or right-hand sides expressed in very small units gave a point far from the optimum as optimal.
+* `absp_dkkt`: a matrix that is singular on the null space of the constraints could pass unnoticed because of
+  rounding, with a solution of the order of 1e16.
+* `absla::solve_linear_inequalities`: a false proof of infeasibility when the equations alone fix an unknown.
+* `absla` headers: the same corrections for extreme data; a starting point far from the solution no longer makes a
+  redundant equation look incompatible; a contradiction in an equation in small units is no longer hidden by a large
+  right-hand side of another one; `IncrementalLx` recovers its accuracy after an ill-conditioned matrix
+  (it stores n^2 more numbers); a matrix whose size overflows is refused.
+* The default tolerance for dependence of the streams is now 1e-10. They must take the equations in the order given,
+  and with 1e-11 the rank was wrong in about 2 random matrices of deficient rank out of 1000.
+
+**Names in the `absla` headers.** The rules are at the top of `absla/absla.hpp`.
+
+* Types: `IncrementalLx`, `SparseLxOptions`, `SparseLxResult`, `ProjectedCgOptions`, `GeneralizedAbsResult`,
+  `RankOneResult` (was `RankOneSolution`). The old names still work, with a warning.
+* Fields, without the old name: `KktResult::compatible` and `SparseKktResult::compatible` (were `ok`),
+  `NormalEquationsResult::dependent_rows` (`redundant_rows`), `DiophantineResult::dependent_rows` and `failed_row`
+  (`redundant`, `failed_equation`), `LpOptions::max_iter` (`max_iterations`), `NonlinearOptions::xtol` (`tol_x`).
 
 **C interface**, 12 new functions
 

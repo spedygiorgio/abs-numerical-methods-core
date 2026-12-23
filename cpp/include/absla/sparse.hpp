@@ -92,9 +92,7 @@ struct SparseMatrix {
 
     // Euclidean norm of row i (used by the dependency tests of ABS).
     double row_norm(std::size_t i) const {
-        double s = 0.0;
-        for (std::size_t q = row_ptr[i]; q < row_ptr[i + 1]; ++q) s += val[q] * val[q];
-        return std::sqrt(s);
+        return norm(val.data() + row_ptr[i], row_ptr[i + 1] - row_ptr[i]);
     }
     // a_i^T x for the i-th row (cost: non-zeros of the row).
     double row_dot(std::size_t i, const double* x) const {
@@ -104,9 +102,7 @@ struct SparseMatrix {
     }
     // Frobenius norm, a cheap estimate of the size of A.
     double frobenius_norm() const {
-        double s = 0.0;
-        for (double v : val) s += v * v;
-        return std::sqrt(s);
+        return norm(val);
     }
     bool is_symmetric(double tol = 0.0) const {
         if (rows != cols) return false;

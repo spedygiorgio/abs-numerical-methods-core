@@ -192,6 +192,7 @@ inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Param
     if (H.rows != n || H.cols != n) throw std::invalid_argument("absla::solve_generic: H1 must be n x n");
 
     const std::size_t steps = max_steps ? max_steps : m;
+    double largest_x = norm(res.x);              // see equation_holds
     Vector r(m), s, p, v, u(n), z, w, q;
     const Vector none;  // an empty vector used to say "not available yet" in State
 
@@ -251,8 +252,7 @@ inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Param
         // Once n independent equations are used H is the zero matrix, so everything else is
         // dependent by theory; testing rank == n avoids chasing rounding noise.
         if (res.rank == n || ns <= opt.dep_tol * std::max(nu, 1e-300)) {
-            const double scale = norm(v) * norm(b) + nu * norm(res.x);
-            if (std::fabs(tau) <= opt.res_tol * std::max(scale, 1e-300)) {
+            if (detail::equation_holds(tau, detail::rhs_size(v, b), nu, norm(res.x), opt.res_tol, largest_x)) {
                 res.dependent_steps.push_back(step);  // redundant and compatible: skip it
                 continue;
             }
@@ -268,7 +268,7 @@ inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Param
             p = HTmul(z);
         }
         const double up = dot(u, p);             // u^T p = v^T A p, must be nonzero
-        if (std::fabs(up) <= 1e-14 * nu * norm(p)) {
+        if (!detail::usable_denominator(up, nu * norm(p))) {
             res.breakdown = true;
             res.failed_step = step;
             res.message = "condition v_i^T A p_i != 0 violated (bad choice of z_i)";
@@ -276,12 +276,13 @@ inline GenericResult solve_generic(const Matrix& A, const Vector& b, const Param
         }
         const double alpha = tau / up;
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];   // x <- x - alpha p
+        largest_x = std::max(largest_x, norm(res.x));
 
         // ---- update the Abaffian:  H <- H - s (H^T w)^T / (w^T s)  --------------------------
         w = prm.w ? prm.w(State{step, res.rank, A, b, H, res.x, r, s, p}) : z;
         q = HTmul(w);                            // q = H^T w
         const double ws = dot(w, s);             // w^T s, must be nonzero
-        if (std::fabs(ws) <= 1e-14 * norm(w) * ns) {
+        if (!detail::usable_denominator(ws, norm(w) * ns)) {
             res.breakdown = true;
             res.failed_step = step;
             res.message = "condition w_i^T H_i A^T v_i != 0 violated (bad choice of w_i)";

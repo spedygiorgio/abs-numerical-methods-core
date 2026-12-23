@@ -45,6 +45,7 @@ inline ImplicitResult solve_implicit_blocked(const Matrix& A, const Vector& b, I
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
     if (res.x.size() != n) throw std::invalid_argument("absla::solve_implicit_blocked: size of x0 != cols of A");
 
+    double largest_x = norm(res.x);                      // see equation_holds
     const std::size_t cap = std::min(m, n);
     Matrix C(n, cap);                                    // compact block, as in implicit_lx.hpp
     std::vector<std::size_t> free_cols(n);
@@ -111,18 +112,15 @@ inline ImplicitResult solve_implicit_blocked(const Matrix& A, const Vector& b, I
                 gamma[l] = g;
                 ak[l] = a[kk[l]];
             }
-            double ns2 = 0;
             for (std::size_t r : free_cols) {
                 double v = base[j][r];
                 const double* Br = B.row(r);
                 for (std::size_t l = 0; l < e; ++l) v += -f[l][r] * gamma[l] + ak[l] * Br[l];
                 s[r] = v;
-                ns2 += v * v;
             }
             const double ri = dot(a, res.x.data(), n) - b[i];
-            if (std::sqrt(ns2) <= opt.dep_tol * std::max(na, 1e-300)) {
-                const double scale = std::fabs(b[i]) + na * norm(res.x.data(), n);
-                if (std::fabs(ri) <= opt.res_tol * std::max(scale, 1e-300)) { res.dependent_rows.push_back(i); continue; }
+            if (norm_at(s, free_cols) <= opt.dep_tol * std::max(na, 1e-300)) {
+                if (detail::equation_holds(ri, b[i], na, norm(res.x), opt.res_tol, largest_x)) { res.dependent_rows.push_back(i); continue; }
                 res.compatible = false; res.failed_row = i; res.message = "incompatible system"; stop = true; break;
             }
             std::size_t kpos = 0;
@@ -144,6 +142,7 @@ inline ImplicitResult solve_implicit_blocked(const Matrix& A, const Vector& b, I
             res.x[k] -= alpha;
             for (std::size_t t = 0; t < T0; ++t) res.x[piv[t]] -= alpha * pko[t];
             for (std::size_t l = 0; l < e; ++l) res.x[kk[l]] -= alpha * pkb[l];
+            largest_x = std::max(largest_x, norm(res.x));
             // record the multipliers and update the small array B
             for (std::size_t r : free_cols) {
                 if (r == k) continue;

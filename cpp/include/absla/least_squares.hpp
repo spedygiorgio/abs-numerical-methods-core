@@ -54,9 +54,9 @@ struct HuangResult {
     bool compatible = true;   // false if a dependent row had a non-zero residual
 };
 
-inline HuangResult huang_min_norm(const Matrix& A, const Vector& b, double tol = 1e-10) {
+inline HuangResult huang_min_norm(const Matrix& A, const Vector& b, double dep_tol = 1e-10) {
     const std::size_t m = A.rows, n = A.cols;
-    tol = resolve_tol(tol, m, n);   // negative (auto_tol) -> adaptive value
+    dep_tol = resolve_tol(dep_tol, m, n);   // negative (auto_tol) -> adaptive value
     HuangResult out;
     out.x.assign(n, 0.0);
     // Working copies W of the rows: W[k] = H a_k (starts as a_k, loses the q-components).
@@ -70,7 +70,7 @@ inline HuangResult huang_min_norm(const Matrix& A, const Vector& b, double tol =
     for (std::size_t step = 0; step < std::min(m, n); ++step) {
         // Pivot: the unused row with the largest relative orthogonal remainder.
         std::size_t best = m;
-        double best_ratio = tol;
+        double best_ratio = dep_tol;
         for (std::size_t k = 0; k < m; ++k) {
             if (used[k] || arow_norm[k] == 0) continue;
             const double ratio = norm(W[k]) / arow_norm[k];
@@ -114,13 +114,17 @@ inline HuangResult huang_min_norm(const Matrix& A, const Vector& b, double tol =
 // Each stage is solved by huang_min_norm.  No normal equations are formed in the sense of A^T A:
 // A^T b is just a matrix-vector product.  Works for any shape and any rank.
 // ---------------------------------------------------------------------------------------------
-inline LeastSquaresResult least_squares_min_norm(const Matrix& A, const Vector& b, double tol = 1e-10) {
+inline LeastSquaresResult least_squares_min_norm(const Matrix& A, const Vector& b, double dep_tol = 1e-10) {
     if (b.size() != A.rows) throw std::invalid_argument("least_squares_min_norm: size of b != rows of A");
-    Matrix At = transpose(A);
-    HuangResult s1 = huang_min_norm(At, matTvec(A, b), tol);   // y: min-norm solution of A^T y = A^T b
-    HuangResult s2 = huang_min_norm(A, s1.x, tol);             // x: min-norm solution of A x = y
+    // A is multiplied by a power of 2, to keep A^T b and the squares of its entries from overflowing.
+    const double f = detail::scale_to_one(norm(A.data));
+    Matrix F = A;
+    for (double& t : F.data) t *= f;
+    HuangResult s1 = huang_min_norm(transpose(F), matTvec(F, b), dep_tol);   // y: min-norm solution of A^T y = A^T b
+    HuangResult s2 = huang_min_norm(F, s1.x, dep_tol);                       // x: min-norm solution of A x = y
     LeastSquaresResult r;
     r.x = s2.x;
+    for (double& t : r.x) t *= f;
     r.rank = s2.rank;
     r.residual = residual_norm(A, r.x, b);
     return r;
@@ -217,9 +221,9 @@ struct MgsFactorization {
     Matrix R;                 // r x n
     std::size_t rank = 0;
 
-    explicit MgsFactorization(const Matrix& A, double tol = 1e-10) {
+    explicit MgsFactorization(const Matrix& A, double dep_tol = 1e-10) {
         const std::size_t m = A.rows, n = A.cols;
-        tol = resolve_tol(tol, m, n);   // negative (auto_tol) -> adaptive value
+        dep_tol = resolve_tol(dep_tol, m, n);   // negative (auto_tol) -> adaptive value
         std::vector<Vector> q;              // orthonormal columns found so far
         std::vector<Vector> rcols(n);       // column j of R, length grows with q.size()
         for (std::size_t j = 0; j < n; ++j) {
@@ -234,7 +238,7 @@ struct MgsFactorization {
                     for (std::size_t i = 0; i < m; ++i) v[i] -= c * q[t][i];
                 }
             const double rem = norm(v);
-            if (nv > 0 && rem > tol * nv) {             // independent column: a new q
+            if (nv > 0 && rem > dep_tol * nv) {             // independent column: a new q
                 for (double& t : v) t /= rem;
                 rc.push_back(rem);
                 q.push_back(v);

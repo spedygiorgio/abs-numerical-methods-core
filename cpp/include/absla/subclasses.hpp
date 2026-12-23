@@ -194,8 +194,7 @@ inline GenericResult solve_optimally_stable(const Matrix& A, const Vector& b,
         const double nz = norm(AT(t));
         // New direction p = 0 means z lies in the span of the previous directions: no news.
         if (res.rank == n || np <= opt.dep_tol * std::max(nz, 1e-300)) {
-            const double scale = norm(y) * norm(b) + np * norm(res.x);
-            if (std::fabs(tau) <= opt.res_tol * std::max(scale, 1e-300)) {
+            if (detail::equation_holds(tau, detail::rhs_size(y, b), np, norm(res.x), opt.res_tol)) {
                 res.dependent_steps.push_back(step);
                 continue;
             }
@@ -206,14 +205,21 @@ inline GenericResult solve_optimally_stable(const Matrix& A, const Vector& b,
         }
         s = Vector(n);                  // s = H A^T v = H p
         for (std::size_t k = 0; k < n; ++k) s[k] = dot(H.row(k), p.data(), n);
-        const double alpha = tau / dot(p, p);       // v^T A p = p^T p
+        const double pp = dot(p, p);                // v^T A p = p^T p
+        if (!detail::usable_denominator(pp, 0.0)) {
+            res.breakdown = true;
+            res.failed_step = step;
+            res.message = "p_i^T p_i overflows or vanishes: scale the equations";
+            break;
+        }
+        const double alpha = tau / pp;
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
 
         const Vector uvec = prm.u ? prm.u(State{step, res.rank, A, b, H, res.x, r, s, p}) : t;
         const Vector Tu = Tmul(uvec);
         const Vector q = AT(Tu);                    // q = H^T w = A^T T u
         const double ws = dot(AT(uvec), s);         // w^T s
-        if (std::fabs(ws) <= 1e-14 * nz * norm(s)) {
+        if (!detail::usable_denominator(ws, nz * norm(s))) {
             res.breakdown = true;
             res.failed_step = step;
             res.message = "condition w_i^T H_i A^T v_i != 0 violated";

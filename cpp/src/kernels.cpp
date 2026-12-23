@@ -24,17 +24,54 @@ double dot(const double* a, const double* b, Int n) {
     for (Int i = 0; i < n; ++i) s += a[i] * b[i];
     return s;
 }
-double norm(const double* a, Int n) { return std::sqrt(dot(a, a, n)); }
+// As absla::norm: when the squares overflow or vanish the sum is repeated on scaled numbers.
+double norm(const double* a, Int n) {
+    const double s = dot(a, a, n);
+    if (s > 1e-280 && s < 1e+300) return std::sqrt(s);
+    double big = 0, scaled = 0;
+    for (Int i = 0; i < n; ++i) big = std::max(big, std::fabs(a[i]));
+    if (big == 0 || !std::isfinite(big)) return big;
+    for (Int i = 0; i < n; ++i) scaled += (a[i] / big) * (a[i] / big);
+    return big * std::sqrt(scaled);
+}
+// The norms of the rows of A (m x n), reading A by columns.
+Array row_norms(Int m, Int n, const double* A, Int lda) {
+    Array v(static_cast<std::size_t>(m), 0.0), row(static_cast<std::size_t>(n));
+    for (Int j = 0; j < n; ++j)
+        for (Int i = 0; i < m; ++i) v[i] += A[i + j * lda] * A[i + j * lda];
+    for (Int i = 0; i < m; ++i) {
+        if (v[i] > 1e-280 && v[i] < 1e+300) {
+            v[i] = std::sqrt(v[i]);
+        } else {
+            for (Int j = 0; j < n; ++j) row[j] = A[i + j * lda];
+            v[i] = norm(row.data(), n);
+        }
+    }
+    return v;
+}
 
 }  // namespace
 
 // The new part of an equation that depends on the previous ones is not zero but rounding noise, and the
 // noise is much larger than eps: it is amplified by the previous equations whose own new part was small.
-// Measured on random matrices of deficient rank, up to 600 x 600, it exceeds 1e-14 almost always when the
-// matrix is large, 1e-12 a few times in a hundred, 1e-11 practically never.
-// Accepting noise as an equation is the worse mistake: the solution becomes of the order of 1e+14.  The
-// price of 1e-11 is that matrices with a condition number above about 1e12 may be declared rank deficient.
+// Accepting noise as an equation is the worse mistake: the solution becomes of the order of 1e+11 or more.
+// The price of 1e-11 is that matrices with a condition number above about 1e12 may be declared rank deficient.
 double default_dep_tol(double tol) { return tol >= 0 ? tol : 1e-11; }
+
+// THE ORDER OF THE EQUATIONS.  A tolerance alone is not enough.  If an accepted equation had a new part of
+// 1e-5, the noise of the following ones is about eps / 1e-5 = 2e-11, above the tolerance; in the order given,
+// it happens in a few random matrices of deficient rank out of 1000.  But a small new part is often an accident
+// of the order: the equation is almost a combination of those before it, and another equation, still to come,
+// contains the same information in a much larger amount.
+// Hence an equation (for Huang, a column) whose relative new part is above dep_tol but below a first threshold
+// is not used at once.  It waits until all the others have been processed, and is then examined again with the
+// next, smaller threshold.  Its new part can only decrease: if it was noise or an accident of the order it is
+// now below dep_tol.  Equations below dep_tol are dependent and never come back, so the additional work is only
+// that for the few which had to wait.
+// Implicit LX needs a higher first threshold because it has no reprojection to remove the noise.
+// Measures: docs/ROBUSTNESS.md.
+constexpr double kDeferLx[] = {0.3, 0.1, 1e-2, 1e-4, 1e-6, 0.0};   // 0: the last time only dep_tol counts
+constexpr double kDeferHuang[] = {1e-2, 1e-4, 1e-6, 0.0};
 double default_res_tol(double tol) { return tol >= 0 ? tol : 1e-8; }
 
 Array transposed(Int m, Int n, const double* A, Int lda) {
@@ -57,7 +94,8 @@ Array transposed(Int m, Int n, const double* A, Int lda) {
 //   3. The replacement is applied to the whole W at once                                   [product]
 //        W(0:T, free) -= W(0:T, new pivots) F ,    W(T:T+e, free) = -F .
 // A column chosen as pivot is swapped to the front of the free ones, so all blocks are contiguous.
-Lx implicit_lx(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb, double dep_tol) {
+Lx implicit_lx(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb, double dep_tol,
+               const double* noise) {
     Lx r;
     r.m = m, r.n = n, r.nrhs = nrhs;
     const Int cap = std::min(m, n), ncol = n + nrhs;
@@ -68,75 +106,84 @@ Lx implicit_lx(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B
     double* W = r.W.data();
     const Int ldw = r.ldw;
 
-    Array row_norm(static_cast<std::size_t>(m), 0.0);
-    for (Int j = 0; j < n; ++j)
-        for (Int i = 0; i < m; ++i) row_norm[i] += A[i + j * lda] * A[i + j * lda];
-    for (double& v : row_norm) v = std::sqrt(v);
+    const Array row_norm = row_norms(m, n, A, lda);
 
     const Int nbmax = std::min(kBlock, std::max<Int>(m, 1));
     Array S(count(nbmax, ncol)), F(count(nbmax, ncol)), Ap(count(nbmax, r.ldw));
     Array s(static_cast<std::size_t>(ncol));
 
-    for (Int i0 = 0; i0 < m; i0 += nbmax) {
-        const Int nb = std::min(nbmax, m - i0), T = r.rank;
-        if (T == n) {                               // every other equation is dependent
-            for (Int i = i0; i < m; ++i) r.dependent_rows.push_back(i);
-            break;
+    std::vector<Int> todo(static_cast<std::size_t>(m)), waiting;
+    std::iota(todo.begin(), todo.end(), Int(0));
+    for (double defer : kDeferLx) {
+        for (Int i0 = 0; i0 < Int(todo.size()); i0 += nbmax) {
+            const Int nb = std::min(nbmax, Int(todo.size()) - i0), T = r.rank;
+            const Int* eq = &todo[i0];                  // the equations of this panel
+            if (T == n) {                               // every other equation is dependent
+                r.dependent_rows.insert(r.dependent_rows.end(), todo.begin() + i0, todo.end());
+                break;
+            }
+            const Int nfree = n - T, nact = ncol - T;   // active columns: free unknowns, then right-hand sides
+
+            // ---- 1. the vectors s of the whole panel ----
+            for (Int t = 0; t < T; ++t)
+                for (Int j = 0; j < nb; ++j) Ap[j + t * nbmax] = A[eq[j] + r.order[t] * lda];
+            for (Int q = 0; q < nfree; ++q)
+                for (Int j = 0; j < nb; ++j) S[j + q * nbmax] = A[eq[j] + r.order[T + q] * lda];
+            for (Int c = 0; c < nrhs; ++c)
+                for (Int j = 0; j < nb; ++j) S[j + (nfree + c) * nbmax] = -B[eq[j] + c * ldb];
+            gemm(false, nb, nact, T, 1.0, Ap.data(), nbmax, W + T * ldw, ldw, 1.0, S.data(), nbmax);
+
+            // ---- 2. the equations one at a time ----
+            Int e = 0;                                  // pivots found in this panel
+            for (Int j = 0; j < nb; ++j) {
+                Array coef(static_cast<std::size_t>(e));
+                for (Int l = 0; l < e; ++l) coef[l] = S[j + l * nbmax];
+                double largest = -1;
+                Int k = e;
+                for (Int q = e; q < nact; ++q) {
+                    s[q] = S[j + q * nbmax] - dot(coef.data(), &F[q * nbmax], e);
+                    if (q >= nfree) continue;           // a right-hand side is never a pivot
+                    if (std::fabs(s[q]) > largest) largest = std::fabs(s[q]), k = q;
+                }
+                // Whether the dependent equations are satisfied is checked at the end (compatible()).
+                const double part = e == nfree ? 0.0 : norm(&s[e], nfree - e), whole = std::max(row_norm[eq[j]], 1e-300);
+                if (e == nfree || part <= dep_tol * whole || (noise && part <= noise[eq[j]])) {
+                    r.dependent_rows.push_back(eq[j]);
+                    continue;
+                }
+                if (part <= defer * whole) {
+                    waiting.push_back(eq[j]);
+                    continue;
+                }
+                if (k != e) {                           // bring the pivot column to position e
+                    std::swap_ranges(&S[k * nbmax], &S[k * nbmax] + nb, &S[e * nbmax]);
+                    std::swap_ranges(&F[k * nbmax], &F[k * nbmax] + e, &F[e * nbmax]);
+                    std::swap_ranges(W + (T + k) * ldw, W + (T + k) * ldw + T, W + (T + e) * ldw);
+                    std::swap(s[k], s[e]);
+                    std::swap(r.order[T + k], r.order[T + e]);
+                }
+                const double* pivot_column = &F[e * nbmax];
+                for (Int q = e + 1; q < nact; ++q) {
+                    const double f = s[q] / s[e];
+                    double* Fq = &F[q * nbmax];
+                    for (Int l = 0; l < e; ++l) Fq[l] -= pivot_column[l] * f;
+                    Fq[e] = f;
+                }
+                r.rows.push_back(eq[j]);
+                ++e;
+            }
+
+            // ---- 3. apply the steps of the panel to the compact Abaffian and to the solutions ----
+            gemm(false, T, nact - e, e, -1.0, W + T * ldw, ldw, F.data() + e * nbmax, nbmax, 1.0,
+                 W + (T + e) * ldw, ldw);
+            for (Int q = e; q < nact; ++q)
+                for (Int l = 0; l < e; ++l) W[T + l + (T + q) * ldw] = -F[l + q * nbmax];
+            r.rank += e;
         }
-        const Int nfree = n - T, nact = ncol - T;   // active columns: free unknowns, then right-hand sides
-
-        // ---- 1. the vectors s of the whole panel ----
-        for (Int t = 0; t < T; ++t)
-            for (Int j = 0; j < nb; ++j) Ap[j + t * nbmax] = A[i0 + j + r.order[t] * lda];
-        for (Int q = 0; q < nfree; ++q)
-            for (Int j = 0; j < nb; ++j) S[j + q * nbmax] = A[i0 + j + r.order[T + q] * lda];
-        for (Int c = 0; c < nrhs; ++c)
-            for (Int j = 0; j < nb; ++j) S[j + (nfree + c) * nbmax] = -B[i0 + j + c * ldb];
-        gemm(false, nb, nact, T, 1.0, Ap.data(), nbmax, W + T * ldw, ldw, 1.0, S.data(), nbmax);
-
-        // ---- 2. the equations one at a time ----
-        Int e = 0;                                  // pivots found in this panel
-        for (Int j = 0; j < nb; ++j) {
-            Array coef(static_cast<std::size_t>(e));
-            for (Int l = 0; l < e; ++l) coef[l] = S[j + l * nbmax];
-            double s2 = 0, largest = -1;
-            Int k = e;
-            for (Int q = e; q < nact; ++q) {
-                s[q] = S[j + q * nbmax] - dot(coef.data(), &F[q * nbmax], e);
-                if (q >= nfree) continue;           // a right-hand side is never a pivot
-                s2 += s[q] * s[q];
-                if (std::fabs(s[q]) > largest) largest = std::fabs(s[q]), k = q;
-            }
-            // Whether the dependent equations are satisfied is checked at the end (compatible()).
-            if (e == nfree || std::sqrt(s2) <= dep_tol * std::max(row_norm[i0 + j], 1e-300)) {
-                r.dependent_rows.push_back(i0 + j);
-                continue;
-            }
-            if (k != e) {                           // bring the pivot column to position e
-                std::swap_ranges(&S[k * nbmax], &S[k * nbmax] + nb, &S[e * nbmax]);
-                std::swap_ranges(&F[k * nbmax], &F[k * nbmax] + e, &F[e * nbmax]);
-                std::swap_ranges(W + (T + k) * ldw, W + (T + k) * ldw + T, W + (T + e) * ldw);
-                std::swap(s[k], s[e]);
-                std::swap(r.order[T + k], r.order[T + e]);
-            }
-            const double* pivot_column = &F[e * nbmax];
-            for (Int q = e + 1; q < nact; ++q) {
-                const double f = s[q] / s[e];
-                double* Fq = &F[q * nbmax];
-                for (Int l = 0; l < e; ++l) Fq[l] -= pivot_column[l] * f;
-                Fq[e] = f;
-            }
-            r.rows.push_back(i0 + j);
-            ++e;
-        }
-
-        // ---- 3. apply the steps of the panel to the compact Abaffian and to the solutions ----
-        gemm(false, T, nact - e, e, -1.0, W + T * ldw, ldw, F.data() + e * nbmax, nbmax, 1.0,
-             W + (T + e) * ldw, ldw);
-        for (Int q = e; q < nact; ++q)
-            for (Int l = 0; l < e; ++l) W[T + l + (T + q) * ldw] = -F[l + q * nbmax];
-        r.rank += e;
+        todo.swap(waiting);
+        waiting.clear();
     }
+    std::sort(r.dependent_rows.begin(), r.dependent_rows.end());
     return r;
 }
 
@@ -173,49 +220,64 @@ Huang huang_factor(Int p, Int q, const double* V, Int ldv, double dep_tol) {
     double* Q = f.Q.data();
     Array Y(count(p, std::min(kBlock, q))), G(count(f.ldr, std::min(kBlock, q)));
 
-    for (Int first = 0; first < q; first += kBlock) {
-        const Int nb = std::min(kBlock, q - first), r0 = f.rank;
-        for (Int j = 0; j < nb; ++j) std::copy_n(V + (first + j) * ldv, p, Y.data() + j * p);
+    std::vector<Int> todo(static_cast<std::size_t>(q)), waiting;
+    std::iota(todo.begin(), todo.end(), Int(0));
+    for (double defer : kDeferHuang) {
+        for (Int first = 0; first < Int(todo.size()); first += kBlock) {
+            const Int nb = std::min(kBlock, Int(todo.size()) - first), r0 = f.rank;
+            const Int* col = &todo[first];              // the columns of this block
+            for (Int j = 0; j < nb; ++j) {
+                std::copy_n(V + col[j] * ldv, p, Y.data() + j * p);
+                std::fill_n(f.R.data() + col[j] * f.ldr, f.ldr, 0.0);   // it may have waited: start again
+            }
 
-        // The Abaffian I - Q Q^T of the previous blocks, applied twice (reprojection).
-        for (int pass = 0; pass < 2 && r0 > 0; ++pass) {
-            gemm(true, r0, nb, p, 1.0, Q, ldq, Y.data(), ldq, 0.0, G.data(), f.ldr);
-            gemm(false, p, nb, r0, -1.0, Q, ldq, G.data(), f.ldr, 1.0, Y.data(), ldq);
-            for (Int j = 0; j < nb; ++j)
-                for (Int t = 0; t < r0; ++t) f.R[t + (first + j) * f.ldr] += G[t + j * f.ldr];
-        }
-        // Inside the block, one vector at a time.
-        for (Int j = 0; j < nb; ++j) {
-            double* y = Y.data() + j * p;
-            double* R = f.R.data() + (first + j) * f.ldr;
-            const double nv = norm(V + (first + j) * ldv, p);
-            double before = norm(y, p);
-            auto project = [&](Int from) {
-                for (Int t = from; t < f.rank; ++t) {
-                    const double c = dot(Q + t * ldq, y, p);
-                    R[t] += c;
-                    for (Int i = 0; i < p; ++i) y[i] -= c * Q[i + t * ldq];
+            // The Abaffian I - Q Q^T of the previous blocks, applied twice (reprojection).
+            for (int pass = 0; pass < 2 && r0 > 0; ++pass) {
+                gemm(true, r0, nb, p, 1.0, Q, ldq, Y.data(), ldq, 0.0, G.data(), f.ldr);
+                gemm(false, p, nb, r0, -1.0, Q, ldq, G.data(), f.ldr, 1.0, Y.data(), ldq);
+                for (Int j = 0; j < nb; ++j)
+                    for (Int t = 0; t < r0; ++t) f.R[t + col[j] * f.ldr] += G[t + j * f.ldr];
+            }
+            // Inside the block, one vector at a time.
+            for (Int j = 0; j < nb; ++j) {
+                double* y = Y.data() + j * p;
+                double* R = f.R.data() + col[j] * f.ldr;
+                const double nv = norm(V + col[j] * ldv, p);
+                double before = norm(y, p);
+                auto project = [&](Int from) {
+                    for (Int t = from; t < f.rank; ++t) {
+                        const double c = dot(Q + t * ldq, y, p);
+                        R[t] += c;
+                        for (Int i = 0; i < p; ++i) y[i] -= c * Q[i + t * ldq];
+                    }
+                };
+                project(r0);
+                double ny = norm(y, p);
+                // If the vector became much shorter, its rounding errors became relatively larger, also along
+                // the vectors of the previous blocks: repeat with all of them until the length settles.
+                for (int pass = 0; pass < 3 && ny < 0.5 * before && ny > dep_tol * nv; ++pass) {
+                    before = ny;
+                    project(0);
+                    ny = norm(y, p);
                 }
-            };
-            project(r0);
-            double ny = norm(y, p);
-            // If the vector became much shorter, its rounding errors became relatively larger, also along
-            // the vectors of the previous blocks: repeat with all of them until the length settles.
-            for (int pass = 0; pass < 3 && ny < 0.5 * before && ny > dep_tol * nv; ++pass) {
-                before = ny;
-                project(0);
-                ny = norm(y, p);
+                if (f.rank == p || ny <= dep_tol * std::max(nv, 1e-300)) {
+                    f.dependent.push_back(col[j]);
+                    continue;
+                }
+                if (ny <= defer * nv) {
+                    waiting.push_back(col[j]);
+                    continue;
+                }
+                R[f.rank] = ny;
+                for (Int i = 0; i < p; ++i) Q[i + f.rank * ldq] = y[i] / ny;
+                f.columns.push_back(col[j]);
+                ++f.rank;
             }
-            if (f.rank == p || ny <= dep_tol * std::max(nv, 1e-300)) {
-                f.dependent.push_back(first + j);
-                continue;
-            }
-            R[f.rank] = ny;
-            for (Int i = 0; i < p; ++i) Q[i + f.rank * ldq] = y[i] / ny;
-            f.columns.push_back(first + j);
-            ++f.rank;
         }
+        todo.swap(waiting);
+        waiting.clear();
     }
+    std::sort(f.dependent.begin(), f.dependent.end());
     return f;
 }
 
@@ -238,14 +300,14 @@ Int least_squares(Int m, Int n, Int nrhs, const double* A, Int lda, const double
     const Int r = f.rank, ldc = std::max<Int>(1, r);
     Array c(count(ldc, nrhs));                      // Q^T B: the coordinates of the projection of B
     gemm(true, r, nrhs, m, 1.0, f.Q.data(), std::max<Int>(1, m), B, ldb, 0.0, c.data(), ldc);
-    if (r == n) {                                   // R is square: back substitution, by columns
+    if (r == n) {          // R, with its columns in the order of f.columns, is square and triangular
         for (Int k = 0; k < nrhs; ++k) {
-            double* x = X + k * ldx;
-            std::copy_n(c.data() + k * ldc, n, x);
-            for (Int j = n; j-- > 0;) {
-                const double* Rj = f.R.data() + j * f.ldr;
-                x[j] /= Rj[j];
-                for (Int i = 0; i < j; ++i) x[i] -= Rj[i] * x[j];
+            double* y = c.data() + k * ldc;
+            for (Int j = n; j-- > 0;) {             // back substitution, by columns
+                const double* Rj = f.R.data() + f.columns[j] * f.ldr;
+                y[j] /= Rj[j];
+                for (Int i = 0; i < j; ++i) y[i] -= Rj[i] * y[j];
+                X[f.columns[j] + k * ldx] = y[j];
             }
         }
         return r;
@@ -261,20 +323,24 @@ bool compatible(const std::vector<Int>& rows, Int n, Int nrhs, const double* A, 
                 Int ldb, const double* X, Int ldx, double res_tol) {
     if (rows.empty() || nrhs == 0) return true;
     const Int k = Int(rows.size());
-    Array Ar(count(k, n)), E(count(k, nrhs)), an(rows.size(), 0.0);
+    Array Ar(count(k, n)), E(count(k, nrhs));
     for (Int j = 0; j < n; ++j)
-        for (Int i = 0; i < k; ++i) {
-            const double a = Ar[i + j * k] = A[rows[i] + j * lda];
-            an[i] += a * a;
-        }
+        for (Int i = 0; i < k; ++i) Ar[i + j * k] = A[rows[i] + j * lda];
+    // Each equation is divided by its norm, so that ||a_i|| ||x|| cannot overflow by itself.
+    Array an = row_norms(k, n, Ar.data(), k);
+    for (double& v : an) v = v > 0 ? v : 1.0;
+    for (Int j = 0; j < n; ++j)
+        for (Int i = 0; i < k; ++i) Ar[i + j * k] /= an[i];
     for (Int c = 0; c < nrhs; ++c)
-        for (Int i = 0; i < k; ++i) E[i + c * k] = B[rows[i] + c * ldb];
+        for (Int i = 0; i < k; ++i) E[i + c * k] = B[rows[i] + c * ldb] / an[i];
     gemm(false, k, nrhs, n, 1.0, Ar.data(), k, X, ldx, -1.0, E.data(), k);
     for (Int c = 0; c < nrhs; ++c) {
         const double nx = norm(X + c * ldx, n);
-        for (Int i = 0; i < k; ++i)
-            if (!(std::fabs(E[i + c * k]) <= res_tol * (std::fabs(B[rows[i] + c * ldb]) + std::sqrt(an[i]) * nx)))
-                return false;
+        for (Int i = 0; i < k; ++i) {
+            // A size that overflows would make every violation look small: such equations do not count as satisfied.
+            const double size = std::fabs(B[rows[i] + c * ldb] / an[i]) + nx;
+            if (!std::isfinite(size) || !(std::fabs(E[i + c * k]) <= res_tol * size)) return false;
+        }
     }
     return true;
 }

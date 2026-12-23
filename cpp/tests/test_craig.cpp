@@ -23,6 +23,13 @@ int main() {
     check(ra.converged && max_abs_diff(ra.x, xmin) < 1e-8, "ABS-Craig converges to the minimum-norm solution in " + std::to_string(ra.iterations) + " steps");
     check(rc.converged && max_abs_diff(rc.x, xmin) < 1e-7, "textbook Craig converges to the minimum-norm solution");
     check(ra.iterations <= m, "ABS-Craig terminates in at most m steps");
+    // With re-orthogonalised residuals the textbook method also ends within m steps, on ill-conditioned rows too.
+    Matrix G = A;
+    for (std::size_t i = 0; i < m; ++i)
+        for (std::size_t j = 0; j < n; ++j) G(i, j) *= std::pow(10.0, -4.0 * double(i) / double(m - 1));
+    IterativeOptions full; full.reorthogonalize = true; full.tol = 1e-12;
+    const IterativeResult rr = craig(G, b, full);
+    check(rr.converged && rr.iterations <= m, "Craig, re-orthogonalised: " + std::to_string(rr.iterations) + " steps with cond about 1e4");
     // sparse operator
     SparseMatrix S = problems::random_sparse(40, 100, 5, 33);
     Vector bs = random_vector(40, 34);

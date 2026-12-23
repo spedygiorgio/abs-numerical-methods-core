@@ -64,11 +64,13 @@ inline IndexBlocks blocks_inside_out(std::size_t n) {
 
 // A P = C.  MatrixType is Matrix (doubles) or IntegerMatrix (exact).
 template <class MatrixType>
-struct GeneralizedABSResult {
+struct GeneralizedAbsResult {
     MatrixType P, C;
     bool completed = true;         // false: the pivot block `failed_block` cannot be inverted
     std::size_t failed_block = 0;  // (doubles: singular; integers: determinant different from +-1)
 };
+template <class MatrixType>
+using GeneralizedABSResult [[deprecated("renamed GeneralizedAbsResult")]] = GeneralizedAbsResult<MatrixType>;   // name until 2.0.0
 
 namespace detail {
 
@@ -111,7 +113,7 @@ inline bool invert_block(const IntegerMatrix& M, IntegerMatrix& inverse) {
 }  // namespace detail
 
 template <class MatrixType>
-GeneralizedABSResult<MatrixType> generalized_abs(const MatrixType& A, const IndexBlocks& rows,
+GeneralizedAbsResult<MatrixType> generalized_abs(const MatrixType& A, const IndexBlocks& rows,
                                                  const IndexBlocks& pivots, const IndexBlocks& placement) {
     const std::size_t n = A.rows;
     // Each family of blocks must contain every index exactly once, with the same block sizes.
@@ -132,7 +134,7 @@ GeneralizedABSResult<MatrixType> generalized_abs(const MatrixType& A, const Inde
         if (count != n) throw std::invalid_argument("generalized_abs: not a partition of the indices");
     }
 
-    GeneralizedABSResult<MatrixType> r;
+    GeneralizedAbsResult<MatrixType> r;
     r.P = MatrixType(n, n);
     r.C = MatrixType(n, n);
     MatrixType H = MatrixType::identity(n);
@@ -170,20 +172,20 @@ GeneralizedABSResult<MatrixType> generalized_abs(const MatrixType& A, const Inde
 
 // C is a W-matrix and P a Z-matrix.
 template <class MatrixType>
-GeneralizedABSResult<MatrixType> wz_factorization(const MatrixType& A) {
+GeneralizedAbsResult<MatrixType> wz_factorization(const MatrixType& A) {
     const IndexBlocks b = blocks_outside_in(A.rows);
     return generalized_abs(A, b, b, b);
 }
 // C is a Z-matrix and P a W-matrix.
 template <class MatrixType>
-GeneralizedABSResult<MatrixType> zw_factorization(const MatrixType& A) {
+GeneralizedAbsResult<MatrixType> zw_factorization(const MatrixType& A) {
     const IndexBlocks b = blocks_inside_out(A.rows);
     return generalized_abs(A, b, b, b);
 }
 // C is an S-matrix and P an O-matrix: Example 2 of [GRM21].  Even order only (with an odd order the
 // blocks taken from the centre and from the borders have different sizes).
 template <class MatrixType>
-GeneralizedABSResult<MatrixType> octant_factorization(const MatrixType& A) {
+GeneralizedAbsResult<MatrixType> octant_factorization(const MatrixType& A) {
     if (A.rows % 2) throw std::invalid_argument("octant_factorization: the order must be even");
     const IndexBlocks centre = blocks_inside_out(A.rows);
     return generalized_abs(A, centre, centre, blocks_outside_in(A.rows));

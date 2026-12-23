@@ -102,6 +102,7 @@ inline LimitedMemoryResult solve_limited_memory(const Matrix& A, const Vector& b
     res.H = LowRankAbaffian(n);
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
     const std::size_t steps = max_steps ? max_steps : m;
+    double largest_x = norm(res.x);              // see equation_holds
     const Matrix noH;                 // the parameters never read State::H in this engine
     const Vector none;
     Vector r, v, u, s, p, z, w;
@@ -135,8 +136,7 @@ inline LimitedMemoryResult solve_limited_memory(const Matrix& A, const Vector& b
         const double tau = dot(u, res.x) - dot(v, b); // v^T (A x - b) without forming A x - b
         const double nu = norm(u), ns = norm(s);
         if (res.rank == n || ns <= opt.dep_tol * std::max(nu, 1e-300)) {
-            const double scale = norm(v) * norm(b) + nu * norm(res.x);
-            if (std::fabs(tau) <= opt.res_tol * std::max(scale, 1e-300)) { res.dependent_steps.push_back(step); continue; }
+            if (detail::equation_holds(tau, detail::rhs_size(v, b), nu, norm(res.x), opt.res_tol, largest_x)) { res.dependent_steps.push_back(step); continue; }
             res.compatible = false; res.failed_step = step; res.message = "incompatible system"; break;
         }
         if (!prm.v_depends_on_p) {
@@ -144,16 +144,17 @@ inline LimitedMemoryResult solve_limited_memory(const Matrix& A, const Vector& b
             p = HTmul(z);
         }
         const double up = dot(u, p);
-        if (std::fabs(up) <= 1e-14 * nu * norm(p)) {
+        if (!detail::usable_denominator(up, nu * norm(p))) {
             res.breakdown = true; res.failed_step = step;
             res.message = "condition v_i^T A p_i != 0 violated (bad choice of z_i)"; break;
         }
         const double alpha = tau / up;
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
+        largest_x = std::max(largest_x, norm(res.x));
         w = prm.w ? prm.w(State{step, res.rank, A, b, noH, res.x, prm.uses_residual ? r : none, s, p}) : z;
         Vector g = HTmul(w);                          // g = H^T w / (w^T s)
         const double ws = dot(w, s);
-        if (std::fabs(ws) <= 1e-14 * norm(w) * ns) {
+        if (!detail::usable_denominator(ws, norm(w) * ns)) {
             res.breakdown = true; res.failed_step = step;
             res.message = "condition w_i^T H_i A^T v_i != 0 violated (bad choice of w_i)"; break;
         }
@@ -189,8 +190,7 @@ public:
         const double ns = norm(s);
         const double viol = dot(a, x_.data(), n_) - beta;
         if (ns <= dep_tol_ * std::max(na, 1e-300)) {
-            const double scale = std::fabs(beta) + na * norm(x_);
-            return std::fabs(viol) <= res_tol_ * std::max(scale, 1e-300) ? Status::Redundant : Status::Incompatible;
+            return detail::equation_holds(viol, beta, na, norm(x_), res_tol_) ? Status::Redundant : Status::Incompatible;
         }
         for (double& t : s) t /= ns;                    // q = H a / ||H a||
         const double aq = dot(a, s.data(), n_);         // a^T q = ||H a||  (up to rounding)

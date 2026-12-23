@@ -29,7 +29,13 @@ struct Matrix {
 
     Matrix() = default;
     // Matrix with r rows and c columns, every entry set to v.
-    Matrix(std::size_t r, std::size_t c, double v = 0.0) : rows(r), cols(c), data(r * c, v) {}
+    Matrix(std::size_t r, std::size_t c, double v = 0.0) : rows(r), cols(c), data(size(r, c), v) {}
+
+    // r * c, refusing sizes whose product does not fit: it would wrap around to a small number.
+    static std::size_t size(std::size_t r, std::size_t c) {
+        if (c != 0 && r > static_cast<std::size_t>(-1) / c) throw std::length_error("absla::Matrix: too large");
+        return r * c;
+    }
 
     // The n x n identity matrix.
     static Matrix identity(std::size_t n) {
@@ -57,8 +63,29 @@ inline double dot(const double* a, const double* b, std::size_t n) {
 inline double dot(const Vector& a, const Vector& b) { return dot(a.data(), b.data(), a.size()); }
 
 // Euclidean (2-)norm of an array of length n.
-inline double norm(const double* a, std::size_t n) { return std::sqrt(dot(a, a, n)); }
+// The squares of numbers above about 1e154 overflow and those of numbers below about 1e-162 vanish.  Then
+// every "dependent equation" test of the library would see an infinite or a zero norm and discard a good
+// equation, so in that case (rare, hence no cost otherwise) the sum is repeated on scaled numbers.
+inline double norm(const double* a, std::size_t n) {
+    const double s = dot(a, a, n);
+    if (s > 1e-280 && s < 1e+300) return std::sqrt(s);
+    double big = 0.0, scaled = 0.0;
+    for (std::size_t k = 0; k < n; ++k) big = std::fabs(a[k]) > big ? std::fabs(a[k]) : big;
+    if (std::isnan(s) || big == 0.0 || std::isinf(big)) return std::sqrt(s);
+    for (std::size_t k = 0; k < n; ++k) scaled += (a[k] / big) * (a[k] / big);
+    return big * std::sqrt(scaled);
+}
 inline double norm(const Vector& a) { return norm(a.data(), a.size()); }
+
+// Norm of the entries a[k] with k in `index` only.
+inline double norm_at(const Vector& a, const std::vector<std::size_t>& index) {
+    double s = 0.0;
+    for (std::size_t k : index) s += a[k] * a[k];
+    if (s > 1e-280 && s < 1e+300) return std::sqrt(s);
+    Vector part;
+    for (std::size_t k : index) part.push_back(a[k]);
+    return norm(part);
+}
 
 // The k-th unit vector e_k of R^n (1 in position k, 0 elsewhere).
 inline Vector unit(std::size_t n, std::size_t k) {
@@ -111,18 +138,47 @@ inline Matrix matmul(const Matrix& A, const Matrix& B) {
 
 // Euclidean norm of the residual  ||A x - b||.
 inline double residual_norm(const Matrix& A, const Vector& x, const Vector& b) {
-    double s = 0.0;
-    for (std::size_t i = 0; i < A.rows; ++i) {
-        const double r = dot(A.row(i), x.data(), A.cols) - b[i];
-        s += r * r;
-    }
-    return std::sqrt(s);
+    Vector r = matvec(A, x);
+    for (std::size_t i = 0; i < A.rows; ++i) r[i] -= b[i];
+    return norm(r);
 }
 
 // Older code (and some examples) call these through the "detail" namespace.
 namespace detail {
 using absla::dot;
 using absla::norm;
+
+// A power of 2 close to 1/size (1 if size is 0 or not finite).  Multiplying by it brings the data close to 1
+// without any rounding error.
+inline double scale_to_one(double size) {
+    if (!(size > 0) || !std::isfinite(size)) return 1.0;
+    const int e = std::ilogb(size);
+    return std::ldexp(1.0, e > 1000 ? -1000 : e < -1000 ? 1000 : -e);
+}
+
+// Size of the terms of  v^T b.  Not ||v|| ||b||: with v = e_i a large b_j of another equation would hide a
+// violation of equation i.
+inline double rhs_size(const Vector& v, const Vector& b) {
+    double s = 0.0;
+    for (std::size_t k = 0; k < v.size(); ++k) s += std::fabs(v[k] * b[k]);
+    return s;
+}
+
+// A denominator of an ABS step: it must not vanish with respect to the size of its factors.  The products of
+// numbers above about 1e154 overflow and those of numbers below 1e-146 lose digits: also then it is not usable.
+inline bool usable_denominator(double value, double size) {
+    return std::isfinite(value) && std::fabs(value) > 1e-292 && !(std::fabs(value) <= 1e-14 * size);
+}
+
+// A dependent equation  a^T x = beta  holds at x if its violation  a^T x - beta  is negligible with respect
+// to the size of its terms, |beta| + ||a|| ||x||.  Numbers that overflow never count as "it holds".
+// largest_x is the largest ||x|| met on the way: if x started far away and ended near zero (b = 0, for
+// example), its rounding errors are those of the start, and must not be taken for a contradiction.
+inline bool equation_holds(double violation, double beta, double norm_a, double norm_x, double res_tol,
+                           double largest_x = 0.0) {
+    const double scale = std::fabs(beta) + norm_a * norm_x, noise = 1e-13 * norm_a * largest_x;
+    return std::isfinite(scale) && std::fabs(violation) <= res_tol * (scale > 1e-300 ? scale : 1e-300) + noise;
+}
 }  // namespace detail
 
 // ---------------------------------------------------------------------------------------------

@@ -439,7 +439,7 @@ inline RobustResult solve_nonlinear_robust(const NonlinearSystem& sys, Vector x0
         ++since_mark;
         if (phi < 0.999 * phi_mark) { phi_mark = phi; since_mark = 0; }
         if (fnew <= opt.eps_f) return finish(NonlinearStop::Residual);
-        if (dx <= opt.tol_x * xn) return finish(NonlinearStop::SmallStep);
+        if (dx <= opt.xtol * xn) return finish(NonlinearStop::SmallStep);
         if (since_mark >= opt.no_progress) return finish(NonlinearStop::NoProgress);
     }
     return finish(NonlinearStop::MaxIterations);

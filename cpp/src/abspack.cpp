@@ -17,6 +17,7 @@
 
 #include "absla/diophantine.hpp"
 #include "absla/incremental.hpp"
+#include "absla/kkt.hpp"
 #include "absla/limited_memory.hpp"
 #include "absla/linear_inequalities.hpp"
 #include "absla/linear_programming.hpp"
@@ -30,7 +31,7 @@ using abspack::Int;
 
 struct absp_dstream {
     Int n = 0;
-    std::unique_ptr<absla::IncrementalLX> basic;       // exactly one of the two is set
+    std::unique_ptr<absla::IncrementalLx> basic;       // exactly one of the two is set
     std::unique_ptr<absla::StreamingHuang> min_norm;
     bool editable = false;                             // `basic` was built with removable = true
     absla::Vector rhs;                                 // if editable: b of the equations held
@@ -143,9 +144,10 @@ void check_constraints(Int n, Int m, Int k, const double* A, Int lda, const doub
     require(!std::isnan(tol), first + 6, "tol is NaN");
     require(!std::isnan(dep_tol), first + 7, "dep_tol is NaN");
 }
-// These two methods use a dependence test of their own, less strict than that of the linear systems: their
-// factors are updated many times, and rounding errors accumulate.
-double active_set_tol(double tol) { return tol < 0 ? 1e-10 : tol; }
+// Default dependence test of the functions that take the equations in the order given: streams, random
+// right-hand sides and active-set methods.  They cannot postpone an equation, as implicit_lx and huang_factor
+// do (kernels.cpp), so their rounding errors are larger and the test must be less strict.
+double one_by_one_tol(double tol) { return tol < 0 ? 1e-10 : tol; }
 
 bool all_finite(const absla::Vector& v) {
     return std::all_of(v.begin(), v.end(), [](double t) { return std::isfinite(t); });
@@ -179,7 +181,7 @@ void to_columns(const absla::Matrix& R, double* A, Int ld) {
 
 // ---- streams that can be changed -------------------------------------------------------------------
 
-absla::IncrementalLX& editable(absp_dstream* stream) {
+absla::IncrementalLx& editable(absp_dstream* stream) {
     require(stream != nullptr, 1, "stream is NULL");
     require(stream->editable, 1, "the stream was not created with ABSP_STREAM_EDITABLE");
     return *stream->basic;
@@ -343,8 +345,14 @@ int absp_dkkt(absp_int n, absp_int k, const double* G, absp_int ldg, const doubl
             gemm(false, n, nz, n, 1.0, G, ldg, Z.data(), n, 0.0, GZ.data(), n);
             gemm(true, nz, nz, n, 1.0, Z.data(), n, GZ.data(), n, 0.0, M.data(), nz);
             gemm(true, nz, 1, n, 1.0, Z.data(), n, residual.data(), n, 0.0, rhs.data(), nz);
-            const abspack::Lx reduced =
-                abspack::implicit_lx(nz, nz, 1, M.data(), nz, rhs.data(), nz, abspack::default_dep_tol(dep_tol));
+            // If Z'GZ is singular the computed M may contain rounding errors only, or a row of them.  Compared with
+            // its own size such a row looks perfectly good, so the size of the terms that cancel is needed.
+            absla::Matrix columns(static_cast<std::size_t>(nz), static_cast<std::size_t>(n));      // row i = i-th column of Z
+            std::copy(Z.begin(), Z.end(), columns.data.begin());
+            const absla::Vector noise = f.rank ? absla::detail::reduced_matrix_noise(to_rows(n, n, G, ldg), columns)
+                                               : absla::Vector(static_cast<std::size_t>(nz), 0.0);
+            const abspack::Lx reduced = abspack::implicit_lx(nz, nz, 1, M.data(), nz, rhs.data(), nz,
+                                                             abspack::default_dep_tol(dep_tol), noise.data());
             if (reduced.rank < nz) return int(ABSP_SINGULAR);
             reduced.solution(q.data(), nz);
             gemm(false, n, 1, nz, 1.0, Z.data(), n, q.data(), nz, 1.0, p, ld);
@@ -387,7 +395,7 @@ int absp_dlp(absp_int m, absp_int n, const double* A, absp_int lda, const double
         if (u) lp.u.assign(u, u + n);
         absla::LpOptions opt;
         if (tol > 0) opt.tol = tol;
-        if (max_iter > 0) opt.max_iterations = int(std::min<Int>(max_iter, 1000000));
+        if (max_iter > 0) opt.max_iter = int(std::min<Int>(max_iter, 1000000));
         const absla::LpResult r = absla::solve_lp(lp, opt);
 
         const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -428,7 +436,7 @@ int absp_dqp(absp_int n, absp_int m, absp_int k, const double* G, absp_int ldg, 
         for (Int j = 0; j < n; ++j) h[j] = -g[j];
         absla::QpOptions opt;
         if (tol > 0) opt.tol = tol;
-        opt.dep_tol = active_set_tol(dep_tol);
+        opt.dep_tol = one_by_one_tol(dep_tol);
         if (max_iter > 0) opt.max_iter = static_cast<std::size_t>(max_iter);
         const absla::QpResult r = absla::solve_qp(to_rows(n, n, G, ldg), h, rows, opt);
 
@@ -461,7 +469,7 @@ int absp_dfeasible(absp_int n, absp_int m, absp_int k, const double* A, absp_int
         check_output(x, n, 1, 13, "x is NULL");
         absla::InequalityOptions opt;
         if (tol > 0) opt.tol = tol;
-        opt.dep_tol = active_set_tol(dep_tol);
+        opt.dep_tol = one_by_one_tol(dep_tol);
         if (max_iter > 0) opt.max_steps = static_cast<std::size_t>(max_iter);
         const absla::InequalityResult r = absla::solve_linear_inequalities(
             to_rows(m, n, A, lda), absla::Vector(b, b + m), to_rows(k, n, C, ldc), absla::Vector(d, d + k), opt);
@@ -502,7 +510,7 @@ int absp_dstochastic(int kind, absp_int m, absp_int n, const double* A, absp_int
         if (G != nullptr) check_ld(ldg, n, 19, "ldg must be >= max(1,n)");
 
         absla::StochasticOptions opt;
-        opt.abs.dep_tol = dep_tol < 0 ? 1e-11 : dep_tol;
+        opt.abs.dep_tol = one_by_one_tol(dep_tol);
         if (res_tol >= 0) opt.abs.res_tol = res_tol;
         if (sd_tol >= 0) opt.sd_tol = sd_tol;
         absla::Parameters method = absla::params::huang();
@@ -518,10 +526,21 @@ int absp_dstochastic(int kind, absp_int m, absp_int n, const double* A, absp_int
         } else {
             opt.abs.reprojections = 1;       // modified Huang
         }
+        // Each equation is multiplied by the power of 2 that brings its row close to norm 1.  Nothing changes in
+        // the solution, but the squares computed by the method cannot overflow.  G is multiplied back below.
+        absla::Matrix rows = to_rows(m, n, A, lda);
         absla::NormalLaw eta{absla::Vector(b_mean, b_mean + m), S};
+        absla::Vector f(static_cast<std::size_t>(m));
+        for (Int i = 0; i < m; ++i) {
+            f[i] = absla::detail::scale_to_one(absla::norm(rows.row(i), rows.cols));
+            for (Int j = 0; j < n; ++j) rows(i, j) *= f[i];
+            eta.mean[i] *= f[i];
+        }
+        for (std::size_t i = 0; i < eta.cov.rows; ++i)
+            for (std::size_t j = 0; j < eta.cov.cols; ++j) eta.cov(i, j) = eta.cov(i, j) * f[i] * f[j];
         absla::NormalLaw start{x1_mean ? absla::Vector(x1_mean, x1_mean + n) : absla::Vector(static_cast<std::size_t>(n)), C1};
-        const absla::StochasticResult r =
-            absla::solve_stochastic(to_rows(m, n, A, lda), eta, method, opt, std::move(start));
+        absla::StochasticResult r =
+            absla::solve_stochastic(rows, eta, method, opt, std::move(start));
 
         if (rank != nullptr) *rank = static_cast<Int>(r.rank);
         if (!r.compatible || r.breakdown) {
@@ -532,6 +551,8 @@ int absp_dstochastic(int kind, absp_int m, absp_int n, const double* A, absp_int
             if (kind == ABSP_STOCH_CONDITIONAL) return ABSP_NOT_POSITIVE_DEFINITE;
             throw std::runtime_error(r.message);
         }
+        for (std::size_t j = 0; j < r.G.rows; ++j)
+            for (std::size_t i = 0; i < r.G.cols; ++i) r.G(j, i) *= f[i];
         std::copy(r.law.mean.begin(), r.law.mean.end(), x);
         to_columns(r.law.cov, x_cov, ldx_cov);
         to_columns(r.G, G, ldg);
@@ -548,12 +569,12 @@ int absp_dstream_create(int kind, absp_int n, double dep_tol, double res_tol, ab
         require(stream != nullptr, 5, "stream is NULL");
         // The classes below allocate n*n numbers: refuse sizes whose square overflows.
         if (n > Int(1) << 30) throw std::bad_alloc();
-        const double dep = abspack::default_dep_tol(dep_tol), res = abspack::default_res_tol(res_tol);
+        const double dep = one_by_one_tol(dep_tol), res = abspack::default_res_tol(res_tol);
         auto s = std::make_unique<absp_dstream>();
         s->n = n;
         s->editable = kind == ABSP_STREAM_EDITABLE;
         if (kind == ABSP_STREAM_MINNORM) s->min_norm = std::make_unique<absla::StreamingHuang>(std::size_t(n), dep, res);
-        else s->basic = std::make_unique<absla::IncrementalLX>(std::size_t(n), dep, res, s->editable);
+        else s->basic = std::make_unique<absla::IncrementalLx>(std::size_t(n), dep, res, s->editable);
         if (s->editable) s->rhs.reserve(std::size_t(n));   // so that push_back in absp_dstream_add cannot fail
         *stream = s.release();
         return ABSP_OK;
@@ -571,8 +592,8 @@ int absp_dstream_add(absp_dstream* stream, const double* a, absp_int inca, doubl
         bool is_new, contradiction;
         if (stream->basic) {
             const auto s = stream->basic->add_equation(row, beta);
-            is_new = s == absla::IncrementalLX::Status::Added;
-            contradiction = s == absla::IncrementalLX::Status::Incompatible;
+            is_new = s == absla::IncrementalLx::Status::Added;
+            contradiction = s == absla::IncrementalLx::Status::Incompatible;
         } else {
             const auto s = stream->min_norm->add_equation(row, beta);
             is_new = s == absla::StreamingHuang::Status::Added;
@@ -617,12 +638,12 @@ int absp_dstream_nullspace(const absp_dstream* stream, double* Z, absp_int ldz) 
     });
 }
 
-// After a removal or a change IncrementalLX moves x as little as it can, and in a long sequence x would
+// After a removal or a change IncrementalLx moves x as little as it can, and in a long sequence x would
 // grow without limit in the null space (see "long sequences of changes" in incremental.hpp).  Computing the
 // basic solution again from the table costs O(k^2), less than the change itself, and removes the problem.
 int absp_dstream_remove(absp_dstream* stream, absp_int i) {
     return guarded([&] {
-        absla::IncrementalLX& lx = editable(stream);
+        absla::IncrementalLx& lx = editable(stream);
         require(i >= 0 && i < Int(lx.rank()), 2, "there is no equation with this number");
         lx.remove_equation(static_cast<std::size_t>(i));
         stream->rhs.erase(stream->rhs.begin() + static_cast<std::ptrdiff_t>(i));
@@ -633,14 +654,14 @@ int absp_dstream_remove(absp_dstream* stream, absp_int i) {
 
 int absp_dstream_rank_one(absp_dstream* stream, const double* u, const double* v, absp_int* removed) {
     return guarded([&] {
-        absla::IncrementalLX& lx = editable(stream);
+        absla::IncrementalLx& lx = editable(stream);
         const Int k = Int(lx.rank()), n = stream->n;
         check_input(u, k, 1, k, 2, "u is NULL or contains NaN or infinity");
         check_input(v, n, 1, n, 3, "v is NULL or contains NaN or infinity");
         if (removed) *removed = -1;
         const auto r = lx.rank_one_update(absla::Vector(u, u + k), absla::Vector(v, v + n));
-        if (r.status == absla::IncrementalLX::UpdateStatus::Incompatible) return ABSP_INCOMPATIBLE;
-        if (r.status == absla::IncrementalLX::UpdateStatus::RankReduced) {
+        if (r.status == absla::IncrementalLx::UpdateStatus::Incompatible) return ABSP_INCOMPATIBLE;
+        if (r.status == absla::IncrementalLx::UpdateStatus::RankReduced) {
             stream->rhs.erase(stream->rhs.begin() + static_cast<std::ptrdiff_t>(r.equation));
             if (removed) *removed = Int(r.equation);
         }
@@ -651,7 +672,7 @@ int absp_dstream_rank_one(absp_dstream* stream, const double* u, const double* v
 
 int absp_dstream_set_rhs(absp_dstream* stream, const double* b) {
     return guarded([&] {
-        absla::IncrementalLX& lx = editable(stream);
+        absla::IncrementalLx& lx = editable(stream);
         const Int k = Int(lx.rank());
         check_input(b, k, 1, k, 2, "b is NULL or contains NaN or infinity");
         stream->rhs.assign(b, b + k);
@@ -684,9 +705,9 @@ int absp_isolve(absp_int m, absp_int n, const int64_t* A, absp_int lda, const in
         if (x) *x = solution.release();
         if (N) *N = basis.release();
         if (rank) *rank = Int(r.rank);
-        if (equation) *equation = solved ? -1 : Int(r.failed_equation);
+        if (equation) *equation = solved ? -1 : Int(r.failed_row);
         if (solved) return ABSP_OK;
-        const std::string row = "row " + std::to_string(r.failed_equation) + " (counted from 0) ";
+        const std::string row = "row " + std::to_string(r.failed_row) + " (counted from 0) ";
         if (r.status == Status::Inconsistent)
             throw Problem{ABSP_INCOMPATIBLE, "the equations are incompatible: " + row + "contradicts the previous ones"};
         throw Problem{ABSP_NO_INTEGER_SOLUTION,

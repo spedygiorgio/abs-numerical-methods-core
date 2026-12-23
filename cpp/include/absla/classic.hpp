@@ -47,12 +47,18 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
     Matrix H = Matrix::identity(n);
     std::vector<char> used(n, 0);   // implicit LU/LX: which column indices were already used as pivots
     Vector s(n), p(n), q(n);        // s = H a_i,  p = search direction,  q = H^T w
+    Vector row(n);
+    double largest_x = norm(res.x);  // see equation_holds
     std::size_t next_unit = 0;      // implicit LU without pivoting walks the columns in order
 
     for (std::size_t i = 0; i < m; ++i) {
-        const double* a = A.row(i);                                    // the i-th equation a^T x = b_i
+        // The i-th equation a^T x = b_i, times a power of 2 that brings a close to norm 1: it changes nothing
+        // but keeps the squares below from overflowing.
+        const double f = detail::scale_to_one(norm(A.row(i), n)), bi = f * b[i];
+        for (std::size_t c = 0; c < n; ++c) row[c] = f * A(i, c);
+        const double* a = row.data();
         for (std::size_t r = 0; r < n; ++r) s[r] = dot(H.row(r), a, n); // s = H a
-        const double ri = dot(a, res.x.data(), n) - b[i];              // violation of equation i
+        const double ri = dot(a, res.x.data(), n) - bi;              // violation of equation i
         const double na = norm(a, n);
         double ns = norm(s.data(), n);
         if (method == Method::ModifiedHuang) {
@@ -63,8 +69,7 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
 
         // Dependent row?  (After n independent rows H is zero, so every further row is dependent.)
         if (res.rank == n || ns <= opt.dep_tol * std::max(na, 1e-300)) {
-            const double scale = std::fabs(b[i]) + na * norm(res.x.data(), n);
-            if (std::fabs(ri) <= opt.res_tol * std::max(scale, 1e-300)) {
+            if (detail::equation_holds(ri, bi, na, norm(res.x), opt.res_tol, largest_x)) {
                 res.dependent_rows.push_back(i);  // redundant and compatible: skip
                 continue;
             }
@@ -110,6 +115,7 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
         // Step along p so that equation i becomes satisfied:  x <- x - alpha p,  alpha = r_i / a^T p
         const double alpha = ri / dot(a, p.data(), n);
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
+        largest_x = std::max(largest_x, norm(res.x));
 
         // Update the Abaffian:  H <- H - s q^T / denom, with denom = q^T a (= w^T s)
         // (modified Huang uses  H <- H - p p^T / p^T p , which keeps H an orthogonal projector)
@@ -117,10 +123,10 @@ inline Result solve(const Matrix& A, const Vector& b, Method method, Options opt
                                                                : dot(q.data(), a, n);
         const Vector& u = (method == Method::ModifiedHuang) ? p : s;
         for (std::size_t r = 0; r < n; ++r) {
-            const double f = u[r] / denom;
-            if (f == 0.0) continue;
+            const double t = u[r] / denom;
+            if (t == 0.0) continue;
             double* Hr = H.row(r);
-            for (std::size_t c = 0; c < n; ++c) Hr[c] -= f * q[c];
+            for (std::size_t c = 0; c < n; ++c) Hr[c] -= t * q[c];
         }
         ++res.rank;
     }

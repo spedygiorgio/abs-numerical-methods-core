@@ -56,7 +56,7 @@ enum class LpLinearSolver { Cholesky, CholeskyPatched, CholeskyRefined, AbsNorma
 struct LpOptions {
     LpLinearSolver solver = LpLinearSolver::AbsHuang;
     double tol = 1e-8;             // required relative primal/dual infeasibility and gap
-    int max_iterations = 100;
+    int max_iter = 100;
     double dep_tol = auto_tol;     // ABS: when a row of A D counts as redundant (see normal_equations.hpp)
     bool scale = true;             // equilibrate the rows and columns of A first
 };
@@ -210,7 +210,7 @@ inline void equilibrate(Matrix& A, Vector& R, Vector& S) {
     for (int pass = 0; pass < 4; ++pass)
         for (int by_column = 0; by_column < 2; ++by_column) {
             const std::size_t count = by_column ? A.cols : A.rows;
-            std::vector<double> lo(count, 1e300), hi(count, 0.0);
+            std::vector<double> lo(count, std::numeric_limits<double>::max()), hi(count, 0.0);
             for (std::size_t i = 0; i < A.rows; ++i)
                 for (std::size_t j = 0; j < A.cols; ++j)
                     if (const double a = std::fabs(A(i, j)); a > 0) {
@@ -218,7 +218,7 @@ inline void equilibrate(Matrix& A, Vector& R, Vector& S) {
                         lo[k] = std::min(lo[k], a);
                         hi[k] = std::max(hi[k], a);
                     }
-            for (std::size_t k = 0; k < count; ++k) lo[k] = hi[k] > 0 ? 1.0 / std::sqrt(lo[k] * hi[k]) : 1.0;
+            for (std::size_t k = 0; k < count; ++k) lo[k] = hi[k] > 0 ? 1.0 / std::sqrt(lo[k]) / std::sqrt(hi[k]) : 1.0;
             for (std::size_t i = 0; i < A.rows; ++i)
                 for (std::size_t j = 0; j < A.cols; ++j) A(i, j) *= lo[by_column ? j : i];
             for (std::size_t k = 0; k < count; ++k) (by_column ? S : R)[k] *= lo[k];
@@ -242,8 +242,14 @@ inline LpResult solve_lp(const StandardLp& lp, const LpOptions& opt = {}) {
     if (opt.scale) detail::equilibrate(A, R, S);
     for (std::size_t i = 0; i < m; ++i) b[i] *= R[i];
     for (std::size_t j = 0; j < n; ++j) c[j] *= S[j], u[j] /= S[j];
-    // b and c are also divided by their norms, so that x, y and z have moderate size.
-    const double beta = std::max(1.0, norm(b)), gamma = std::max(1.0, norm(c));
+    // b and c are also divided by their norms, so that x, y and z have moderate size.  Small data must be
+    // enlarged too: the starting point and the tolerances below take 1 as the size of the problem.  With
+    // b close to zero the size is that of the upper bounds, unless they are larger than 1.
+    double largest_u = 0;
+    for (double v : u)
+        if (std::isfinite(v)) largest_u = std::max(largest_u, v);
+    auto size_or_one = [](double v) { return v > 0 && std::isfinite(v) ? v : 1.0; };
+    const double beta = size_or_one(std::max(norm(b), std::min(1.0, largest_u))), gamma = size_or_one(norm(c));
     for (double& v : b) v /= beta;
     for (double& v : u) v /= beta;
     for (double& v : c) v /= gamma;
@@ -317,9 +323,10 @@ inline LpResult solve_lp(const StandardLp& lp, const LpOptions& opt = {}) {
         LpResult now;
         now.primal_error = std::hypot(norm(rp), norm(ru)) / bn;
         now.dual_error = norm(rd) / cn;
-        // The gap is relative to the objective in the original units (offset excluded).
-        const double unit = beta * gamma;
-        now.gap = std::fabs(primal - dual) * unit / (1 + std::fabs(primal) * unit);
+        // The gap is relative to the objective (offset excluded).  An objective smaller than one unit counts
+        // as 1, in the original units or, if these are larger, in the scaled ones.
+        const double unit = std::max(1.0, beta * gamma);
+        now.gap = std::fabs(primal - dual) / (1 / unit + std::fabs(primal));
         const double err = now.error();
         if (!std::isfinite(err)) break;                           // keep the best iterate so far
         best.iterations = it;
@@ -336,7 +343,7 @@ inline LpResult solve_lp(const StandardLp& lp, const LpOptions& opt = {}) {
             best.status = LpStatus::Optimal;
             break;
         }
-        if (it >= opt.max_iterations || ++since_best > 15) break;
+        if (it >= opt.max_iter || ++since_best > 15) break;
 
         // ---- Newton matrix ------------------------------------------------------------------------------
         for (std::size_t j = 0; j < n; ++j) d[j] = 1 / std::sqrt(z[j] / x[j] + (bounded[j] ? w[j] / t[j] : 0.0));
