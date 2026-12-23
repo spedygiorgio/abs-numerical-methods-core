@@ -66,6 +66,36 @@
 
 namespace absla {
 
+namespace detail {
+// a^T b as eight partial sums.  In a single sum every addition waits for the previous one, and the compiler may not
+// change their order; eight of them can go on together, which is some times faster on long rows.
+inline double dot_unrolled(const double* a, const double* b, std::size_t n) {
+    double s[8] = {};
+    std::size_t j = 0;
+    for (; j + 8 <= n; j += 8)
+        for (std::size_t l = 0; l < 8; ++l) s[l] += a[j + l] * b[j + l];
+    double rest = 0;
+    for (; j < n; ++j) rest += a[j] * b[j];
+    return ((s[0] + s[1]) + (s[2] + s[3])) + ((s[4] + s[5]) + (s[6] + s[7])) + rest;
+}
+// The same for a^T b and for the size of its terms, sum |a_j b_j|.
+inline double dot_unrolled(const double* a, const double* b, std::size_t n, double& size) {
+    constexpr std::size_t width = 32;                       // loops long enough for compilers to vectorize them
+    double s[width] = {}, t[width] = {}, p[width];
+    std::size_t j = 0;
+    for (; j + width <= n; j += width) {
+        for (std::size_t l = 0; l < width; ++l) p[l] = a[j + l] * b[j + l];
+        for (std::size_t l = 0; l < width; ++l) s[l] += p[l];
+        for (std::size_t l = 0; l < width; ++l) t[l] += std::fabs(p[l]);
+    }
+    double sum = 0;
+    size = 0;
+    for (; j < n; ++j) sum += a[j] * b[j], size += std::fabs(a[j] * b[j]);
+    for (std::size_t l = 0; l < width; ++l) sum += s[l], size += t[l];
+    return sum;
+}
+}  // namespace detail
+
 class IncrementalLx {
 public:
     enum class Status { Added, Redundant, Incompatible };
@@ -178,20 +208,18 @@ public:
         for (std::size_t t = 0; t < T; ++t) {
             const double vt = v[piv_[t]];
             const double* Bt = Binv_.row(t);
-            for (std::size_t j = 0; j < T; ++j) {
-                d[t] += Bt[j] * u[j];
-                w[j] += Bt[j] * vt;
-            }
+            d[t] = detail::dot_unrolled(Bt, u.data(), T);
+            for (std::size_t j = 0; j < T; ++j) w[j] += Bt[j] * vt;
             sigma += vt * d[t];
             sigma_scale += std::fabs(vt * d[t]);
         }
         double best = -1;
         std::size_t kpos = 0;                               // k = free_[kpos]: the largest |s_k|
+        Vector vp(T);                                       // v on the pivot unknowns
+        for (std::size_t t = 0; t < T; ++t) vp[t] = v[piv_[t]];
         for (std::size_t j = 0; j < free_.size(); ++j) {
             const std::size_t r = free_[j];
-            const double* Cr = C_.row(r);
-            double value = v[r];
-            for (std::size_t t = 0; t < T; ++t) value += Cr[t] * v[piv_[t]];
+            const double value = v[r] + detail::dot_unrolled(C_.row(r), vp.data(), T);
             s_[r] = value;
             if (std::fabs(value) > best) best = std::fabs(value), kpos = j;
         }
@@ -290,14 +318,14 @@ public:
         if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
         if (b.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLx: one entry per accepted equation");
         x_.assign(n_, 0.0);
-        for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] = dot(Binv_.row(t), b.data(), b.size());
+        for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] = detail::dot_unrolled(Binv_.row(t), b.data(), b.size());
     }
     // x <- x - B^{-1} r  on the pivot unknowns only: the value of equation i decreases by r_i.  With
     // r = A x - b computed from the data it is a step of iterative refinement.  Needs removable = true.
     void correct(const Vector& r) {
         if (!removable_) throw std::logic_error("absla::IncrementalLx: construct with removable = true");
         if (r.size() != piv_.size()) throw std::invalid_argument("absla::IncrementalLx: one entry per accepted equation");
-        for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] -= dot(Binv_.row(t), r.data(), r.size());
+        for (std::size_t t = 0; t < piv_.size(); ++t) x_[piv_[t]] -= detail::dot_unrolled(Binv_.row(t), r.data(), r.size());
     }
 
     const Vector& x() const { return x_; }                 // satisfies every accepted equation
@@ -387,25 +415,28 @@ private:
     }
 
     void change_row(std::size_t i, double factor, const Vector& v) {
+        if (factor == 0) return;                            // most rows, when a single equation changes
         for (std::size_t j = 0; j < n_; ++j) A_(i, j) += factor * v[j];
     }
     // The largest relative error of the table on one test point: free unknowns and values y of the equations
     // equal to 1 or -1, pivot unknowns from the table; then A z must be y.  O(n k), as the change itself.
     double table_error() const {
         const std::size_t T = piv_.size();
-        Vector y(T), z(n_);
+        Vector y(T), z(n_), zp(T);                          // zp: the pivot unknowns, z[piv_[t]]
         auto test_value = [](std::size_t j) { return j % 3 == 1 ? -1.0 : 1.0; };
         for (std::size_t j = 0; j < T; ++j) y[j] = test_value(j);
-        for (std::size_t t = 0; t < T; ++t) z[piv_[t]] = dot(Binv_.row(t), y.data(), T);
+        for (std::size_t t = 0; t < T; ++t) zp[t] = detail::dot_unrolled(Binv_.row(t), y.data(), T);
         for (std::size_t j = 0; j < free_.size(); ++j) {
             const double value = z[free_[j]] = test_value(j);
-            for (std::size_t t = 0; t < T; ++t) z[piv_[t]] += C_(free_[j], t) * value;
+            const double* Cr = C_.row(free_[j]);
+            for (std::size_t t = 0; t < T; ++t) zp[t] += Cr[t] * value;
         }
+        for (std::size_t t = 0; t < T; ++t) z[piv_[t]] = zp[t];
         double worst = 0;
         for (std::size_t i = 0; i < T; ++i) {
-            double r = -y[i], size = 1.0;
-            for (std::size_t j = 0; j < n_; ++j) r += A_(i, j) * z[j], size += std::fabs(A_(i, j) * z[j]);
-            worst = std::max(worst, std::fabs(r) / size);
+            double size = 0;
+            const double r = detail::dot_unrolled(A_.row(i), z.data(), n_, size) - y[i];
+            worst = std::max(worst, std::fabs(r) / (1 + size));
         }
         return worst;
     }
