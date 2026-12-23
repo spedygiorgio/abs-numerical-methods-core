@@ -25,7 +25,7 @@ in Bergamo, from which no code is taken.
 
 * Linear systems: the general scaled ABS class with free parameters; implicit LU and LX (plain, blocked,
   sparse), Huang and modified Huang (plain, block, limited memory), implicit QR, optimally stable methods, two
-  equations per step.
+  equations per step, optimally conditioned scaling vectors.
 * Changing problems: equations added, removed or changed by a rank-one term.
 * Least squares: the six algorithms of Spedicato and Bodon (1993), minimum-norm solutions, pseudoinverse.
 * Iterative forms: ABS versions of CG, GMRES, LSQR and Craig, next to the textbook ones.
