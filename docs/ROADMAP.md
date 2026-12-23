@@ -175,11 +175,11 @@ University first. The library must stay an independent implementation, written f
 - **Implicit QR**: the reprojected variant of the original gives the same errors as our default. The 1989 code is a
   different arrangement of the same method and is 3-6 times more accurate than ours at cond 1e12 (60 x 20,
   15 matrices), level with Householder QR.
-- **Refinement is the main thing we lack.** The original factorises in single precision and computes only the
+- **Refinement was the main thing we lacked** (now added, see below). The original factorises in single precision and computes only the
   residual in double precision. With integer data (n = 50, 200, 500) the error goes from 3e-6...1e-4 to
   3e-15 or less in 2-3 iterations. With real data and n = 100 it reaches single-precision accuracy (3e-8) up to
   cond 1e7 and fails at 1e8, as the theory of refinement predicts.
-- **A weak point of ours**: `least_squares_min_norm` (MP93 Algorithm 1) loses accuracy like cond^2: error 5e-7
+- **A weak point of ours** (now corrected): `least_squares_min_norm` used MP93 Algorithm 1, which loses accuracy like cond^2: error 5e-7
   at cond 1e6 and no correct digit at 1e10, where `implicit_qr_least_squares`, `absp_dlstsq` and LAPACK stay
   near 1e-7. This comes from the extended system, not from the tolerance.
 - **The originals are not free of defects**, so they are a reference to compare with, not an oracle. In the
@@ -187,17 +187,18 @@ University first. The library must stay an independent implementation, written f
   a work array. The two least-squares codes also return a basic solution, not the minimum-norm one, when the rank
   is deficient. The implicit QR code misses the dependent columns with its relative tolerance.
 
-### Work proposed, in order
+### Work done after the comparison (2026-12-23)
 
-| # | Item | Why | Source | Done when |
-|---|---|---|---|---|
-| 1 | Mixed-precision iterative refinement that reuses the ABS factors (implicit LX, Huang, implicit QR): `float` factors, `double` residual, stopping rules on residual, correction, divergence and number of steps | the largest gain; `refine` in `core.hpp` works in one precision and only for the generic engine | SB04 | cond sweep 1e1-1e8 in the tests, comparison with LAPACK `dsgesv` |
-| 2 | Refinement for least squares, full and deficient rank | same, for m > n | BOD02, SB04 | tables 3 and 4 of SB04 repeated |
-| 3 | Minimum-norm solution for deficient rank from implicit QR and implicit LU factors; make `least_squares_min_norm` use a stable path or document its limit | removes the cond^2 loss above | SB04 (b3, b4) | error level with `gelsd` on the rank-deficient tests |
-| 4 | 1989 arrangement of implicit QR as an option of `implicit_qr.hpp` | 3-6 times more accurate at cond 1e12, less storage | BOD89 | accuracy test at cond 1e12 |
-| 5 | Conjugate-type methods with reorthogonalisation against a limited number of previous vectors | our ABS-CG and Craig: check whether they already cover it, then add the window | SB04 (cg, cc) | tables 6 and 7 repeated, if the matrices can be found |
-| 6 | KKT variants: modified Huang, and implicit LU with the non-symmetric reduction | missing in `kkt.hpp`; low priority, no gain in accuracy seen | BOD00b | table 5 of SB04 repeated |
-| 7 | Original Fortran as a regression reference | independent check of every method | all | permission obtained; until then the comparison stays outside the repository |
+Results and tables are in `docs/ITERATIVE_REFINEMENT.md`.
 
-Items 1-4 change results that users see; 5-7 complete the replication. Timings in the reports are from the
-machines of the time, so only accuracy, iteration counts and time ratios can be compared.
+| # | Item | Status | Outcome |
+|---|---|---|---|
+| 1 | Mixed-precision iterative refinement for systems | done: `solve_refined` | error below 1e-15 up to cond 1e14; `float` factors suffice up to about 1e6 |
+| 2 | Refinement for least squares and minimum norm, full rank | done: `least_squares_refined`, `absp_dlstsq_refined` | same; with deficient rank refinement does not apply |
+| 3 | Minimum norm for deficient rank; stable `least_squares_min_norm` | done, also from implicit QR and implicit LX | level with `dgelsd`; implicit LX loses about one digit |
+| 4 | 1989 form of implicit QR | done: option `gram_schmidt` | 2-8 times more accurate when the residual is small, no difference otherwise |
+| 5 | CG and Craig with limited reorthogonalisation | done: `reorth_vectors`, `reorth_first` | keeping the first vectors beats keeping the last ones |
+| 6 | KKT variants | done: `solve_kkt_one_sided`, `solve_kkt_huang` | no gain in accuracy; Huang is much worse when G is ill conditioned |
+| 7 | Original Fortran as a regression reference | **waiting for permission** | until then the comparison stays outside the repository |
+
+Not done: tables 3, 4, 6 and 7 of SB04 with their own data. The Harwell-Boeing matrices of tables 6 and 7 could not be downloaded.

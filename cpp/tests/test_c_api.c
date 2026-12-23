@@ -87,11 +87,45 @@ static void test_systems(int m, int n) {
     sprintf(text, "dlstsq %dx%d", m, n);
     check(absp_dlstsq(m, n, K, A, lda, B, ldb, -1, X, ldx, &rank) == ABSP_OK && rank == small &&
           residual(m, n, K, A, lda, X, ldx, B, ldb, 1) < 1e-9, text);
+    {                                                   /* the same solution, refined */
+        double change[K], d = 0;
+        check(absp_dlstsq_refined(m, n, K, A, lda, B, ldb, -1, Y, ldx, &rank, change) == ABSP_OK && rank == small &&
+              change[0] < 1e-9 && change[1] < 1e-9, "  dlstsq_refined converges");
+        for (c = 0; c < K; ++c)
+            for (j = 0; j < n; ++j) d = fmax(d, fabs(X[j + c * ldx] - Y[j + c * ldx]));
+        check(d < 1e-9, "  and agrees with dlstsq");
+    }
     if (m > n)
         check(absp_dsolve(m, n, K, A, lda, B, ldb, -1, -1, X, ldx, NULL) == ABSP_INCOMPATIBLE &&
               absp_dminnorm(m, n, K, A, lda, B, ldb, -1, -1, X, ldx, NULL) == ABSP_INCOMPATIBLE &&
               strstr(absp_last_error(), "incompatible") != NULL, "  incompatible systems reported");
     free(A), free(B), free(X), free(Y), free(x0), free(copy);
+}
+
+/* Integer data with a known solution: the Hilbert matrix of order 8 times 360360, cond 1.5e10. */
+static void test_refined(void) {
+    enum { N = 8 };
+    double A[2 * N * N], b[2 * N], x[2 * N], change, before = 0, after = 0;
+    absp_int rank;
+    int i, j;
+    const double singular[] = {1, 2, 3, 2, 4, 6}, rhs[] = {1, 2, 4};
+    for (i = 0; i < N; ++i) {
+        b[i] = i + 1, b[N + i] = -i - 1;                /* orthogonal to the columns of (A; A) */
+        for (j = 0; j < N; ++j) {
+            A[i + 2 * N * j] = A[N + i + 2 * N * j] = 360360 / (i + j + 1);
+            b[i] += A[i + 2 * N * j] * (j - 3), b[N + i] += A[i + 2 * N * j] * (j - 3);
+        }
+    }
+    absp_dlstsq(2 * N, N, 1, A, 2 * N, b, 2 * N, 1e-14, x, N, NULL);
+    for (j = 0; j < N; ++j) before = fmax(before, fabs(x[j] - (j - 3)));
+    check(absp_dlstsq_refined(2 * N, N, 1, A, 2 * N, b, 2 * N, -1, x, N, &rank, &change) == ABSP_OK && rank == N, "refined least squares, cond 1e10");
+    for (j = 0; j < N; ++j) after = fmax(after, fabs(x[j] - (j - 3)));
+    printf("      error %.1e, without refinement %.1e, estimated %.1e\n", after, before, change);
+    check(after < 1e-14 && before > 1e-10 && change > before / 100 && change < before * 100, "  exact to the last digits, and the error before is estimated");
+    check(absp_dlstsq_refined(3, 2, 1, singular, 3, rhs, 3, -1, x, 2, &rank, &change) == ABSP_NOT_CONVERGED && rank == 1 &&
+          change != change && fabs(x[1] - 2 * x[0]) < 1e-14, "  deficient rank: status, and the ordinary solution");
+    check(absp_dlstsq_refined(3, 2, 1, singular, 2, rhs, 3, -1, x, 2, &rank, &change) == -5, "  invalid argument");
+    check(absp_dlstsq_refined(0, 2, 1, NULL, 1, NULL, 1, -1, x, 2, &rank, NULL) == 0 && x[0] == 0 && x[1] == 0, "  no equations");
 }
 
 static void test_small(void) {
@@ -515,6 +549,7 @@ int main(void) {
     test_systems(90, 90);
     test_systems(120, 50);
     test_systems(50, 120);
+    test_refined();
     test_small();
     test_deficient(60, 60, 30);
     test_deficient(200, 200, 130);

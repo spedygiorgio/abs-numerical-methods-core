@@ -557,5 +557,16 @@ int main() {
     test_constraints();
     test_step_halving();
     test_sizes();
+    // Implicit LX with column pivoting: the new part of row 2 is just above the tolerance as a whole, but each of its
+    // entries is below.  It is a new equation, not a breakdown.
+    {
+        absla::Matrix A(3, 400);
+        A(0, 0) = A(1, 0) = A(2, 1) = 1.0;
+        for (std::size_t j = 1; j < 400; ++j) A(1, j) = 8e-13;
+        absla::ImplicitOptions o;
+        o.dep_tol = 1e-11;
+        const auto r = absla::solve_implicit(A, {1.0, 1.0, 5.0}, o);
+        check(r.compatible && r.rank == 3 && std::fabs(r.x[1] - 5.0) < 1e-12, "implicit LX: a small new part spread over many columns is not a breakdown");
+    }
     return finish();
 }

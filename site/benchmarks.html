@@ -37,6 +37,7 @@
       <tr><th>Linear inequalities<br><span class="note">against our own Goldfarb-Idnani</span></th><td>Slower, but it proves with a checked certificate that there is no solution.</td></tr>
       <tr><th>Nonlinear equations<br><span class="note">against Newton, Broyden</span></th><td>Mixed: fewer derivatives on some problems. With damping, slightly more robust than Newton overall, much less on ill-conditioned problems.</td></tr>
       <tr><th>Dense systems and least squares<br><span class="note">against LAPACK</span></th><td>Same accuracy, equal speed at best.</td></tr>
+      <tr><th>Exact data, ill-conditioned matrix<br><span class="note">against LAPACK</span></th><td><b>Better</b> with iterative refinement: all digits correct up to condition number 1e14. Refinement works on any factorisation, not only on ABS.</td></tr>
       <tr><th>Quadratic programming<br><span class="note">against quadprog</span></th><td>Same method, about 1.4 times slower.</td></tr>
       <tr><th>Sparse direct solves<br><span class="note">against UMFPACK</span></th><td>Much worse: 20 to 140 times slower.</td></tr>
       <tr><th>Integer systems<br><span class="note">not compared with other libraries</span></th><td>Exact answers. Specialised libraries are expected to be much faster.</td></tr>
@@ -87,6 +88,20 @@
   <p class="note">Least squares systems are 4000 × 2000.</p>
 </section>
 <section>
+  <h2>Iterative refinement</h2>
+  <p>The error of a direct method grows with the condition number of the matrix, for ABS and LAPACK alike. The original Bergamo codes corrected the solution with a residual computed in more digits. We extended the idea to twice the double precision.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Condition number</th><th>ABS LX</th><th>LAPACK LU</th><th>LAPACK, mixed precision</th><th>ABS, refined</th></tr></thead>
+    <tbody>
+      <tr><th>1e2</th><td>5e-15</td><td>4e-15</td><td>3e-15</td><td><b>below 1e-16</b></td></tr>
+      <tr><th>1e6</th><td>2e-11</td><td>9e-12</td><td>1e-11</td><td><b>below 1e-16</b></td></tr>
+      <tr><th>1e10</th><td>2e-7</td><td>6e-8</td><td>6e-8</td><td><b>below 1e-16</b></td></tr>
+      <tr><th>1e14</th><td>9e-4</td><td>4e-4</td><td>4e-4</td><td><b>below 1e-16</b></td></tr>
+    </tbody></table></div>
+  <p class="note">Median relative error on 11 random 60 × 60 systems. The reference is the refined solution with double precision factors. Independent tests on integer Hilbert matrices with a known solution, up to condition number 1.6e13, find no error. The same holds for least squares.</p>
+  <p>The digits are correct for the numbers you enter. They add nothing if your data are measurements with a few correct digits. The functions are in the development version, 2.1.0: see <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/ITERATIVE_REFINEMENT.md"><code>docs/ITERATIVE_REFINEMENT.md</code></a>.</p>
+</section>
+<section>
   <h2>Changing a problem already solved</h2>
   <p>A constraint leaves, a row or column changes: the ABS matrices can be updated instead of rebuilt.</p>
   <div class="scroll"><table class="wide">
@@ -129,7 +144,7 @@
 </section>
 <section>
   <h2>Reproduce the numbers</h2>
-  <p>Highlighted cells mark the best time or count in each row. Times come from a small machine with 4 cores and will differ on yours. The programs are in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/cpp/examples"><code>cpp/examples</code></a>, the saved outputs in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs/results"><code>docs/results</code></a>, and the detailed reports, in Italian, in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs"><code>docs</code></a>.</p>
+  <p>Highlighted cells mark the best time, count or error in each row. Times come from a small machine with 4 cores and will differ on yours. The programs are in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/cpp/examples"><code>cpp/examples</code></a>, the saved outputs in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs/results"><code>docs/results</code></a>, and the detailed reports, in Italian, in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs"><code>docs</code></a>.</p>
 </section>
 </div>
 </main>

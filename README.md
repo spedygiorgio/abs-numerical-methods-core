@@ -144,7 +144,8 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
-| `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
+| `iterative_refinement.hpp` | **solutions correct to about 15 digits** for the numbers given, up to condition numbers of about 1e14: `solve_refined` (systems), `least_squares_refined` (least squares and minimum norm). Factors in `float` or `double`, residual in twice the working precision. Results in `docs/ITERATIVE_REFINEMENT.md` |
+| `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors, the Gram-Schmidt form of 1989 and minimum-norm solutions. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
 | `two_step.hpp` | two equations per step (`solve_two_step`), after Amini et al. 2004 (rank-two update) and Asadbeigi et al. 2017, with a stable rotation in place of the residual scaling. Results in `docs/TWO_STEP.md` |
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
@@ -152,8 +153,8 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `optimal_scaling.hpp` | optimally conditioned scaling vectors (Spedicato-Yang 1990) for any ABS method with `H_1 = I` (`solve_optimally_conditioned`), without `A^-T` and for rectangular systems. Results in `docs/OPTIMAL_SCALING.md` |
 | `stochastic.hpp` | `A xi = eta` with a random right-hand side (Han, Xia, Del Popolo 2001): mean and covariance of the solution and of the step lengths (`solve_stochastic`), also with a random starting point (conditional laws). Results in `docs/STOCHASTIC.md` |
 | `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
-| `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
-| `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
+| `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions for any rank (`least_squares_min_norm`, `implicit_lx_least_squares`), pseudoinverse |
+| `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, one-sided reduction, modified Huang (minimum norm when the minimiser is not unique), plus a full-system baseline |
 | `xia.hpp` | **Xia's symmetric algorithm** (`XiaAbaffian`: Huang with `H_1 = G^-1`), rows added and removed in O(n^2), BFGS update of `G` |
 | `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), nearest feasible point |
 | `feasible_direction.hpp` | smooth `f` with linear constraints (`minimize_linear_constraints`): Wolfe, Rosen and Xia as one ABS class. Results of the three headers in `docs/XIA_FEASIBLE_DIRECTIONS.md` |
@@ -162,7 +163,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `linear_inequalities.hpp` | a point with `A x = b`, `C x <= d`, any size and rank, or a certificate that none exists (after Pang, Spedicato, Xia, Wang 2007). Results of the two headers in `docs/LINEAR_INEQUALITIES.md` |
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
-| `krylov.hpp` | textbook CG (optionally with full re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
+| `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
@@ -175,7 +176,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 31 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 32 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -185,8 +186,10 @@ All code is commented for readers who do not know the ABS literature.
   Krylov minimum residual, Huang is minimum norm with orthogonal directions, weighted Huang equals
   `G^-1 A^T (A G^-1 A^T)^-1 b`, implicit QR has orthogonal `v_i`.
 * `test_least_squares`: Algorithms 1-6 against Householder QR; rank-deficient (minimum norm,
-  Moore-Penrose conditions) and underdetermined cases.
-* `test_kkt`: null-space and full-system solvers against dense LU, positive definite and indefinite `G`,
+  Moore-Penrose conditions) and underdetermined cases; four methods on known solutions of any shape and rank up to cond 1e10.
+* `test_iterative_refinement`: integer Hilbert matrices with a known solution, cond up to 1.6e13, exact to the last digits for
+  systems, least squares and minimum norm; fallback from `float` to `double`; extreme scaling; dependent and incompatible rows.
+* `test_kkt`: null-space, one-sided, modified Huang and full-system solvers against dense LU, positive definite and indefinite `G`,
   redundant and incompatible constraints.
 * `test_explicit_inequalities`, `test_linear_inequalities`: the statements of the two papers one by one;
   3000 degenerate integer systems where every answer is proved, by substitution or by a Farkas certificate.

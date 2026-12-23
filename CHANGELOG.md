@@ -25,6 +25,9 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
   redundant equation look incompatible; a contradiction in an equation in small units is no longer hidden by a large
   right-hand side of another one; `IncrementalLx` recovers its accuracy after an ill-conditioned matrix
   (it stores n^2 more numbers); a matrix whose size overflows is refused.
+* `absla::least_squares_min_norm` lost accuracy like cond(A)^2 (no correct digit at 1e10). It now uses Algorithm 5 of
+  Spedicato-Bodon 1993 and is as accurate as LAPACK `dgelsd`. The old algorithm is `least_squares_extended_system`.
+* `absla::solve_implicit` with column pivoting could stop at an equation whose new part is just above the tolerance.
 * The default tolerance for dependence of the streams is now 1e-10. They must take the equations in the order given,
   and with 1e-11 the rank was wrong in about 2 random matrices of deficient rank out of 1000.
 
@@ -36,7 +39,7 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
   `NormalEquationsResult::dependent_rows` (`redundant_rows`), `DiophantineResult::dependent_rows` and `failed_row`
   (`redundant`, `failed_equation`), `LpOptions::max_iter` (`max_iterations`), `NonlinearOptions::xtol` (`tol_x`).
 
-**C interface**, 12 new functions
+**C interface**, 13 new functions
 
 * `absp_dqp`: convex quadratic programming with equations and inequalities.
 * `absp_dfeasible`: a point that satisfies equations and inequalities, or a proof that none exists.
@@ -44,6 +47,7 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
   `absp_dstream_set_rhs` remove an equation, change the matrix by a rank-one term and replace the right-hand sides.
 * `absp_isolve`, `absp_ihermite`: integer solutions and Hermite normal form, exact. The results are objects of the new
   type `absp_integers`, which holds numbers of any size.
+* `absp_dlstsq_refined`: least squares, minimum norm or square systems of full rank, correct to about 15 digits.
 * `absp_dstochastic`: mean and covariance of the solution of a system with a random right-hand side.
 * New status codes 4, 5 and 6.
 
@@ -54,6 +58,10 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
 
 **`absla`, header-only C++17 library**
 
+* Ideas from the original Bergamo codes, implemented from the formulas (`docs/ITERATIVE_REFINEMENT.md`): iterative
+  refinement with factors in `float` or `double` (`solve_refined`, `least_squares_refined`); implicit QR in the form of 1989
+  (`gram_schmidt`) and with minimum norm (`min_norm`); `implicit_lx_least_squares`; CG and Craig with limited
+  re-orthogonalisation (`reorth_vectors`, `reorth_first`); `solve_kkt_one_sided`, `solve_kkt_huang`.
 * Linear systems with a random right-hand side: law of the solution for any ABS method (`stochastic.hpp`).
 * Nonlinear equations from poor starting points (`solve_nonlinear_robust`): damping, automatic order of the
   equations, fallback step (`docs/NONLINEAR_ROBUST.md`).

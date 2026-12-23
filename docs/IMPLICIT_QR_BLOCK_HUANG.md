@@ -154,4 +154,5 @@ danno per MHUANGBLOCK errori simili e residui più piccoli: in singola precision
 - Versione a blocchi dell'implicit QR (stessa tecnica del punto 2, applicata alle colonne).
 - Recuperare Spedicato-Bodon 1992 (Ricerca Operativa 22), o il report DMSIA 89/13 con lo stesso titolo, per
   gli esperimenti. I codici originali (DMSIA 89/14 e 24/2000) sono stati trovati e confrontati.
-- Variante del 1989 (DMSIA 89/14): 3-6 volte più accurata della nostra a cond 1e12.
+
+La variante del 1989 (DMSIA 89/14) ora è l'opzione `gram_schmidt`: misure in `docs/ITERATIVE_REFINEMENT.md`.

@@ -3,6 +3,7 @@ absp_dfeasible
 absp_dkkt
 absp_dlp
 absp_dlstsq
+absp_dlstsq_refined
 absp_dminnorm
 absp_dnullspace
 absp_dqp

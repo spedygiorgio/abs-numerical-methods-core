@@ -19,6 +19,8 @@
 //                      ABS method (Amini 2004); for repeated changes see incremental.hpp
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
 //   least_squares.hpp  least-squares and pseudoinverse algorithms of Spedicato & Bodon (1993)
+//   iterative_refinement.hpp  all the digits of a double: factors in float or double, residual in twice the
+//                      precision                        (solve_refined, least_squares_refined)
 //   normal_equations.hpp  A A^T x = b without forming A A^T (interior point methods)
 //   linear_programming.hpp  interior point method for LP, with Cholesky or ABS linear algebra
 //   explicit_inequalities.hpp  all the solutions of A x <= b (m <= n) with a formula, and the LP
@@ -79,6 +81,7 @@
 #include "limited_memory.hpp"
 #include "linear_inequalities.hpp"
 #include "linear_programming.hpp"
+#include "iterative_refinement.hpp"
 #include "kkt.hpp"
 #include "kkt_sparse.hpp"
 #include "krylov.hpp"

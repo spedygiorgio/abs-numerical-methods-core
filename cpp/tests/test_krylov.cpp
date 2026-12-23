@@ -124,5 +124,36 @@ int main() {
         const SparseMatrix T = SparseMatrix::from_triplets(2, 2, {{0, 0, 1.0}, {0, 0, 2.0}, {1, 1, 5.0}});
         check(T.nnz() == 2 && T.val[0] == 3.0, "from_triplets sums duplicated entries");
     }
+    // ---- limited re-orthogonalisation of CG and Craig --------------------------------------------
+    {
+        const std::size_t n = 60;                         // SPD with eigenvalues from 1e-6 to 1: CG needs more than n steps
+        const Matrix U = MgsFactorization(random_matrix(n, n, 91)).Q;
+        Matrix A(n, n);
+        for (std::size_t k = 0; k < n; ++k)
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j) A(i, j) += U(i, k) * std::pow(1e-6, (double)k / (n - 1)) * U(j, k);
+        const Vector b = matvec(A, random_vector(n, 92));
+        IterativeOptions o;
+        o.tol = 1e-10, o.max_iter = 2000;
+        using Solver = IterativeResult (*)(const Matrix&, const Vector&, IterativeOptions);
+        for (Solver solver : {static_cast<Solver>(cg<Matrix>), static_cast<Solver>(craig<Matrix>)}) {
+            const IterativeResult plain = solver(A, b, o);
+            IterativeOptions full = o;
+            full.reorthogonalize = true;
+            const IterativeResult r = solver(A, b, full);
+            check(r.converged && r.iterations <= n + 2 && r.iterations < plain.iterations,
+                  r.method + ": " + std::to_string(r.iterations) + " steps, without " + std::to_string(plain.iterations));
+            full.reorthogonalize_directions = true;
+            const IterativeResult both = solver(A, b, full);
+            check(both.converged && both.iterations <= n + 2, both.method + ": " + std::to_string(both.iterations) + " steps");
+            full.reorth_vectors = 5000;                   // a limit never reached changes nothing
+            check(solver(A, b, full).x == both.x, both.method + ": the limit is not reached, same numbers");
+            for (bool first : {false, true}) {
+                full.reorth_vectors = 10, full.reorth_first = first;
+                const IterativeResult w = solver(A, b, full);
+                check(w.iterations <= plain.iterations && w.memory_doubles <= 3 * n + 30 * n, w.method + ": " + std::to_string(w.iterations) + " steps, bounded memory");
+            }
+        }
+    }
     return finish();
 }

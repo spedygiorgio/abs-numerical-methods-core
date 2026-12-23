@@ -118,5 +118,27 @@ int main() {
                   std::string(vname[f]) + ": basic least-squares solution (x_5 = 0, A^T r = 0)");
         }
     }
+    // ---- (6) the Gram-Schmidt form (Bodon 1989): same vectors, smaller error at high condition numbers --
+    {
+        const Matrix A = random_matrix(30, 12, 61);
+        const Vector b = random_vector(30, 62);
+        ImplicitQrOptions o;
+        o.gram_schmidt = true;
+        const ImplicitQrResult g = implicit_qr_least_squares(A, b, o), a = implicit_qr_least_squares(A, b);
+        double d = 0;
+        for (std::size_t t = 0; t < 12; ++t) d = std::max({d, max_abs_diff(g.P[t], a.P[t]), max_abs_diff(g.V[t], a.V[t])});
+        check(d < 1e-12 && max_abs_diff(g.x, a.x) < 1e-12, "Gram-Schmidt form: same P, V and x (" + num(d) + ")");
+        Vector ratio;
+        for (unsigned seed = 0; seed < 11; ++seed) {
+            const Matrix H = with_condition(60, 20, 1e12, 70 + 3 * seed);
+            const Vector xs = random_vector(20, 80 + seed), h = matvec(H, xs);
+            o.dep_tol = 0;
+            ImplicitQrOptions p;
+            p.dep_tol = 0;
+            ratio.push_back(rel_err(implicit_qr_least_squares(H, h, p).x, xs) / rel_err(implicit_qr_least_squares(H, h, o).x, xs));
+        }
+        std::sort(ratio.begin(), ratio.end());
+        check(ratio[5] > 1.5, "cond 1e12: error smaller by a factor " + num(ratio[5]) + " (median of 11 matrices)");
+    }
     return finish();
 }

@@ -66,6 +66,18 @@ void huang_min_norm(const Huang& f, Int nrhs, const double* B, Int ldb, double* 
 Int least_squares(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb,
                   double dep_tol, double* X, Int ldx);
 
+// Full rank only: the solution of A X ~ B in the least-squares sense (of minimum norm if m < n), refined with
+// residuals in twice the working precision; absla/iterative_refinement.hpp explains the method.
+//   rank < min(m, n): nothing is computed.  Otherwise, for each right-hand side: converged[c], and change[c] = the
+//   first relative correction, an estimate of the error of the solution before refinement.
+struct Refined {
+    Int rank = 0;
+    std::vector<char> converged;
+    Array change;
+};
+Refined least_squares_refined(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb,
+                              double dep_tol, double* X, Int ldx);
+
 // True if the listed (dependent) equations hold, |a_i x - b_i| <= res_tol (|b_i| + ||a_i|| ||x||).
 bool compatible(const std::vector<Int>& rows, Int n, Int nrhs, const double* A, Int lda, const double* B,
                 Int ldb, const double* X, Int ldx, double res_tol);

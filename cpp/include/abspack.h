@@ -118,6 +118,19 @@ ABSP_API int absp_dlstsq(absp_int m, absp_int n, absp_int nrhs,
                          double dep_tol,
                          double *X, absp_int ldx, absp_int *rank);
 
+/* As absp_dlstsq, for A of FULL rank, with iterative refinement (since 2.1.0).  The error of absp_dlstsq grows
+ * with the condition number of A; X is here correct to about 15 digits, FOR THE NUMBERS STORED IN A AND B, up to a
+ * condition number of about 1e14.  Square systems are the case m = n; if m < n, X has minimum norm.
+ *   dep_tol  negative: about 1e-14, much less than elsewhere, because here A is supposed of full rank.
+ *   change   (nrhs elements, may be NULL) receives the first relative correction ||d|| / ||x|| of each column:
+ *            an estimate of the error of the solution without refinement.
+ * ABSP_NOT_CONVERGED: A is not of full rank (X is then the one of absp_dlstsq and change is NaN) or is too ill
+ *   conditioned; X has the accuracy of an ordinary method. */
+ABSP_API int absp_dlstsq_refined(absp_int m, absp_int n, absp_int nrhs,
+                                 const double *A, absp_int lda, const double *B, absp_int ldb,
+                                 double dep_tol,
+                                 double *X, absp_int ldx, absp_int *rank, double *change);
+
 /* Rank of A and a basis of its null space (A Z = 0).
  *   Z has room for n columns (n x n); only the first n - rank are written.  Z may be NULL to obtain
  *   the rank alone.  The basis is not orthogonal: it contains an identity matrix in the rows of the

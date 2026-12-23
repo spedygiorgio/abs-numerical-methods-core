@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
         run("ABS implicit QR (reproj.)", [&] { return least_squares_abs(A, b, LsMethod::ImplicitQR, [] { Options o; o.reprojections = 1; return o; }()).x; }, xs);
         run("ABS MGS factorisation (A5)", [&] { return MgsFactorization(A).solve(b); }, xs);
         run("ABS MGS, auto_tol", [&] { return MgsFactorization(A, auto_tol).solve(b); }, xs);
-        run("ABS extended system (A1)", [&] { return least_squares_min_norm(A, b).x; }, xs);
+        run("ABS extended system (A1)", [&] { return least_squares_extended_system(A, b).x; }, xs);
         run("ABS Stewart-Cholesky (A3)", [&] { return least_squares_abs(A, b, LsMethod::StewartCholesky).x; }, xs);
         run("Householder QR (ref)", [&] { return testing::ref::qr_least_squares(A, b); }, xs);
 #ifdef HAVE_LAPACKE
@@ -137,11 +137,11 @@ int main(int argc, char** argv) {
             for (std::size_t j = 0; j < n; ++j) ref[j] += c * V(j, k);
         }
         std::printf("\nRANK DEFICIENT %zux%zu, true rank %zu (exact minimum-norm solution known)\n", m, n, r);
-        run("ABS extended system (A1)", [&] { return least_squares_min_norm(A, b).x; }, ref);
-        run("ABS A1, auto_tol", [&] { return least_squares_min_norm(A, b, auto_tol).x; }, ref);
+        run("ABS extended system (A1)", [&] { return least_squares_extended_system(A, b).x; }, ref);
+        run("ABS A1, auto_tol", [&] { return least_squares_extended_system(A, b, auto_tol).x; }, ref);
         run("ABS MGS factorisation (A5)", [&] { return MgsFactorization(A).solve(b); }, ref);
         run("ABS MGS, auto_tol", [&] { return MgsFactorization(A, auto_tol).solve(b); }, ref);
-        std::printf("  ABS ranks found: A1 %zu, A5 %zu\n", least_squares_min_norm(A, b).rank, MgsFactorization(A).rank);
+        std::printf("  ABS ranks found: A1 %zu, A5 %zu\n", least_squares_extended_system(A, b).rank, MgsFactorization(A).rank);
 #ifdef HAVE_LAPACKE
         run("LAPACK dgelsd (SVD)", [&] {
             std::vector<double> a = A.data, x(m); std::copy(b.begin(), b.end(), x.begin()); std::vector<double> sv(n); lapack_int rk;
