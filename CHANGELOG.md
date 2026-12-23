@@ -21,7 +21,8 @@ The C interface of 2.1.0 is unchanged.
 
 **`absla` headers**
 
-* `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`).
+* `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`):
+  the residual was compared with the projection of `g` alone, which is then zero.
 * The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
   problems they could diverge until overflow and return NaN.
 * `gmres` returned NaN for some singular matrices.

@@ -684,6 +684,32 @@ static void test_sparse_kkt(void) {
         check(absp_dsparse_kkt(3, 1, ru, cu, upper, g, rc, cc, C, d, 0, -1, 0, p, l, NULL, NULL) == -5,
               "sparse kkt: G must be symmetric");
     }
+    {
+        /* G tridiagonal (-1, 2.5, -1), sum of the unknowns 1, and g zero or a multiple of the constraint: its projection
+         * is only rounding noise, and must not be the measure of the residual. */
+        enum { N = 1000 };
+        static absp_int row[N + 1], col[3 * N], one_row[] = {0, N}, all[N];
+        static double val[3 * N], ones[N], gg[N], pp[N], Gp[N];
+        const double one = 1;
+        absp_int q = 0, i, j, iterations;
+        int multiple;
+        for (i = 0; i < N; ++i) {
+            for (j = i > 0 ? i - 1 : 0; j < N && j <= i + 1; ++j) col[q] = j, val[q++] = i == j ? 2.5 : -1;
+            row[i + 1] = q, all[i] = i, ones[i] = 1;
+        }
+        for (multiple = 0; multiple < 3; ++multiple) {
+            double sum = 0, worst = 0, multiplier;
+            int status;
+            for (i = 0; i < N; ++i) gg[i] = 0.1 * multiple;
+            status = absp_dsparse_kkt(N, 1, row, col, val, gg, one_row, all, ones, &one, 0, -1, 0, pp, &multiplier, NULL,
+                                      &iterations);
+            for (i = 0; i < N; ++i)
+                for (sum += pp[i], Gp[i] = 0, q = row[i]; q < row[i + 1]; ++q) Gp[i] += val[q] * pp[col[q]];
+            for (i = 0; i < N; ++i) worst = fmax(worst, fabs(Gp[i] + multiplier - gg[i]));
+            check(status == 0 && iterations < 100 && fabs(sum - 1) < 1e-12 && worst < 1e-11,
+                  "sparse kkt, g is a multiple of the constraint");
+        }
+    }
 }
 
 /* ---- nonlinear problems ------------------------------------------------------------------------- */
