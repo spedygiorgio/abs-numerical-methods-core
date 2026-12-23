@@ -50,7 +50,8 @@ int status = absp_dsolve(2, 2, 1, A, 2, b, 2, -1, -1, x, 2, &rank);
 if (status != 0) puts(absp_last_error());
 ```
 
-From Python use the package in [`python/`](../python/README.md). Its module `_capi.py` is also an example of a
+From Python use the package
+[abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python). Its module `_capi.py` is also an example of a
 binding: it declares the functions with `ctypes` and translates the status codes into exceptions.
 
 ### Constraints: `absp_dqp` and `absp_dfeasible`

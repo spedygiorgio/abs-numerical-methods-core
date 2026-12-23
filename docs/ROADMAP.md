@@ -125,7 +125,7 @@ Later extensions:
 5. **Limited-memory (R3) and block (R5)** forms; performance work (BLAS-3 blocking). Blocked LX DONE; block modified Huang DONE (Bodon 1993 table repeated, `docs/IMPLICIT_QR_BLOCK_HUANG.md`); detailed plan for comparisons, sparsity and limited memory in `PLAN_COMPARISONS_SPARSE_LIMITED_MEMORY.md`.
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
 7. **Packaging**: compiled library `abspack` with a stable C interface and CI on three systems
-   DONE (`docs/C_API.md`); Python package on top of the C interface DONE (`python/`, with `ctypes`);
+   DONE (`docs/C_API.md`); Python package on top of the C interface DONE (repository `abs-numerical-methods-python`, with `ctypes`);
    next: R package, documentation, possible Rust port, then contact with open-source projects depending on where
    ABS shows an advantage.
 
