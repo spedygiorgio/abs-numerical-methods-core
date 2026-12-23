@@ -4,6 +4,12 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Unreleased
+
+**`absla`, header-only C++17 library**
+
+* Linear systems with a random right-hand side: law of the solution for any ABS method (`stochastic.hpp`).
+
 ## 2.0.0
 
 First release. The number 2 marks a new library: ABSPACK was the name of the Fortran codes of the ABS group

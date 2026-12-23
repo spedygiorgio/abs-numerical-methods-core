@@ -122,6 +122,10 @@ endif()
 add_executable(benchmark_optimal_scaling benchmark_optimal_scaling.cpp)
 target_link_libraries(benchmark_optimal_scaling absla)
 
+# Systems with a random right-hand side (stochastic.hpp): Han, Xia, Del Popolo 2001
+add_executable(stochastic_systems stochastic_systems.cpp)
+target_link_libraries(stochastic_systems absla)
+
 # The compiled library, through its C interface, against LAPACK
 add_executable(benchmark_abspack benchmark_abspack.cpp)
 target_link_libraries(benchmark_abspack abspack)

@@ -13,6 +13,7 @@
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
 //   two_step.hpp       two equations per step, rank-two update of the Abaffian  (solve_two_step)
 //   optimal_scaling.hpp  optimally conditioned scaling vectors for any ABS method
+//   stochastic.hpp     A xi = eta with a random right-hand side: law of the solution (solve_stochastic)
 //                      (Spedicato-Yang 1990)                 (solve_optimally_conditioned)
 //   rank_one.hpp       general solution of (A + u v^T) x = b from the one of A x = b, for any scaled
 //                      ABS method (Amini 2004); for repeated changes see incremental.hpp
@@ -76,6 +77,7 @@
 #include "rank_one.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
+#include "stochastic.hpp"
 #include "subclasses.hpp"
 #include "two_step.hpp"
 #include "xia.hpp"
