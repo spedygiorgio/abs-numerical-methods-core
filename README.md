@@ -140,6 +140,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | Header | Content |
 |---|---|
 | `matrix.hpp` | tiny dense `Matrix` / `Vector` and BLAS-1/2 helpers |
+| `level2.hpp` | the matrix-vector loops shared by the methods that take one equation at a time; the compiled library passes them to the BLAS |
 | `core.hpp` | the generic scaled ABS engine `solve_generic`, `Parameters`, reprojection, `refine` |
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |

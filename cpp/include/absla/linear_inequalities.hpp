@@ -59,6 +59,7 @@
 #include <vector>
 
 #include "implicit_lx.hpp"
+#include "level2.hpp"
 
 namespace absla {
 
@@ -111,13 +112,13 @@ public:
     // removes the rounding errors of the first ("reprojection").
     void project(Vector& v, Vector& c) const {
         c.assign(k_, 0.0);
-        for (int pass = 0; pass < 2; ++pass)
-            for (std::size_t i = 0; i < k_; ++i) {
-                const double f = dot(Q_.row(i), v.data(), n_);
-                c[i] += f;
-                const double* q = Q_.row(i);
-                for (std::size_t j = 0; j < n_; ++j) v[j] -= f * q[j];
-            }
+        Vector f(k_);
+        for (int pass = 0; pass < 2; ++pass) {
+            std::fill(f.begin(), f.end(), 0.0);
+            add_product(1.0, Q_.data.data(), k_, n_, n_, v.data(), f.data());
+            add_product_T(-1.0, Q_.data.data(), k_, n_, n_, f.data(), v.data());
+            for (std::size_t i = 0; i < k_; ++i) c[i] += f[i];
+        }
     }
     // One Huang step with row a.  False (nothing done) if a depends on the rows held.
     bool add(const double* a, double dep_tol) {
@@ -252,8 +253,9 @@ inline MinimaxResult minimize_max(const Matrix& G, Vector value, std::size_t max
         }
         // How far can we go?  Row i decreases at speed -(g_i^T w_y), the maximum at `speed`.
         double step = inf;
+        std::fill(slope.begin(), slope.end(), 0.0);
+        add_product(1.0, G.data.data(), m, d, d, w.data(), slope.data());
         for (std::size_t i = 0; i < m; ++i) {
-            slope[i] = dot(G.row(i), w.data(), d);
             const double gain = slope[i] + speed;            // > 0: row i catches up with the maximum
             if (in[i] || gain <= tiny * size[i] * std::sqrt(speed)) continue;
             step = std::min(step, std::max(0.0, out.value - value[i]) / gain);
@@ -275,9 +277,10 @@ inline MinimaxResult minimize_max(const Matrix& G, Vector value, std::size_t max
         }
         for (std::size_t j = 0; j < d; ++j) out.y[j] += step * w[j];
         // The values are computed again from y now and then, against the accumulation of errors.
-        if (out.steps % 32 == 0)
-            for (std::size_t i = 0; i < m; ++i) value[i] = start[i] + dot(G.row(i), out.y.data(), d);
-        else
+        if (out.steps % 32 == 0) {
+            value = start;
+            add_product(1.0, G.data.data(), m, d, d, out.y.data(), value.data());
+        } else
             for (std::size_t i = 0; i < m; ++i) value[i] += step * slope[i];
         const double before = out.value;
         out.value = *std::max_element(value.begin(), value.end());
@@ -406,16 +409,20 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
     Matrix G(k, free);
     Vector e;
     const double zmax = largest(Z.data);
+    Vector zrow(n, 0.0);                                     // norms of the rows of Z
+    for (std::size_t j = 0; j < n && free; ++j) zrow[j] = norm(Z.row(j), free);
     for (std::size_t i = 0; i < k; ++i) {
         double* g = free ? G.row(rows.size()) : nullptr;
         std::fill(g, g + free, 0.0);                         // a row skipped below leaves rounding errors here
         double terms = 0;                                    // size of what is summed in Z^T c_i
-        for (std::size_t j = 0; j < n; ++j) {
-            const double cij = C(i, j);
-            if (cij == 0) continue;
-            for (std::size_t t = 0; t < free; ++t) g[t] += cij * Z(j, t);
-            terms = std::max(terms, std::fabs(cij) * (free ? norm(Z.row(j), free) : 0.0));
-        }
+        for (std::size_t j = 0; j < n; ++j) terms = std::max(terms, std::fabs(C(i, j)) * zrow[j]);
+        // Rows with few unknowns, as the bounds x_j >= 0, use few rows of Z.
+        std::size_t used = 0;
+        for (std::size_t j = 0; j < n; ++j) used += C(i, j) != 0;
+        if (4 * used > n) detail::add_product_T(1.0, Z.data.data(), n, free, free, C.row(i), g);
+        else
+            for (std::size_t j = 0; j < n; ++j)
+                for (std::size_t t = 0; t < free && C(i, j) != 0; ++t) g[t] += C(i, j) * Z(j, t);
         const double l = free ? norm(g, free) : 0.0;
         // The entries of Z that should be zero are rounding errors, and `terms` does not see it when c_i has only
         // such unknowns: a very small g is examined again.
@@ -446,7 +453,10 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
     // ---- Stage II: minimise the largest violation ----------------------------------------------------
     Vector q(free, 0.0), value = e;
     const std::size_t max_steps = opt.max_steps ? opt.max_steps : 200 + 20 * (kr + free);
-    auto refresh = [&] { for (std::size_t i = 0; i < kr; ++i) value[i] = e[i] + dot(G.row(i), q.data(), free); };
+    auto refresh = [&] {
+        value = e;
+        detail::add_product(1.0, G.data.data(), kr, free, free, q.data(), value.data());
+    };
     auto f = [&] { return kr ? *std::max_element(value.begin(), value.end()) : -1.0; };
 
     if (opt.stage_two == InequalityOptions::StageTwo::ParallelBlocks && free > 1) {

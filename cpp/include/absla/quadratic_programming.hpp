@@ -75,6 +75,13 @@ struct UnitRows {
         }
     }
     double slack(std::size_t i, const Vector& x) const { return dot(A.row(i), x.data(), A.cols) - b[i]; }
+    // All of them together: A x - b.
+    Vector slacks(const Vector& x) const {
+        Vector s(A.rows);
+        for (std::size_t i = 0; i < A.rows; ++i) s[i] = -b[i];
+        add_product(1.0, A.data.data(), A.rows, A.cols, A.cols, x.data(), s.data());
+        return s;
+    }
     // The violation (>= 0) of row i.
     double violation(std::size_t i, const Vector& x) const {
         const double s = slack(i, x);
@@ -190,8 +197,9 @@ inline QpResult dual_active_set(XiaAbaffian& xia, const Vector& g, const UnitRow
     while (feasible && out.iterations < limit) {
         std::size_t worst = m;
         double most = 0;
+        const Vector slack = c.slacks(x);
         for (std::size_t i = c.equalities; i < m; ++i) {
-            const double v = in[i] ? 0.0 : c.violation(i, x);
+            const double v = in[i] ? 0.0 : -slack[i];
             if (v > most && v > accepted(i)) most = v, worst = i;
         }
         if (worst == m) break;                               // nothing violated: optimal
