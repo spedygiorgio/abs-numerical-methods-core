@@ -154,5 +154,8 @@ Tutti e tre risolvono sette problemi di Hock-Schittkowski a vincoli lineari (HS2
 - Se un'equazione ridondante viene saltata da `IncrementalLx` e poi si toglie una di quelle da cui
   dipendeva, l'equazione saltata non rientra da sola. I due risolutori di questo documento tengono
   conto delle disuguaglianze controllandole tutte a ogni passo.
-- Dalla versione 2.1 `solve_qp` è anche in C (`absp_dqp`) e in Python (`qp`). `minimize_linear_constraints`, che vuole
-  una funzione dell'utente, resta solo in C++.
+- Dalla versione 2.1 `solve_qp` è anche in C (`absp_dqp`) e in Python (`qp`), dalla 2.2 anche `minimize_linear_constraints` con il
+  metodo di Xia (`absp_dminimize`).
+- Il criterio di arresto di Xia non dipende dalle unità di misura. Su 108.000 problemi casuali con f moltiplicata per 1e-12, 1 o 1e12 e
+  x per 1e-9, 1 o 1e9, 7 finiscono senza raggiungere la tolleranza. Sui 64.800 quadratici convessi nessun
+  risultato dato per buono è sbagliato. Prima, con gradienti piccoli, il punto iniziale era quasi sempre preso per soluzione.
