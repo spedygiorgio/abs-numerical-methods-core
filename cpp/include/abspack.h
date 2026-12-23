@@ -9,6 +9,8 @@
  *   Matrices    COLUMN-MAJOR as in LAPACK, Fortran, R and Julia: element (i,j), counted from 0, is
  *               A[i + j*lda], with lda >= max(1, number of rows).
  *   Integers    absp_int is always 64 bits, on every platform and with every BLAS.
+ *   Exactness   the functions absp_i<operation> work on INTEGERS and are exact: no tolerance, no rounding,
+ *               no overflow.
  *   Inputs      are never modified (they are const) and must not overlap the outputs.
  *   Tolerances  a NEGATIVE value means "choose for me":
  *                 dep_tol  an equation counts as dependent on the previous ones when its new part is
@@ -32,7 +34,7 @@
 #include <stdint.h>
 
 #define ABSP_VERSION_MAJOR 2
-#define ABSP_VERSION_MINOR 0
+#define ABSP_VERSION_MINOR 1
 #define ABSP_VERSION_PATCH 0
 
 /* ABSP_STATIC must be defined by programs that link the static library on Windows (CMake does it). */
@@ -56,19 +58,24 @@ extern "C" {
 
 typedef int64_t absp_int;
 
-/* Status codes other than "-i = invalid argument i".  The values never change. */
+/* Status codes other than "-i = invalid argument i".  The values never change; a later 2.x may add some. */
 enum {
     ABSP_OK = 0,
     ABSP_INCOMPATIBLE = 1,   /* the equations contradict each other: no exact solution exists */
     ABSP_SINGULAR = 2,       /* the minimiser does not exist or is not unique (absp_dkkt) */
-    ABSP_NOT_CONVERGED = 3,  /* the iteration stopped before reaching the tolerance (absp_dlp) */
+    ABSP_NOT_CONVERGED = 3,  /* the iteration stopped before reaching the tolerance */
+    /* since 2.1.0 */
+    ABSP_NOT_POSITIVE_DEFINITE = 4,  /* the matrix G is not positive definite (absp_dqp) */
+    ABSP_NO_INTEGER_SOLUTION = 5,    /* there are real solutions, but no integer one (absp_isolve) */
+    ABSP_TOO_LARGE = 6,              /* a result does not fit in 64 bits (absp_integers_get) */
     ABSP_NO_MEMORY = -1000,
     ABSP_INTERNAL = -1001    /* unexpected failure, please report it */
 };
 
 /* ---- information ---------------------------------------------------------------------------- */
 
-/* Version of the library in use, as 10000*major + 100*minor + patch (20000 for 2.0.0). */
+/* Version of the library in use, as 10000*major + 100*minor + patch (20000 for 2.0.0).
+ * Functions marked "since 2.1.0" exist if it is at least 20100. */
 ABSP_API int absp_version(void);
 
 /* What performs the matrix products: "external BLAS" or "built-in". */
@@ -146,6 +153,43 @@ ABSP_API int absp_dlp(absp_int m, absp_int n,
                       double tol, absp_int max_iter,
                       double *x, double *y, double *objective, absp_int *iterations);
 
+/* Quadratic programming with equations AND inequalities, by a dual active-set method (Goldfarb-Idnani)
+ * whose steps are updates of Xia's form of the Abaffian.  Since 2.1.0.
+ *        minimise 1/2 x'G x - g'x   subject to   A x = b ,  C x <= d
+ *   Note the minus sign, as in absp_dkkt.
+ *   G is n x n symmetric POSITIVE DEFINITE (only its lower triangle is read); A is m x n, C is k x n;
+ *   m and k may be 0.  Redundant rows are accepted, and no feasible starting point is needed.
+ *   tol <= 0 means 1e-10: violation accepted, for rows scaled to norm 1, relative to 1 + |right-hand
+ *   side| + max|x_j|.  dep_tol is the usual test, with default 1e-10 in this function.
+ *   max_iter <= 0 means 50 + 20 (m + k + n).
+ *   y (m elements) and z (k elements) receive the multipliers: G x + A'y + C'z = g, z >= 0, and
+ *   z_i = 0 where C x < d.  y, z and iterations may be NULL.
+ *   With G = I and g = x0 the result is the point of the feasible set nearest to x0.
+ * ABSP_INCOMPATIBLE: no point satisfies the constraints (absp_dfeasible gives a proof).
+ * ABSP_NOT_POSITIVE_DEFINITE: G is not positive definite.  In both cases x, y, z are set to NaN.
+ * ABSP_NOT_CONVERGED: max_iter reached; x is the last point and violates some constraints. */
+ABSP_API int absp_dqp(absp_int n, absp_int m, absp_int k,
+                      const double *G, absp_int ldg, const double *g,
+                      const double *A, absp_int lda, const double *b,
+                      const double *C, absp_int ldc, const double *d,
+                      double tol, double dep_tol, absp_int max_iter,
+                      double *x, double *y, double *z, absp_int *iterations);
+
+/* A point that satisfies   A x = b ,  C x <= d ,   or a PROOF that there is none.  Since 2.1.0.
+ *   A is m x n, C is k x n, of any rank; m and k may be 0.  tol, dep_tol and their defaults are those of
+ *   absp_dqp.  max_iter <= 0 means 200 + 20 (k + n).
+ *   violation (may be NULL) receives the largest violation at x, for rows scaled to norm 1; 0 if none.
+ * ABSP_INCOMPATIBLE: no such point exists.  y (m elements) and z (k elements) prove it (Farkas):
+ *        A'y + C'z = 0 ,   z >= 0 ,   b'y + d'z = -1
+ *   because a solution x would give 0 = (A'y + C'z)'x <= b'y + d'z = -1.  Anyone can check these three
+ *   relations without trusting this library.  y and z may be NULL; with any other status they are zero.
+ * ABSP_NOT_CONVERGED: undecided, because of max_iter or of rounding errors.  x is the last point. */
+ABSP_API int absp_dfeasible(absp_int n, absp_int m, absp_int k,
+                            const double *A, absp_int lda, const double *b,
+                            const double *C, absp_int ldc, const double *d,
+                            double tol, double dep_tol, absp_int max_iter,
+                            double *x, double *y, double *z, double *violation);
+
 /* ---- equations arriving one at a time ------------------------------------------------------- */
 
 typedef struct absp_dstream absp_dstream;   /* opaque */
@@ -153,7 +197,9 @@ typedef struct absp_dstream absp_dstream;   /* opaque */
 /* Which solution the stream keeps up to date.  The values never change. */
 enum {
     ABSP_STREAM_BASIC = 0,    /* basic solution (implicit LX); n*n numbers of memory */
-    ABSP_STREAM_MINNORM = 1   /* minimum norm (Huang); n*rank numbers of memory */
+    ABSP_STREAM_MINNORM = 1,  /* minimum norm (Huang); n*rank numbers of memory */
+    ABSP_STREAM_EDITABLE = 2  /* basic solution, and the equations can also be removed or changed with the
+                                 three functions below; 2*n*n numbers of memory.  Since 2.1.0 */
 };
 
 /* Create a stream for n unknowns, with no equations and solution x = 0.
@@ -174,8 +220,84 @@ ABSP_API int absp_dstream_solution(const absp_dstream *stream, double *x, absp_i
 /* Basis of the null space of the equations so far; Z and ldz as in absp_dnullspace. */
 ABSP_API int absp_dstream_nullspace(const absp_dstream *stream, double *Z, absp_int ldz);
 
+/* Changing the equations of a stream created with ABSP_STREAM_EDITABLE (status -1 for the other kinds).
+ * Since 2.1.0.
+ *   The stream holds only the equations accepted as new (added = 1 in absp_dstream_add), numbered from 0
+ *   in the order in which they arrived.  k = rank is their number.  Redundant equations are not held:
+ *   if a change makes them independent again, they must be added again.
+ *   Each function costs O(n k) operations and leaves x equal to the basic solution of the new equations. */
+
+/* Remove equation i.  Those after it move back by one place. */
+ABSP_API int absp_dstream_remove(absp_dstream *stream, absp_int i);
+
+/* Change the matrix of the equations from A to A + u v', with the same right-hand sides (Amini 2004).
+ *   u has k elements, one per equation held; v has n.
+ *     one row changes      u = i-th column of the identity,  v = new row - old row
+ *     one column changes   u = new column - old column,      v = j-th column of the identity
+ *   removed (may be NULL) receives -1, or the number of an equation that has become a combination of the
+ *   others and was therefore removed.
+ * ABSP_INCOMPATIBLE: the new equations contradict each other; NOTHING is changed. */
+ABSP_API int absp_dstream_rank_one(absp_dstream *stream, const double *u, const double *v, absp_int *removed);
+
+/* Replace all the right-hand sides; b has k elements, one per equation held. */
+ABSP_API int absp_dstream_set_rhs(absp_dstream *stream, const double *b);
+
 /* Release the stream.  NULL is accepted. */
 ABSP_API void absp_dstream_free(absp_dstream *stream);
+
+/* ---- integer systems, exact ----------------------------------------------------------------- */
+
+/* All of this section: since 2.1.0.
+ * The data are 64-bit integers.  The results may be much larger, whatever the size of the data (in a
+ * Hermite form they are often as large as a determinant), so they are returned in an opaque object, a
+ * matrix of integers of ANY size.  Read it with absp_integers_get when the entries fit in 64 bits, and
+ * with absp_integers_text otherwise.  Release it with absp_integers_free. */
+typedef struct absp_integers absp_integers;   /* opaque */
+
+/* How the intermediate numbers are kept small.  The solutions are equivalent, not identical.  The values
+ * never change. */
+enum {
+    ABSP_REDUCE_EACH_STEP = 0,  /* recommended: reduce the null-space basis (LLL) after each equation */
+    ABSP_REDUCE_AT_END = 1,     /* reduce it once: short results, large intermediate numbers */
+    ABSP_REDUCE_NEVER = 2       /* the ABS method alone: faster on small problems, long results */
+};
+
+/* All the INTEGER solutions of A x = b, by the integer ABS method (Esmaeili, Mahdavi-Amiri, Spedicato
+ * 2001).  A is m x n, of any shape and rank.
+ *   x receives an n x 1 object, N an n x (n - rank) one: the integer solutions are exactly x + N q with
+ *   q an integer vector, and the columns of N are a basis of the integer null space.  x and N may be NULL
+ *   if not wanted.  rank and equation may be NULL.
+ *   equation receives -1, or the row (from 0) at which the method found that there is no solution.
+ * ABSP_INCOMPATIBLE: row `equation` contradicts the previous ones, there is no real solution either.
+ * ABSP_NO_INTEGER_SOLUTION: the rows up to `equation` have real solutions, but no integer one.
+ *   In both cases *x and *N are set to NULL, and rank counts only the rows examined. */
+ABSP_API int absp_isolve(absp_int m, absp_int n, const int64_t *A, absp_int lda, const int64_t *b,
+                         int reduction,
+                         absp_integers **x, absp_integers **N, absp_int *rank, absp_int *equation);
+
+/* Hermite normal form:  A U = [L 0],  with U an n x n integer matrix of determinant +1 or -1.
+ *   L receives an m x rank object, U an n x n one; either may be NULL.  Column j of L starts at row
+ *   pivot_rows[j]; its first entry is positive and larger than the entries on its left, which are not
+ *   negative.  With full row rank L is lower triangular.  L is unique, U is not.
+ *   pivot_rows (may be NULL) has room for m elements; the first `rank` are written. */
+ABSP_API int absp_ihermite(absp_int m, absp_int n, const int64_t *A, absp_int lda, int reduction,
+                           absp_integers **L, absp_integers **U, absp_int *rank, absp_int *pivot_rows);
+
+/* Number of rows and columns; either pointer may be NULL. */
+ABSP_API int absp_integers_size(const absp_integers *M, absp_int *rows, absp_int *columns);
+
+/* Copy all the entries into V, column-major with ldv >= max(1, rows).
+ * ABSP_TOO_LARGE: at least one does not fit in 64 bits.  V is not touched. */
+ABSP_API int absp_integers_get(const absp_integers *M, int64_t *V, absp_int ldv);
+
+/* Entry (i,j), counted from 0, in decimal digits with a possible "-" and a final zero byte.
+ *   length (may be NULL) receives the number of characters without the final zero.  Call first with
+ *   text = NULL to know it, then with size >= length + 1. */
+ABSP_API int absp_integers_text(const absp_integers *M, absp_int i, absp_int j,
+                                char *text, absp_int size, absp_int *length);
+
+/* Release the object.  NULL is accepted. */
+ABSP_API void absp_integers_free(absp_integers *M);
 
 #ifdef __cplusplus
 }
