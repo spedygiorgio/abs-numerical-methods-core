@@ -39,6 +39,7 @@
 // our derivation from the definition of the algorithm, and may differ from theirs.
 // =============================================================================================
 #pragma once
+#include <algorithm>
 #include <utility>
 
 #include "matrix.hpp"
