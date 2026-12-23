@@ -1,7 +1,7 @@
 # How to publish a version
 
-1. **Version number.** It is written in four files, which must agree: `cpp/CMakeLists.txt` (`project`),
-   `cpp/include/abspack.h` (`ABSP_VERSION_*`), `python/pyproject.toml` (without `.dev0`) and `CITATION.cff` (`version`, with the day of the release in
+1. **Version number.** It is written in three files, which must agree: `cpp/CMakeLists.txt` (`project`),
+   `cpp/include/abspack.h` (`ABSP_VERSION_*`) and `CITATION.cff` (`version`, with the day of the release in
    `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
@@ -16,6 +16,8 @@
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.
+8. **Python package.** It is in [another repository](https://github.com/spedygiorgio/abs-numerical-methods-python) and compiles
+   this library at a fixed commit: move it to the new tag, as its README explains under "Building".
 
 A DOI cannot be deleted, and the files of an archived version do not change. Zenodo receives the archive made by
 GitHub: what must stay out of it is listed in `.gitattributes` (`export-ignore`). To see what goes in:

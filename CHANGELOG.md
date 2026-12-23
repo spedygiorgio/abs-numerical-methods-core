@@ -49,8 +49,8 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
 
 **Python package**
 
-* `qp`, `feasible`, `isolve`, `hermite`, and `Stream(n, "editable")` with `remove`, `rank_one` and `set_rhs`.
-* `stochastic`.
+* Moved to its own repository, [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python),
+  with its own changelog.
 
 **`absla`, header-only C++17 library**
 
@@ -73,7 +73,7 @@ in Bergamo, from which no code is taken.
 * Matrix products by an external BLAS, or built in. Shared or static library, CMake package and pkg-config file.
 * Tested on Linux, macOS and Windows.
 
-**Python package `abspack`** (`python/README.md`)
+**Python package `abspack`** (folder `python/`)
 
 * All the functions of the C interface on NumPy arrays, with exceptions in place of status codes.
 

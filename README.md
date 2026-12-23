@@ -43,8 +43,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
-| `python/` | Python package `abspack`, built on the compiled library (`python/README.md`) |
-| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`) |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
 
 ## The C++ library (`cpp/`)
 
@@ -483,7 +482,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear least squares: quasi-Newton correction of the second-order term, variable ordering (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
-- R package on the C interface, like the Python one (`python/`); possible Rust port of the same API.
+- R package on the C interface, like the [Python one](https://github.com/spedygiorgio/abs-numerical-methods-python); possible Rust port of the same API.
 
 ## Licence
 
