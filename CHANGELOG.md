@@ -4,6 +4,14 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not released
+
+* `absla::solve_refined`: a singular matrix could be taken for a regular one, with a wrong rank and `converged = true`
+  (189 cases in 4000 integer matrices of rank n-1).
+* `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before
+  factorising again in `double`. Up to about half the time if few singular values are small, about 10% more otherwise
+  (`docs/ITERATIVE_REFINEMENT.md`).
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
