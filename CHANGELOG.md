@@ -4,6 +4,29 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## 2.2.0 (not released yet)
+
+The C interface of 2.1.0 is unchanged.
+
+**C interface**, 6 new functions: methods that so far existed only in C++
+
+* `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
+  equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
+* `absp_dsparse_krylov`, `absp_dkrylov`: CG, GMRES, LSQR, Craig and their ABS forms, for a sparse matrix or for one known only through its
+  products with vectors. The residual is computed again from the solution before declaring success.
+* `absp_dsparse_kkt`: sparse quadratic programming with few equality constraints.
+* `absp_dnonlinear`: systems of nonlinear equations.
+* `absp_dnonlinear_lstsq`: nonlinear least squares.
+* New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
+
+**`absla` headers**
+
+* `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`).
+* The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
+  problems they could diverge until overflow and return NaN.
+* `gmres` returned NaN for some singular matrices.
+* New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now

@@ -50,7 +50,7 @@ static double norm2(const double *x, int n) {
 }
 
 static void test_info(void) {
-    check(absp_version() == 20100, "version");
+    check(absp_version() == 20200, "version");
     printf("      matrix products: %s\n", absp_blas());
     check(strcmp(absp_status_string(ABSP_OK), "success") == 0 && absp_status_string(12345) != NULL &&
           strcmp(absp_status_string(-3), "invalid argument") == 0, "status strings");
@@ -543,6 +543,250 @@ static void test_stochastic(void) {
           "stochastic: unknown kind");
 }
 
+/* ---- sparse matrices and iterative methods ------------------------------------------------------- */
+
+/* The matrix of -u'' + c u' on n points: tridiagonal, symmetric if skew = 0.  Rows by rows (CSR). */
+typedef struct { absp_int n, row_ptr[401], col[1200]; double val[1200]; int calls, transposed, limit; } sparse;
+static void tridiagonal(sparse *A, int n, double skew) {
+    int i, q = 0;
+    A->n = n; A->calls = A->transposed = 0; A->limit = -1;
+    for (i = 0; i < n; ++i) {
+        A->row_ptr[i] = q;
+        if (i > 0) A->col[q] = i - 1, A->val[q++] = -1 - skew;
+        A->col[q] = i; A->val[q++] = 2.5;
+        if (i + 1 < n) A->col[q] = i + 1, A->val[q++] = -1 + skew;
+    }
+    A->row_ptr[n] = q;
+}
+static int product(int transposed, const double *x, double *y, void *data) {
+    sparse *A = data;
+    absp_int i, q;
+    if (A->calls++ == A->limit) return 1;
+    A->transposed += transposed;
+    for (i = 0; i < A->n; ++i) y[i] = 0;
+    for (i = 0; i < A->n; ++i)
+        for (q = A->row_ptr[i]; q < A->row_ptr[i + 1]; ++q) {
+            if (transposed) y[A->col[q]] += A->val[q] * x[i];
+            else y[i] += A->val[q] * x[A->col[q]];
+        }
+    return 0;
+}
+static const absp_int zero_rows[] = {0};
+static double distance(const double *x, const double *y, int n) {
+    double worst = 0;
+    int i;
+    for (i = 0; i < n; ++i) if (!(fabs(x[i] - y[i]) <= worst)) worst = fabs(x[i] - y[i]);
+    return worst;
+}
+
+static void test_sparse(void) {
+    static sparse A;
+    double x0[400], b[400], x[400];
+    absp_int rank = -1, entries = -1;
+    int pivoting;
+    tridiagonal(&A, 400, 0.3);
+    fill(x0, 400);
+    product(0, x0, b, &A);
+    for (pivoting = 0; pivoting < 2; ++pivoting)
+        check(absp_dsparse_solve(400, 400, A.row_ptr, A.col, A.val, b, pivoting, -1, -1, x, &rank, &entries) == 0 &&
+              rank == 400 && distance(x, x0, 400) < 1e-9 && entries > 0 && entries < 4000, "sparse solve, tridiagonal");
+    {
+        /* [1 1 0; 0 0 2; 1 1 2], columns not in order and an entry given in two parts: rank 2. */
+        const absp_int r[] = {0, 3, 4, 7}, c[] = {1, 0, 1, 2, 2, 0, 1};
+        const double v[] = {0.5, 1, 0.5, 2, 2, 1, 1}, good[] = {3, 4, 7}, bad[] = {3, 4, 8};
+        check(absp_dsparse_solve(3, 3, r, c, v, good, 0, -1, -1, x, &rank, NULL) == 0 && rank == 2 &&
+              fabs(x[0] + x[1] - 3) + fabs(x[2] - 2) < 1e-14, "sparse solve, redundant equation and repeated entries");
+        check(absp_dsparse_solve(3, 3, r, c, v, bad, 0, -1, -1, x, &rank, NULL) == ABSP_INCOMPATIBLE && x[0] != x[0],
+              "sparse solve, incompatible");
+        check(absp_dsparse_solve(3, 1, r, c, v, good, 0, -1, -1, x, NULL, NULL) == -4, "sparse: column out of range");
+        check(absp_dsparse_solve(3, 3, r, c, v, good, 2, -1, -1, x, NULL, NULL) == -7, "sparse: unknown pivoting");
+        check(absp_dsparse_solve(3, 3, NULL, c, v, good, 0, -1, -1, x, NULL, NULL) == -3, "sparse: no row_ptr");
+        check(absp_dsparse_solve(3, 3, c, c, v, good, 0, -1, -1, x, NULL, NULL) == -3, "sparse: wrong row_ptr");
+    }
+    {
+        const absp_int none[] = {0, 0};
+        const double zero = 0;
+        check(absp_dsparse_solve(1, 2, none, NULL, NULL, &zero, 0, -1, -1, x, &rank, NULL) == 0 && rank == 0 && x[0] == 0,
+              "sparse solve, zero matrix");
+    }
+}
+
+static void test_krylov(void) {
+    static sparse S, U;
+    double x0[60], b[60], x[60], y[60], history[201], residual;
+    absp_int iterations;
+    int method, restart;
+    tridiagonal(&S, 60, 0);
+    tridiagonal(&U, 60, 0.4);
+    fill(x0, 60);
+    for (method = ABSP_CG; method <= ABSP_ABS_CRAIG; ++method)
+        for (restart = 0; restart <= 20; restart += 20) {
+            sparse *A = method == ABSP_CG || method == ABSP_ABS_CG ? &S : &U;
+            char text[80];
+            int forward = method == ABSP_CG || method == ABSP_ABS_CG || method == ABSP_GMRES;
+            product(0, x0, b, A);
+            sprintf(text, "krylov, method %d, restart %d", method, restart);
+            check(absp_dsparse_krylov(method, 60, 60, A->row_ptr, A->col, A->val, b, 1e-12, 200, restart, x, &iterations,
+                                      &residual, history) == 0 && distance(x, x0, 60) < 1e-10 && residual <= 1e-11 &&
+                  iterations > 0 && iterations <= 200 && history[0] == 1 && history[iterations] <= 1e-11, text);
+            A->transposed = 0;
+            check(absp_dkrylov(method, 60, 60, product, A, b, 1e-12, 200, restart, y, NULL, NULL, NULL) == 0 &&
+                  distance(x, y, 60) < 1e-11 && (A->transposed == 0) == forward, "  the same through a callback");
+        }
+    U.calls = 0; U.limit = 5;
+    check(absp_dkrylov(ABSP_GMRES, 60, 60, product, &U, b, 0, 0, 0, x, NULL, NULL, NULL) == ABSP_STOPPED && U.calls == 6,
+          "krylov: the callback stops");
+    check(absp_dsparse_krylov(ABSP_CG, 60, 60, S.row_ptr, S.col, S.val, b, 1e-12, 3, 0, x, &iterations, &residual, NULL) ==
+              ABSP_NOT_CONVERGED && iterations == 3 && residual > 1e-12 && residual < 1, "krylov: max_iter");
+    check(absp_dsparse_krylov(ABSP_CG, 60, 60, S.row_ptr, S.col, S.val, b, 0, 0, 0, x, NULL, NULL, history) == -9,
+          "krylov: history needs max_iter");
+    check(absp_dsparse_krylov(ABSP_CG, 59, 60, S.row_ptr, S.col, S.val, b, 0, 0, 0, x, NULL, NULL, NULL) == -3,
+          "krylov: CG needs a square matrix");
+    {
+        /* Least squares: x = 1, x = 2, 2 y = 2.  Minimum norm: x + y = 2. */
+        const absp_int r[] = {0, 1, 2, 3}, c[] = {0, 0, 1}, r1[] = {0, 2}, c1[] = {0, 1}, r2[] = {0, 1, 2};
+        const double v[] = {1, 1, 2}, d[] = {1, 2, 2}, one[] = {1, 1}, two = 2, zero[] = {0, 0, 0}, sign[] = {1, -1};
+        check(absp_dsparse_krylov(ABSP_LSQR, 3, 2, r, c, v, d, 0, 0, 0, x, NULL, NULL, NULL) == 0 &&
+              fabs(x[0] - 1.5) + fabs(x[1] - 1) < 1e-8, "krylov: least squares, LSQR");
+        check(absp_dsparse_krylov(ABSP_ABS_LSQR, 3, 2, r, c, v, d, 0, 0, 0, x, NULL, NULL, NULL) == 0 &&
+              fabs(x[0] - 1.5) + fabs(x[1] - 1) < 1e-8, "krylov: least squares, ABS");
+        check(absp_dsparse_krylov(ABSP_CRAIG, 1, 2, r1, c1, one, &two, 0, 0, 0, x, NULL, NULL, NULL) == 0 &&
+              fabs(x[0] - 1) + fabs(x[1] - 1) < 1e-8, "krylov: minimum norm, Craig");
+        check(absp_dsparse_krylov(ABSP_CRAIG, 3, 2, r, c, v, d, 0, 0, 0, x, NULL, NULL, NULL) == ABSP_NOT_CONVERGED,
+              "krylov: incompatible system, Craig");
+        check(absp_dsparse_krylov(ABSP_LSQR, 3, 2, r, c, v, zero, 0, 0, 0, x, &iterations, &residual, NULL) == 0 &&
+              x[0] == 0 && x[1] == 0 && residual == 0, "krylov: b = 0");
+        check(absp_dsparse_krylov(ABSP_CG, 2, 2, r2, c1, sign, one, 0, 0, 0, x, NULL, NULL, NULL) ==
+              ABSP_NOT_POSITIVE_DEFINITE, "krylov: indefinite matrix");
+    }
+}
+
+static void test_sparse_kkt(void) {
+    /* The point of the plane x + y + z = 3 nearest to (1, 2, 3), then the one nearest to 0. */
+    const absp_int r[] = {0, 1, 2, 3}, c[] = {0, 1, 2}, rc[] = {0, 3, 6}, cc[] = {0, 1, 2, 0, 1, 2};
+    const double I[] = {1, 1, 1}, J[] = {1, -1, -1}, g[] = {1, 2, 3}, zero[] = {0, 0, 0}, C[] = {1, 1, 1, 2, 2, 2};
+    const double d[] = {3, 6}, wrong[] = {3, 7};
+    double p[3], l[2];
+    absp_int rank = -1;
+    check(absp_dsparse_kkt(3, 2, r, c, I, g, rc, cc, C, d, 0, -1, 0, p, l, &rank, NULL) == 0 && rank == 1 &&
+          fabs(p[0]) + fabs(p[1] - 1) + fabs(p[2] - 2) < 1e-12 && fabs(l[0] + 2 * l[1] - 1) < 1e-12, "sparse kkt");
+    check(absp_dsparse_kkt(3, 1, r, c, I, zero, rc, cc, C, d, 0, -1, 0, p, NULL, NULL, NULL) == 0 &&
+          fabs(p[0] - 1) + fabs(p[1] - 1) + fabs(p[2] - 1) < 1e-12, "sparse kkt, g = 0");
+    check(absp_dsparse_kkt(3, 0, r, c, I, g, zero_rows, NULL, NULL, NULL, 0, -1, 0, p, NULL, NULL, NULL) == 0 &&
+          distance(p, g, 3) < 1e-12, "sparse kkt without constraints");
+    check(absp_dsparse_kkt(3, 2, r, c, I, g, rc, cc, C, wrong, 0, -1, 0, p, l, NULL, NULL) == ABSP_INCOMPATIBLE &&
+          p[0] != p[0], "sparse kkt, incompatible");
+    check(absp_dsparse_kkt(3, 1, r, c, J, g, rc, cc, C, d, 0, -1, 0, p, l, NULL, NULL) == ABSP_NOT_POSITIVE_DEFINITE,
+          "sparse kkt, indefinite");
+    {
+        const absp_int ru[] = {0, 2, 3, 4}, cu[] = {0, 1, 1, 2};
+        const double upper[] = {1, 1, 1, 1};
+        check(absp_dsparse_kkt(3, 1, ru, cu, upper, g, rc, cc, C, d, 0, -1, 0, p, l, NULL, NULL) == -5,
+              "sparse kkt: G must be symmetric");
+    }
+}
+
+/* ---- nonlinear problems ------------------------------------------------------------------------- */
+
+/* x_0^2 + x_1^2 = 4, x_0 x_1 = 1 and, if there are more unknowns, x_i = x_{i-1}^2 / 2. */
+typedef struct { int n, whole, calls, limit, wrong; } equations;
+static double component(int i, const double *x) {
+    return i == 0 ? x[0] * x[0] + x[1] * x[1] - 4 : i == 1 ? x[0] * x[1] - 1 : x[i] - x[i - 1] * x[i - 1] / 2;
+}
+static int system_f(absp_int i, const double *x, double *out, void *data) {
+    equations *e = data;
+    int k;
+    if (e->whole != (i == -1)) e->wrong = 1;
+    if (e->calls++ == e->limit) return 7;
+    if (i >= 0) *out = component((int)i, x);
+    else for (k = 0; k < e->n; ++k) out[k] = component(k, x);
+    return 0;
+}
+static int system_jacobian(absp_int i, const double *x, double *out, void *data) {
+    equations *e = data;
+    int k, j, step = i >= 0 ? 1 : e->n;
+    if (e->whole != (i == -1)) e->wrong = 1;
+    for (k = i >= 0 ? (int)i : 0; k < (i >= 0 ? (int)i + 1 : e->n); ++k) {
+        double *row = i >= 0 ? out : out + k;
+        for (j = 0; j < e->n; ++j) row[j * step] = 0;
+        if (k == 0) row[0] = 2 * x[0], row[step] = 2 * x[1];
+        else if (k == 1) row[0] = x[1], row[step] = x[0];
+        else row[k * step] = 1, row[(k - 1) * step] = -x[k - 1];
+    }
+    return 0;
+}
+
+static void test_nonlinear(void) {
+    const double x0[] = {2, 0.3, 1, 1, 1};
+    double x[5], fnorm;
+    absp_int iterations, evaluations;
+    int method, whole, analytic, safeguards;
+    for (method = ABSP_NL_IMPLICIT_LU; method <= ABSP_NL_QUASI_NEWTON; ++method)
+        for (whole = 0; whole < 2; ++whole)
+            for (analytic = 0; analytic < 2; ++analytic)
+                for (safeguards = 0; safeguards < 2; ++safeguards) {
+                    equations e = {5, 0, 0, -1, 0};
+                    char text[100];
+                    int k, ok;
+                    e.whole = whole;
+                    ok = absp_dnonlinear(method, 5, whole, system_f, analytic ? system_jacobian : NULL, &e, x0, safeguards,
+                                         0, 0, x, &fnorm, &iterations, &evaluations) == 0;
+                    for (k = 0; k < 5; ++k) ok = ok && fabs(component(k, x)) <= 1e-10;
+                    sprintf(text, "nonlinear: method %d, whole %d, jacobian %d, safeguards %d", method, whole, analytic, safeguards);
+                    check(ok && fnorm <= 1e-10 && iterations > 0 && evaluations == e.calls && !e.wrong, text);
+                }
+    {
+        equations e = {2, 0, 0, 3, 0}, never = {2, 0, 0, -1, 0};
+        const double far[] = {0, 0}, bad[] = {NAN, 0};
+        check(absp_dnonlinear(0, 2, 0, system_f, NULL, &e, x0, 1, 0, 0, x, NULL, NULL, NULL) == ABSP_STOPPED && e.calls == 4,
+              "nonlinear: the callback stops");
+        check(absp_dnonlinear(0, 2, 0, system_f, system_jacobian, &never, far, 1, 0, 0, x, &fnorm, NULL, NULL) ==
+              ABSP_NOT_CONVERGED && fnorm == 4 && strstr(absp_last_error(), "minimum") != NULL, "nonlinear: stationary point");
+        check(absp_dnonlinear(0, 2, 0, NULL, NULL, NULL, x0, 1, 0, 0, x, NULL, NULL, NULL) == -4, "nonlinear: no function");
+        check(absp_dnonlinear(0, 2, 0, system_f, NULL, &never, bad, 1, 0, 0, x, NULL, NULL, NULL) == -7, "nonlinear: x0 is NaN");
+        check(absp_dnonlinear(4, 2, 0, system_f, NULL, &never, x0, 1, 0, 0, x, NULL, NULL, NULL) == -1, "nonlinear: unknown method");
+    }
+}
+
+/* Fit of y = x_0 exp(x_1 t) to 6 points; the residuals at the minimum are not zero. */
+static int exponential(const double *x, const double *d, double *out, void *data) {
+    static const double y[] = {2.1, 2.9, 4.6, 6.4, 9.9, 15.2};
+    int i, *left = data;
+    if ((*left)-- == 0) return 1;
+    for (i = 0; i < 6; ++i) {
+        const double t = 0.4 * i, e = exp(x[1] * t);
+        out[i] = d ? e * d[0] + x[0] * t * e * d[1] : x[0] * e - y[i];
+    }
+    return 0;
+}
+
+static void test_nonlinear_lstsq(void) {
+    const double x0[] = {1, 1}, e0[] = {1, 0}, e1[] = {0, 1};
+    double x[2], f[6], j0[6], j1[6], sum, first = 0;
+    absp_int iterations, evaluations;
+    int method, derivatives, i;
+    for (method = ABSP_NLS_PREDICTED; method <= ABSP_NLS_GAUSS_NEWTON; ++method)
+        for (derivatives = 0; derivatives < 2; ++derivatives) {
+            int left = -1;
+            double g0 = 0, g1 = 0;
+            const int status = absp_dnonlinear_lstsq(method, 6, 2, exponential, derivatives, &left, x0, 0, 0, x, &sum,
+                                                     &iterations, &evaluations);
+            exponential(x, NULL, f, &left);
+            exponential(x, e0, j0, &left);
+            exponential(x, e1, j1, &left);
+            for (i = 0; i < 6; ++i) g0 += j0[i] * f[i], g1 += j1[i] * f[i];
+            if (method == 0 && derivatives == 0) first = sum;
+            check(status == 0 && fabs(g0) + fabs(g1) < 1e-5 && fabs(sum - first) < 1e-12 && iterations > 0 && evaluations > 0,
+                  "nonlinear least squares");
+        }
+    i = 4;
+    check(absp_dnonlinear_lstsq(0, 6, 2, exponential, 0, &i, x0, 0, 0, x, NULL, NULL, NULL) == ABSP_STOPPED,
+          "nonlinear least squares: the callback stops");
+    i = -1;
+    check(absp_dnonlinear_lstsq(0, 6, 2, exponential, 1, &i, x0, 0, 1, x, &sum, NULL, NULL) == ABSP_NOT_CONVERGED && sum < 1e3,
+          "nonlinear least squares: max_iter");
+}
+
 int main(void) {
     test_info();
     test_systems(4, 4);
@@ -569,6 +813,11 @@ int main(void) {
     test_integers(ABSP_REDUCE_NEVER);
     test_integers_arguments();
     test_stochastic();
+    test_sparse();
+    test_krylov();
+    test_sparse_kkt();
+    test_nonlinear();
+    test_nonlinear_lstsq();
     printf("\n%d checks, %d failed\n", checks, failures);
     return failures != 0;
 }

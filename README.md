@@ -485,7 +485,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear least squares: quasi-Newton correction of the second-order term, variable ordering (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
-- R package on the C interface, like the [Python one](https://github.com/spedygiorgio/abs-numerical-methods-python); possible Rust port of the same API.
+- Possible Rust port, or bindings on the C interface like those for [Python](https://github.com/spedygiorgio/abs-numerical-methods-python) and [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat).
 
 ## Licence
 

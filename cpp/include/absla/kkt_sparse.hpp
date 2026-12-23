@@ -41,6 +41,7 @@ struct SparseKktResult {
     std::size_t iterations = 0;    // projected CG iterations
     bool compatible = true;
     bool converged = false;
+    bool indefinite = false;       // stopped because d^T G d <= 0 for a direction d of Null(C)
     double kkt_residual = 0;       // max-norm of [G p + C^T lambda - g ; C p - c]
     double memory_doubles = 0;     // extra storage beyond G, C (Huang vectors + work vectors)
     std::string message;
@@ -82,7 +83,11 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
     Vector r = matvec(G, p);
     for (std::size_t j = 0; j < n; ++j) r[j] -= g[j];               // r = G p - g
     Vector z = project(r);
-    const double stop = opt.tol * std::max(norm(project(g)), 1e-300);
+    // If g is a combination of the rows of C its projection is only rounding noise, and a stopping test relative
+    // to it could never be satisfied: the test does not go below the rounding errors of r.
+    Vector r_size(n);
+    for (std::size_t j = 0; j < n; ++j) r_size[j] = std::fabs(r[j] + g[j]) + std::fabs(g[j]);
+    const double stop = std::max(opt.tol * norm(project(g)), 1e-15 * norm(r_size));
     Vector d(n);
     for (std::size_t j = 0; j < n; ++j) d[j] = -z[j];
     double rz = dot(r, z);
@@ -91,7 +96,7 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
         if (norm(z) <= stop) { res.converged = true; break; }
         const Vector Gd = matvec(G, d);
         const double dGd = dot(d, Gd);
-        if (dGd <= 0) { res.message = "G is not positive definite on Null(C)"; break; }
+        if (dGd <= 0) { res.indefinite = true; res.message = "G is not positive definite on Null(C)"; break; }
         const double alpha = rz / dGd;
         for (std::size_t j = 0; j < n; ++j) { p[j] += alpha * d[j]; r[j] += alpha * Gd[j]; }
         z = project(r);
