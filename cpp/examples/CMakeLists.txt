@@ -137,6 +137,9 @@ target_link_libraries(benchmark_abspack abspack)
 if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
+  # The same comparison on matrices of public collections (scripts/get_matrices.py): it needs LAPACK
+  add_executable(benchmark_matrices benchmark_matrices.cpp)
+  target_link_libraries(benchmark_matrices absla abspack ${LAPACK_LIB})
 endif()
 
 # Integer ABS methods (diophantine.hpp): growth of the numbers
