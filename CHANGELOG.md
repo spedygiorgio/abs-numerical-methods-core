@@ -4,7 +4,7 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
-## 2.1.0 (not released yet)
+## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
 give better answers in difficult cases (see "Corrections"), and a few C++ names have changed.
@@ -67,6 +67,16 @@ give better answers in difficult cases (see "Corrections"), and a few C++ names 
   equations, fallback step (`docs/NONLINEAR_ROBUST.md`).
 * Discretized nonlinear ABS methods, without derivatives (`solve_difference_abs`).
 * The 14 MINPACK test systems (`nonlinear_hard_problems.hpp`). New value `NonlinearStop::LocalMinimum`.
+
+**Known limits**
+
+* The C interface is still for double precision and dense matrices only. The sparse, iterative and nonlinear methods are
+  available from C++ only.
+* A matrix of full rank with a condition number above about 1e12 may be declared rank deficient, as in 2.0.0: pass a
+  smaller `dep_tol` for it. `absp_dlstsq_refined` supposes full rank and works up to about 1e14.
+* Streams and `absp_dstochastic` take the equations in the order given, so rare errors on the rank remain (about 1 random
+  matrix of deficient rank out of 500 for n = 200).
+* Editable streams store 3 n^2 numbers.
 
 ## 2.0.0
 

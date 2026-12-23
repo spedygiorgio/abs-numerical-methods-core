@@ -12,7 +12,7 @@ abstract: >-
   the methods against the theory, and benchmarks compare them with standard solvers.
 # This DOI covers all the versions and leads to the latest; Zenodo also gives one to each version.
 doi: 10.5281/zenodo.25554865
-version: 2.0.0
+version: 2.1.0
 date-released: 2026-12-23
 authors:
   - family-names: Spedicato

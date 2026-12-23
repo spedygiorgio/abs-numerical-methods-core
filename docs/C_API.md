@@ -35,7 +35,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_integers_*` (2.1) | reading results made of integers of any size | |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
-Those marked 2.1 exist from version 2.1.0, not yet released: `absp_version() >= 20100`. The other methods
+Those marked 2.1 exist from version 2.1.0: `absp_version() >= 20100`. The other methods
 (Krylov, sparse, nonlinear, ...) are available from C++ through `absla/absla.hpp` and can be added to the C
 interface later without disturbing what is there.
 
