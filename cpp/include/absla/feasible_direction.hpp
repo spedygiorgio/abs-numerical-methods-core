@@ -329,12 +329,17 @@ inline FeasibleDirectionResult minimize_linear_constraints(const Objective& fun,
         } else {
             zero_steps = 0;
             // Quasi-Newton: the natural step is 1.  Gradient methods: same decrease as last time.
-            const double first = newton ? 1.0 : last_decrease != 0 ? last_decrease / slope : (reach > 0 ? std::min(1.0, reach) : 1.0) / length;
+            const double unit = reach > 0 ? std::min(1.0, reach) : 1.0;       // length of the very first step
+            const double first = newton ? 1.0 : last_decrease != 0 ? last_decrease / slope : unit / length;
             detail::LineSearch ls = detail::line_search(fun, x, d, out.f, slope, first, limit, xia ? 0.9 : 0.1,
                                                         out.evaluations);
-            flat = ls.ok && ls.f < out.f ? 0 : flat + 1;
+            // A decrease that is a rounding error of the values of f met before, and small for the present one, is no progress: with
+            // a gradient not in full agreement with f (differences) such steps could go on for ever.
+            const double gain = out.f - ls.f;
+            flat = ls.ok && (gain > 1e-16 * f_max || gain > 0.01 * std::fabs(out.f)) ? 0 : flat + 1;
             if (!ls.ok || ls.unbounded || flat == 3) {
-                // No decrease found, or three steps without any.  If the one expected is below the rounding errors of f, the minimum is reached.
+                // No decrease found, or three steps without any.  If the one expected is below the rounding errors of f, the minimum
+                // is reached.
                 const bool finished = xia && -slope <= 1e-13 * f_max;
                 out.status = ls.unbounded ? Status::Unbounded : finished ? Status::Converged : Status::Stalled;
                 break;

@@ -251,6 +251,28 @@ int main() {
             check(right, "units: f times " + num(size) + ", x times " + num(unit));
         }
 
+    // Rosenbrock's function with derivatives by differences: close to the solution the gradient does not agree with f to the last
+    // digits, and tiny steps could go on until max_iter (about one start in 50, on macOS in the tests of the C interface).
+    {
+        std::size_t longest = 0;
+        bool right = true;
+        for (unsigned seed = 0; seed < 500; ++seed) {
+            const auto value = [](double a, double b) { return 100 * (b - a * a) * (b - a * a) + (1 - a) * (1 - a); };
+            const Objective f = [&](const Vector& x, Vector& grad) {
+                const double h = 6e-6;
+                grad[0] = (value(x[0] + h, x[1]) - value(x[0] - h, x[1])) / ((x[0] + h) - (x[0] - h));
+                grad[1] = (value(x[0], x[1] + h) - value(x[0], x[1] - h)) / ((x[1] + h) - (x[1] - h));
+                return value(x[0], x[1]);
+            };
+            const Vector start = random_vector(2, 5000 + seed);
+            const FeasibleDirectionResult r =
+                minimize_linear_constraints(f, {Matrix(0, 2), {}, 0}, {-1.2 + 0.1 * start[0], 1 + 0.1 * start[1]});
+            right = right && r.ok() && max_abs_diff(r.x, {1, 1}) < 1e-6;
+            longest = std::max(longest, r.iterations);
+        }
+        check(right && longest < 100, "derivatives by differences: at most " + std::to_string(longest) + " iterations");
+    }
+
     // Outcomes that are not a solution.
     {
         const Objective linear = [](const Vector& x, Vector& g) { g = {1.0, 0.0}; return x[0]; };
