@@ -1,64 +1,64 @@
-# Disuguaglianze lineari con i metodi ABS
+# Linear inequalities with the ABS methods
 
-Fonti (PDF solo in locale, chiavi di `papers/LITERATURE.md`; i numeri di formula sono quelli degli articoli):
+Sources (PDFs kept locally only, keys of `papers/LITERATURE.md`; formula numbers are those of the papers):
 
 - **ESM04**: Esmaeili, Mahdavi-Amiri, Spedicato, *Explicit ABS solution of a class of linear inequality
   systems and LP problems*, Bull. Iranian Math. Soc. 30 (2004) 21-38.
 - **MCM07**: Pang, Spedicato, Xia, Wang, *A method for solving the system of linear equations and linear
   inequalities*, Math. Comput. Modelling 46 (2007) 823-836.
 
-| file | contenuto |
+| file | content |
 |---|---|
-| `cpp/include/absla/explicit_inequalities.hpp` | `explicit_solution`: tutte le soluzioni di `A x <= b`, m <= n; `solve_explicit_lp` |
-| `cpp/include/absla/linear_inequalities.hpp` | `solve_linear_inequalities`: `A x = b`, `C x <= d` di dimensioni e rango qualsiasi; `find_nonnegative_solution` |
-| `cpp/tests/test_explicit_inequalities.cpp`, `test_linear_inequalities.cpp` | 90 controlli (in ctest) |
-| `cpp/examples/benchmark_inequalities.cpp`, `scripts/inequalities_vs_highs.py` | misure; output in `docs/results/benchmark_inequalities.txt` |
+| `cpp/include/absla/explicit_inequalities.hpp` | `explicit_solution`: all the solutions of `A x <= b`, m <= n; `solve_explicit_lp` |
+| `cpp/include/absla/linear_inequalities.hpp` | `solve_linear_inequalities`: `A x = b`, `C x <= d` of any size and rank; `find_nonnegative_solution` |
+| `cpp/tests/test_explicit_inequalities.cpp`, `test_linear_inequalities.cpp` | 90 checks (in ctest) |
+| `cpp/examples/benchmark_inequalities.cpp`, `scripts/inequalities_vs_highs.py` | measurements; output in `docs/results/benchmark_inequalities.txt` |
 
-## 1. Soluzione esplicita, m <= n (ESM04)
+## 1. Explicit solution, m <= n (ESM04)
 
-`x` risolve `A x <= b` se e solo se risolve `A x = y` per qualche `y <= b`. Un metodo ABS risolve
-`A x = y` per tutti gli y insieme, perché i vettori di ricerca non dipendono dal termine noto:
+`x` solves `A x <= b` if and only if it solves `A x = y` for some `y <= b`. An ABS method solves `A x = y` for all y at
+once, because the search vectors do not depend on the right-hand side:
 
-    { x : A x <= b } = { x* - R gamma - H^T q :  gamma >= 0,  q libero }          (3.11)
+    { x : A x <= b } = { x* - R gamma - H^T q :  gamma >= 0,  q free }          (3.11)
 
-con `R = A_W^{-T} = P L^{-1}` inversa destra di A, `x* = R b`, H Abaffiana finale. Vale per ogni metodo
-ABS con `z_i = w_i`; il test lo verifica con parametri e `H_1` casuali. Il programma lineare
-`max c^T x, A x <= b` si risolve guardando i segni di `u = R^T c` (i moltiplicatori) e se `H c = 0`,
-senza iterazioni (Teorema 3.10). Se è illimitato il codice restituisce anche la direzione.
+with `R = A_W^{-T} = P L^{-1}` a right inverse of A, `x* = R b`, H the final Abaffian. It holds for every ABS method with
+`z_i = w_i`; the test checks it with random parameters and `H_1`. The linear program `max c^T x, A x <= b` is solved by
+looking at the signs of `u = R^T c` (the multipliers) and at whether `H c = 0`, without iterations (Theorem 3.10). If it is
+unbounded the code also returns the direction.
 
-Osservazioni sull'articolo:
+Remarks on the paper:
 
-- Il fattore `d = |det(W^T H_1 A^T)|` (matrice `M = d R`) serve nel caso intero. Nei reali riscala solo
-  gamma e non è calcolabile: sulle nostre matrici casuali vale 10^140 per n = 200 e 10^338 per n = 400,
-  oltre il massimo di un double. Usiamo d = 1: gamma sono gli scarti e u i moltiplicatori.
-- Il Teorema 3.10(c) parla di infinite soluzioni ottime. Se m = n e nessun `u_i` è zero la soluzione è una sola.
-- Serve che le righe di A siano indipendenti: è una classe ristretta, come dicono gli autori.
+- The factor `d = |det(W^T H_1 A^T)|` (matrix `M = d R`) is needed in the integer case. In the reals it only rescales gamma
+  and cannot be computed: on our random matrices it is 10^140 for n = 200 and 10^338 for n = 400, beyond the maximum of a
+  double. We use d = 1: gamma are the slacks and u the multipliers.
+- Theorem 3.10(c) speaks of infinitely many optimal solutions. If m = n and no `u_i` is zero the solution is unique.
+- The rows of A must be independent: it is a restricted class, as the authors say.
 
-## 2. Equazioni e disuguaglianze qualsiasi (MCM07)
+## 2. Any equations and inequalities (MCM07)
 
-**Primo stadio.** L'implicit LX dà la soluzione generale `x = x1 + Z q` di `A x = b`. Restano le
-disuguaglianze `G q + e <= 0`, con `G = C Z`.
+**First stage.** The implicit LX gives the general solution `x = x1 + Z q` of `A x = b`. What remains are the inequalities
+`G q + e <= 0`, with `G = C Z`.
 
-**Secondo stadio.** Si minimizza la massima violazione `f(q) = max_i (g_i^T q + e_i)`, convessa e lineare a
-tratti. Il sistema ha soluzione se e solo se f scende a zero o sotto.
+**Second stage.** The maximum violation `f(q) = max_i (g_i^T q + e_i)`, convex and piecewise linear, is minimised. The
+system has a solution if and only if f goes down to zero or below.
 
-- `ActiveSet` (predefinito): insieme attivo su tutte le variabili. La direzione di massima discesa è
-  proiettata con un'Abaffiana di Huang costruita sulle righe attive; ogni passo aggiunge o toglie una riga.
-- `ParallelBlocks`: il metodo ABS-MPVT dell'articolo. A ogni iterazione p problemi piccoli indipendenti,
-  poi un problema che combina i p passi.
+- `ActiveSet` (default): active set on all the variables. The steepest-descent direction is projected with a Huang
+  Abaffian built on the active rows; each step adds or removes one row.
+- `ParallelBlocks`: the ABS-MPVT method of the paper. At each iteration p small independent problems, then one problem
+  that combines the p steps.
 
-### La regola di arresto stampata può sbagliare
+### The printed stopping rule can be wrong
 
-L'articolo (passi SB.2 e SC) si ferma quando q è un minimo lungo **uno** dei blocchi; se lì f > 0,
-dichiara il sistema impossibile. Con blocchi di coordinate non è corretto, perché f non è derivabile:
+The paper (steps SB.2 and SC) stops when q is a minimum along **one** of the blocks; if f > 0 there, it declares the system
+impossible. With blocks of coordinates this is not correct, because f is not differentiable:
 
     2 q1 - q2 <= -1,   -q1 + 2 q2 <= -1
 
-ha la soluzione (-1, -1), ma da q = 0 né q1 né q2 da sole riducono f. Il Lemma 4.2 lo esclude solo perché il
-Lemma 4.1 suppone che il sottogradiente stia nello spazio generato da `T_l`, condizione che l'algoritmo
-non impone. Su 200 sistemi casuali **con** soluzione per riga (blocchi di coordinate, p = 2):
+has the solution (-1, -1), but from q = 0 neither q1 nor q2 alone reduces f. Lemma 4.2 rules this out only because Lemma
+4.1 assumes that the subgradient lies in the span of `T_l`, a condition the algorithm does not enforce. On 200 random
+systems **with** a solution per row (blocks of coordinates, p = 2):
 
-| disuguaglianze x incognite | dichiarati impossibili | non finiti in 200 iterazioni |
+| inequalities x unknowns | declared impossible | not finished in 200 iterations |
 |---|---|---|
 | 4 x 4 | 2 | 8 |
 | 8 x 4 | 57 | 40 |
@@ -67,69 +67,68 @@ non impone. Su 200 sistemi casuali **con** soluzione per riga (blocchi di coordi
 | 40 x 20 | 54 | 132 |
 | 80 x 20 | 78 | 122 |
 
-Le nostre due varianti: 0 errori in tutte le righe.
+Our two variants: 0 errors in all the rows.
 
-**Correzione.** Il primo blocco `T_0` è generato dai gradienti delle righe più violate, comprese tutte
-quelle attive. Allora un minimo lungo `T_0` è un minimo di f. Dimostrazione: se 0 è nel sottodifferenziale
-lungo il blocco, esiste `s = sum lambda_i g_i` (righe attive, lambda >= 0, somma 1) con `T_0^T s = 0`. Ma s
-sta nello spazio generato da `T_0`, quindi `s = 0`, cioè 0 è nel sottodifferenziale di f. Inoltre, se f
-scende troppo poco, prosegue l'insieme attivo dal punto raggiunto, e solo lui può dire "impossibile".
+**Correction.** The first block `T_0` is generated by the gradients of the most violated rows, including all the active
+ones. Then a minimum along `T_0` is a minimum of f. Proof: if 0 is in the subdifferential along the block, there is
+`s = sum lambda_i g_i` (active rows, lambda >= 0, sum 1) with `T_0^T s = 0`. But s lies in the span of `T_0`, so `s = 0`,
+that is, 0 is in the subdifferential of f. Moreover, if f decreases too little, the active set continues from the point
+reached, and only it can say "impossible".
 
-Un refuso: nella definizione di `d_ij` dopo la (3.5) il primo termine contiene `x_{m+1}`; dal conto deve
-essere `q^(k)`.
+A misprint: in the definition of `d_ij` after (3.5) the first term contains `x_{m+1}`; from the computation it must be
+`q^(k)`.
 
-### Ogni "impossibile" ha la sua prova
+### Every "impossible" comes with its proof
 
-Il risultato contiene y e lambda >= 0 (lemma di Farkas) con
+The result contains y and lambda >= 0 (Farkas' lemma) with
 
     A^T y + C^T lambda = 0,     b^T y + d^T lambda = -1.
 
-Una soluzione x darebbe 0 <= -1. y viene dai fattori ABS (`A P = L`, un sistema triangolare). Il codice
-controlla il certificato sui dati originali prima di rispondere e ne riporta l'errore e: anche con errore,
-una soluzione dovrebbe avere norma almeno 1/e. Se il controllo fallisce la risposta è `Undecided`.
+A solution x would give 0 <= -1. y comes from the ABS factors (`A P = L`, a triangular system). The code checks the
+certificate on the original data before answering and reports its error e: even with an error, a solution would have to
+have norm at least 1/e. If the check fails the answer is `Undecided`.
 
-Nei test 3000 sistemi interi piccoli e molto degeneri, risolti con le due varianti: 6000 risposte su 6000
-verificate per sostituzione o con il certificato.
+In the tests 3000 small and very degenerate integer systems, solved with both variants: 6000 answers out of 6000 verified
+by substitution or with the certificate.
 
-## 3. Tempi
+## 3. Times
 
-Millisecondi, migliore di 3, 4 core. f = con soluzione, i = impossibile per 10^-3. La colonna GI è
-`find_feasible_point` di `quadratic_programming.hpp` (Goldfarb-Idnani con l'Abaffiana di Huang).
+Milliseconds, best of 3, 4 cores. f = with a solution, i = impossible by 10^-3. The GI column is `find_feasible_point` of
+`quadratic_programming.hpp` (Goldfarb-Idnani with the Huang Abaffian).
 
-| disug. x incognite | insieme attivo | 4 blocchi | GI | HiGHS (simplesso duale, da scipy) |
+| ineq. x unknowns | active set | 4 blocks | GI | HiGHS (dual simplex, from scipy) |
 |---|---|---|---|---|
 | 500 x 25 f | 1.2 | 32 | 0.28 | 6.6 |
 | 1000 x 50 f | 12 | 53 | 2.3 | 29 |
 | 2000 x 100 f | 134 | 465 | 22 | 172 |
 | 2000 x 100 i | 123 | 222 | 21 | 216 |
 | 4000 x 200 f | 1533 | 7163 | 247 | 1334 |
-| 4000 x 200 i | 1648 | 2811 | 299 | 9079, senza risposta |
+| 4000 x 200 i | 1648 | 2811 | 299 | 9079, no answer |
 
-- **I blocchi paralleli non convengono**: sempre più lenti dell'insieme attivo, anche con 4 thread, e in
-  tutti i 24 casi della tabella completa è stato l'insieme attivo a finire il lavoro. L'articolo non
-  contiene esperimenti numerici e li indica tra gli sviluppi futuri.
-- **Il metodo più veloce è Goldfarb-Idnani** con l'Abaffiana di Huang (l'idea di Zhang 1995), tranne che nei
-  casi più piccoli, dove i due sono vicini. Per un punto ammissibile conviene quello
-  (`quadratic_programming.hpp`). Il codice di questa pagina dà in più il
-  certificato di impossibilità.
-- HiGHS è un risolutore generale per problemi sparsi; qui le matrici sono piene e piccole, il caso a lui meno
-  adatto, e il tempo comprende la chiamata da Python. In 4 dei 12 sistemi impossibili termina con
-  "stato sconosciuto". Il confronto non dice nulla sui problemi sparsi grandi.
+- **The parallel blocks do not pay**: always slower than the active set, even with 4 threads, and in all 24 cases of the
+  full table it was the active set that finished the work. The paper contains no numerical experiments and lists them
+  among future developments.
+- **The fastest method is Goldfarb-Idnani** with the Huang Abaffian (the idea of Zhang 1995), except in the smallest
+  cases, where the two are close. For a feasible point that is the one to use (`quadratic_programming.hpp`). The code of
+  this page also gives the certificate of impossibility.
+- HiGHS is a general solver for sparse problems; here the matrices are dense and small, the case least suited to it, and
+  the time includes the call from Python. In 4 of the 12 impossible systems it ends with "unknown status". The comparison
+  says nothing about large sparse problems.
 
-## 4. Che cosa viene dagli articoli e che cosa è nostro
+## 4. What comes from the papers and what is ours
 
-| dagli articoli | ricavato qui |
+| from the papers | derived here |
 |---|---|
-| rappresentazione (3.11), Oss. 3.4, Lemma 3.1, Teorema 3.10 | direzione illimitata del programma lineare; base Z al posto di H |
-| i due stadi, i blocchi, la sincronizzazione (3.3) | risolutore del minimax (l'articolo lo lascia libero) |
-| `A x = b, x >= 0` come caso particolare (Oss. 5.1) | scelta di `T_0`, passaggio all'insieme attivo, certificato |
+| representation (3.11), Remark 3.4, Lemma 3.1, Theorem 3.10 | unbounded direction of the linear program; basis Z instead of H |
+| the two stages, the blocks, the synchronisation (3.3) | solver of the minimax (the paper leaves it open) |
+| `A x = b, x >= 0` as a special case (Remark 5.1) | choice of `T_0`, switch to the active set, certificate |
 
-Le formule sono state lette dal testo dei PDF e, per i punti dubbi, dalle immagini delle pagine.
+The formulas were read from the text of the PDFs and, for the doubtful points, from the page images.
 
-## 5. Che cosa manca
+## 5. What is missing
 
-- Usare Goldfarb-Idnani come terza scelta del secondo stadio.
-- Matrici sparse.
+- Using Goldfarb-Idnani as a third choice for the second stage.
+- Sparse matrices.
 
-Dalla versione 2.1 `solve_linear_inequalities`, con il certificato, è anche in C (`absp_dfeasible`) e in Python
-(`feasible`). La soluzione esplicita di ESM04 resta solo in C++.
+Since version 2.1 `solve_linear_inequalities`, with the certificate, is also in C (`absp_dfeasible`) and in Python
+(`feasible`). The explicit solution of ESM04 remains in C++ only.
