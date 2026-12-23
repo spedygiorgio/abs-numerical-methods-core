@@ -150,7 +150,7 @@ cmake --install build --config Release --prefix <folder>
 
 Then, in another CMake project: `find_package(abspack 2 REQUIRED)` and
 `target_link_libraries(program abspack::abspack)`; with other tools, `pkg-config --cflags --libs abspack`.
-`.github/workflows/library.yml` does all this on Linux (OpenBLAS), macOS (Accelerate) and Windows (OpenBLAS and
+`.github/workflows/library.yml` and `library-macos.yml` do all this on Linux (OpenBLAS), macOS (Accelerate) and Windows (OpenBLAS and
 built-in) at every change of `cpp/`.
 
 ## Speed and accuracy
