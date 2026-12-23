@@ -200,9 +200,14 @@ inline double estimated_order(const std::vector<double>& h, double floor = 1e-13
 
 namespace detail_nl {
 
+// Largest |v_i|; infinity if v contains NaN.  std::max alone would skip a NaN, because every comparison with
+// it is false: a point where F is not defined would then look like a solution, with ||F|| = 0.
 inline double inf_norm(const Vector& v) {
     double s = 0.0;
-    for (double t : v) s = std::max(s, std::fabs(t));
+    for (double t : v) {
+        if (std::isnan(t)) return std::numeric_limits<double>::infinity();
+        s = std::max(s, std::fabs(t));
+    }
     return s;
 }
 

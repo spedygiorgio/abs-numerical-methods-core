@@ -5,7 +5,8 @@
 //   3. least squares of deficient rank;
 //   4. the four methods for KKT systems;
 //   5. conjugate gradients and Craig with limited re-orthogonalisation;
-//   6. times.
+//   6. times;
+//   7. refinement with GMRES (factors in float) against new factors in double.
 // The reference solutions are obtained by refinement with factors in double, checked in tests/ against integer
 // problems with a known solution; for this reason section 1 goes up to cond(A) = 1e14 only.
 #include <array>
@@ -246,12 +247,63 @@ static void times() {
     }
 }
 
-int main() {
+// Square matrix with singular values s(0) .. s(n-1).
+template <class S>
+static Matrix with_spectrum(std::size_t n, unsigned seed, S&& s) {
+    const Matrix U = MgsFactorization(testing::random_matrix(n, n, seed)).Q, W = MgsFactorization(testing::random_matrix(n, n, seed + 1)).Q;
+    Matrix A(n, n);
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t t = 0; t < n; ++t) {
+            const double u = U(i, t) * s(t);
+            for (std::size_t j = 0; j < n; ++j) A(i, j) += u * W(j, t);
+        }
+    return A;
+}
+
+static void gmres_refinement() {
+    std::printf("\n7. REFINEMENT WITH GMRES: ms, best of 3 (iterations of GMRES; - = no convergence)\n");
+    for (std::size_t n : {200, 400, 800}) {
+        std::printf("\n   n = %zu\n   %-28s %-6s %12s %18s %18s %14s %12s\n", n, "singular values", "cond", "float only", "GMRES, no limit",
+                    "default", "without GMRES", "double only");
+        for (int kind = 0; kind < 3; ++kind)
+            for (double cond : {1e4, 1e6, 1e7, 1e8, 1e10, 1e12}) {
+                const double last = double(n - 1);
+                const Matrix A = with_spectrum(n, 5, [&](std::size_t t) {
+                    return kind == 0 ? (t + 1 == n ? 1 / cond : 1.0) : kind == 1 ? 1 - (1 - 1 / cond) * double(t) / last : std::pow(cond, -double(t) / last);
+                });
+                const Vector b = testing::random_vector(n, 9);
+                std::printf("   %-28s %-6.0e", kind == 0 ? "one small, the others 1" : kind == 1 ? "arithmetic progression" : "geometric progression", cond);
+                for (int variant = 0; variant < 5; ++variant) {
+                    RefinedOptions o;
+                    if (variant < 2) o.fallback = false;
+                    if (variant == 0 || variant == 3) o.gmres_iterations = 0;
+                    if (variant == 1) o.gmres_iterations = 20 * n;
+                    if (variant == 4) o.factors = FactorPrecision::Double;
+                    RefinedResult r;
+                    double t = INFINITY;
+                    for (int run = 0; run < (variant == 1 ? 1 : 3); ++run) t = std::min(t, 1e3 * seconds([&] { r = solve_refined(A, b, o); }));
+                    char text[40];
+                    if (!r.converged) std::snprintf(text, sizeof text, "-");
+                    else if (variant == 1 || variant == 2) std::snprintf(text, sizeof text, "%.1f (%zu)", t, r.gmres_iterations);
+                    else std::snprintf(text, sizeof text, "%.1f", t);
+                    std::printf(" %*s", variant == 0 || variant == 4 ? 12 : variant == 3 ? 14 : 18, text);
+                }
+                std::printf("\n");
+            }
+    }
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "gmres") {      // section 7 alone
+        gmres_refinement();
+        return 0;
+    }
     refinement();
     implicit_qr_forms();
     deficient_rank();
     kkt();
     reorthogonalisation();
     times();
+    gmres_refinement();
     return 0;
 }

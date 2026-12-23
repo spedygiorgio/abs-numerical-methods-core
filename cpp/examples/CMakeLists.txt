@@ -171,3 +171,7 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_link_libraries(benchmark_refinement ${LAPACKE_LIB} ${LAPACK_LIB})
   target_compile_definitions(benchmark_refinement PRIVATE HAVE_LAPACKE)
 endif()
+
+# The functions that take one constraint or one equation at a time, through the C interface (level2.hpp)
+add_executable(benchmark_blas_level2 benchmark_blas_level2.cpp)
+target_link_libraries(benchmark_blas_level2 abspack)

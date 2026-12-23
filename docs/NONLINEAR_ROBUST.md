@@ -1,8 +1,10 @@
 # ABS non lineari: passo smorzato, ordine delle equazioni, versioni alle differenze
 
 Codice: `cpp/include/absla/nonlinear_robust.hpp` (smorzamento, riordino, passo di riserva),
+`nonlinear_quasi_newton.hpp` (le stesse protezioni per i quasi-Newton N7-N11 e Broyden),
 `nonlinear_difference.hpp` (algoritmi N4-N6), `nonlinear_hard_problems.hpp` (i 14 problemi di MINPACK).
-Test: `test_nonlinear_robust` (35 controlli), `test_nonlinear_difference` (35). Benchmark:
+Test: `test_nonlinear_robust` (35 controlli), `test_nonlinear_difference` (35),
+`test_nonlinear_quasi_newton` (31). Benchmark:
 `benchmark_nonlinear_robust`, `compare_minpack.py`; output in
 `docs/results/benchmark_nonlinear_robust.txt`.
 
@@ -16,6 +18,9 @@ Test: `test_nonlinear_robust` (35 controlli), `test_nonlinear_difference` (35). 
   migliore (58 casi su 60 contro 11-14).
 - Le versioni alle differenze usano circa metà delle valutazioni di F di Newton; con il multistep, sui
   problemi regolari, da un quarto a poco più di un terzo.
+
+- I quasi-Newton ABS con le protezioni risolvono da 442 a 507 casi su 600, contro 90-122 senza. Il migliore, N11,
+  supera Broyden protetto (447) e MINPACK (395), e nella mediana calcola un solo Jacobiano.
 
 ## Cosa viene dalle fonti e cosa è nostro
 
@@ -137,9 +142,39 @@ Valutazioni di F per arrivare a 1e-10:
 - Sono metodi locali: sul sistema trigonometrico n = 10 solo il LU con t = 0 converge. Per i casi difficili c'è
   `solve_nonlinear_robust` con `Derivatives::ReducedFiniteDifference`.
 
+## 5. Quasi-Newton con protezioni
+
+`solve_quasi_newton_robust` applica le protezioni della sezione 1 ai metodi N7-N11 e a Broyden
+(`nonlinear_multistep.hpp`). A ogni iterazione:
+
+1. sweep con la matrice aggiornata, poi il passo con regola di Armijo;
+2. se nessun passo è accettato e la matrice non è lo Jacobiano nel punto, si ricalcola lo Jacobiano e si riprova;
+3. se non basta, sweep con F a punto fisso (Newton), poi Levenberg-Marquardt.
+
+||F|| non aumenta mai. Con `poor_steps = 2` lo Jacobiano si ricalcola anche dopo due passi di seguito che non
+dimezzano ||F||, come nell'idea di Powell usata da `hybrj`. La costruzione è nostra.
+
+Casi risolti dagli stessi 600 punti della sezione 3, equazioni date / mescolate:
+
+| | N8 | N10 | N9 | N11 | Broyden |
+|---|---|---|---|---|---|
+| senza protezioni | 96 / 99 | 90 / 88 | 122 / 114 | 114 / 105 | 198 / 200 |
+| passo smorzato, nuovo Jacobiano | 426 / 442 | 443 / 447 | 507 / 461 | 510 / 452 | 449 / 449 |
+| + passi poco efficaci | 438 / 439 | 444 / 450 | 509 / 460 | 511 / 458 | 447 / 446 |
+| + riordino (predefinito) | 442 / 441 | 447 / 447 | 492 / 492 | 507 / 507 | |
+
+- Le forme QR (N9, N11) sono più robuste di quelle con l'inversa (N8, N10), che fanno circa come Broyden.
+- Il riordino costa qualche caso se l'ordine dato è buono (509 e 492 per N9) e ne recupera di più se è arbitrario (460 e 492).
+- Lavoro nella mediana, sui casi risolti da tutte le varianti (quindi facili): 27 valutazioni equivalenti di F
+  per N8, 33 per N9, 35 per N11, più 4 per il riordino; un solo Jacobiano. Le protezioni qui non costano quasi nulla.
+- La regola dei passi poco efficaci non aumenta in modo netto i casi risolti; sul campione di taratura (seme 1)
+  riduce il lavoro del 5-9%.
+- Correzione: un punto in cui F non è definita (NaN) poteva essere dato come soluzione dai metodi senza
+  protezioni. Ora è rifiutato. Per questo N8 in `NONLINEAR_MULTISTEP.md` passa da 16 a 15 casi su 28; gli altri
+  risultati pubblicati non cambiano.
+
 ## Non fatto
 
 - Confronto con il quaderno di Li, Deng, Wang (1996), se si trova.
-- Le stesse protezioni per i metodi quasi-Newton (N8-N11).
 - Versioni troncate (Deng-Chen 1990, Chen-Deng-Spedicato 2000): la rassegna le cita senza descriverle.
 - `nonlinear_difference.hpp` non sfrutta gli zeri di H nel LU implicito: l'algebra costa circa m^3 invece di m^3/3.
