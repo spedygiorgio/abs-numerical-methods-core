@@ -100,6 +100,7 @@ struct IterativeResult {
     Vector x;
     std::size_t iterations = 0;
     bool converged = false;
+    bool indefinite = false;       // CG only: stopped because p^T A p <= 0
     std::vector<double> history;   // stopping measure (relative) at iteration 0,1,2,...
     std::size_t matvecs = 0;       // products with A or A^T
     std::size_t memory_doubles = 0;// peak size of the work vectors (x and b excluded), in doubles
@@ -137,6 +138,16 @@ private:
     void advance() {
         if (full_) oldest = (oldest + 1) % limit;
         else full_ = limit > 0 && U.size() == limit;
+    }
+};
+// The best point met.  On very ill-conditioned problems the ABS forms may diverge after a good start, up to
+// overflow: if they do not converge, the point returned is the one of smallest residual.
+struct BestPoint {
+    Vector x;
+    double measure = 1.0;                      // that of the starting point x = 0
+    explicit BestPoint(std::size_t n) : x(n, 0.0) {}
+    void see(const Vector& y, double m) {
+        if (m < measure) measure = m, x = y;   // false if m is NaN
     }
 };
 inline Vector scaled(Vector v, double f) {
@@ -186,7 +197,7 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
             R.message = "r^T r or p^T A p overflows or vanishes: scale the problem";
             break;
         }
-        if (!(pAp > 0.0)) { R.message = "p^T A p <= 0: matrix not positive definite"; break; }
+        if (!(pAp > 0.0)) { R.indefinite = true; R.message = "p^T A p <= 0: matrix not positive definite"; break; }
         const double alpha = rr / pAp;
         axpy(alpha, p, R.x);
         axpy(-alpha, Ap, r);
@@ -280,7 +291,7 @@ IterativeResult gmres(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         for (std::size_t i = j; i-- > 0;) {
             double t = g[i];
             for (std::size_t c = i + 1; c < j; ++c) t -= Hh[c][i] * y[c];
-            y[i] = t / Hh[i][i];
+            y[i] = Hh[i][i] != 0.0 ? t / Hh[i][i] : 0.0;   // 0 only if A is singular
         }
         for (std::size_t i = 0; i < j; ++i) axpy(y[i], V[i], R.x);
         if (opt.observer) {                     // only at the end of a cycle: GMRES has no x_j inside
@@ -398,6 +409,7 @@ IterativeResult abs_krylov(const Op& A, const Vector& b, AbsKrylov kind, Iterati
     const double scale = norm(z);              // ||b|| or ||A^T b|| (x = 0)
     R.history.push_back(1.0);
     if (scale == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
+    BestPoint best(n);
 
     for (std::size_t it = 1; it <= max_iter; ++it) {
         // ---- search direction p = H^T z ----
@@ -445,10 +457,13 @@ IterativeResult abs_krylov(const Op& A, const Vector& b, AbsKrylov kind, Iterati
         compute_z();
         R.iterations = it;
         R.history.push_back(norm(z) / scale);
+        best.see(R.x, R.history.back());
         if (opt.observer) opt.observer(it, R.x, r);
         if (norm(z) <= opt.tol * scale) { R.converged = true; break; }
+        if (!std::isfinite(R.history.back())) { R.message = "overflow: the problem is too ill conditioned"; break; }
         if (opt.restart && H.S.size() == opt.restart) { H.S.clear(); H.G.clear(); }  // restart: H = I
     }
+    if (!R.converged) R.x = std::move(best.x);
     R.seconds = since(t0);
     return R;
 }
@@ -546,6 +561,7 @@ IterativeResult abs_craig(const Op& A, const Vector& b, IterativeOptions opt = {
     for (std::size_t i = 0; i < m; ++i) r[i] = -b[i];          // ABS convention r = A x - b
     LowRankAbaffian H(n);
     std::vector<Vector> Ta, Tc;                                // T = I - sum a_j c_j^T
+    BestPoint best(n);
     const double scale = norm(b);
     R.history.push_back(1.0);
     if (scale == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
@@ -578,10 +594,13 @@ IterativeResult abs_craig(const Op& A, const Vector& b, IterativeOptions opt = {
         R.memory_doubles = std::max(R.memory_doubles, H.memory_doubles() + 2 * m * Ta.size() + n + 3 * m);
         R.iterations = it;
         R.history.push_back(norm(r) / scale);
+        best.see(R.x, R.history.back());
         if (opt.observer) opt.observer(it, R.x, r);
         if (norm(r) <= opt.tol * scale) { R.converged = true; break; }
+        if (!std::isfinite(R.history.back())) { R.message = "overflow: the problem is too ill conditioned"; break; }
         if (opt.restart && H.S.size() == opt.restart) { H.S.clear(); H.G.clear(); Ta.clear(); Tc.clear(); }
     }
+    if (!R.converged) R.x = std::move(best.x);
     R.seconds = since(t0);
     return R;
 }

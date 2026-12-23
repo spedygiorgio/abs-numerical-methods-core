@@ -72,7 +72,9 @@ trova fino a 1e-10. A 1e-12 anche ABS non basta più.
   greenbea, d2q06c) andrebbero provati con un codice più veloce.
 * Le variabili libere sono spezzate in due non negative, scelta semplice che peggiora il condizionamento e può
   pesare proprio su perold.
-* I problemi inammissibili o illimitati non vengono riconosciuti: il metodo termina senza dichiararli ottimi.
+* I problemi inammissibili o illimitati si riconoscono solo dopo lo stallo del metodo, risolvendo un sistema di
+  disuguaglianze (`linear_inequalities.hpp`), che dà anche la prova. È codice denso: sui problemi grandi può costare
+  più delle iterazioni; si disattiva con `LpOptions::diagnose = false`.
 
 ## Uso possibile
 

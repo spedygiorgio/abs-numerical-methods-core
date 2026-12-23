@@ -31,7 +31,7 @@ else()
 endif()
 
 # ---- library ---------------------------------------------------------------------------------------
-add_library(abspack src/abspack.cpp src/kernels.cpp src/blas.cpp)
+add_library(abspack src/abspack.cpp src/abspack_iterative.cpp src/kernels.cpp src/blas.cpp)
 add_library(abspack::abspack ALIAS abspack)
 target_include_directories(abspack PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
@@ -41,7 +41,8 @@ if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(abspack PUBLIC ABSP_STATIC)
 endif()
 if(ABSPACK_HAVE_BLAS)
-  target_compile_definitions(abspack PRIVATE ABSPACK_HAVE_BLAS)
+  # ABSLA_LEVEL2_EXTERNAL: also the header-only code compiled in the library uses the BLAS (absla/level2.hpp)
+  target_compile_definitions(abspack PRIVATE ABSPACK_HAVE_BLAS ABSLA_LEVEL2_EXTERNAL)
   target_link_libraries(abspack PRIVATE ${ABSPACK_BLAS_LIBRARIES})
 endif()
 # SOVERSION = major version: programs keep working with every later 2.x library (docs/C_API.md).

@@ -4,8 +4,68 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
-## Not released
+## 2.2.0 (not released yet)
 
+The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
+returned "not converged" (see "Additions").
+
+**C interface**, 6 new functions: methods that so far existed only in C++
+
+* `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
+  equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
+* `absp_dsparse_krylov`, `absp_dkrylov`: CG, GMRES, LSQR, Craig and their ABS forms, for a sparse matrix or for one known only through its
+  products with vectors. The residual is computed again from the solution before declaring success.
+* `absp_dsparse_kkt`: sparse quadratic programming with few equality constraints.
+* `absp_dnonlinear`: systems of nonlinear equations.
+* `absp_dnonlinear_lstsq`: nonlinear least squares.
+* New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
+
+**Additions**
+
+* `absp_dlp` recognises problems without a solution. It returns `ABSP_INCOMPATIBLE` when no point satisfies the constraints and the
+  new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
+  both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
+
+**Speed**
+
+* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the BLAS. For n = 400 on one thread they take from 30% to 60% of
+  the previous time; small problems take the same time as before (table in `docs/C_API.md`).
+* `absp_dlstsq` and `absp_dminnorm` take 25% to 50% less time: the second projection of the modified Huang method is done only for the vectors
+  that need it. The loss of orthogonality is measured while the method runs, so the accuracy does not change.
+* Integer systems and Hermite form (`absp_isolve`, `absp_ihermite`) take about 30% less time, with the same results. Comparison
+  with FLINT and PARI in `docs/INTEGER_ABS.md`.
+* C++: `StreamingHuang::row_space_basis()` returns a `Matrix`, one vector per row.
+
+**Corrections**
+
+* `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10
+  down): the violation accepted contained a constant. Now it is proportional to the data, so the units do not matter.
+* `absp_dqp` with an ill-conditioned `G` could declare compatible constraints impossible (up to one problem in five when all the
+  constraints pass through the same point and the condition number is 1e8). The multipliers of the inequalities are never negative, not even by a
+  rounding error.
+* `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
+  depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
+
+**`absla` headers**
+
+* `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`):
+  the residual was compared with the projection of `g` alone, which is then zero.
+* The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
+  problems they could diverge until overflow and return NaN.
+* `gmres` returned NaN for some singular matrices.
+* The nonlinear solvers took a point where all the equations are NaN (for example the logarithm of a negative number)
+  for a solution. Now it counts as a point to avoid.
+* New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
+* `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
+  poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
+  (`docs/NONLINEAR_ROBUST.md`).
+* `absla::solve_refined`: a singular matrix could be taken for a regular one, with a wrong rank and `converged = true`
+  (189 cases in 4000 integer matrices of rank n-1).
+* `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before
+  factorising again in `double`. Up to about half the time if few singular values are small, about 10% more otherwise
+  (`docs/ITERATIVE_REFINEMENT.md`).
+* `absla::solve_banded` and `absla::solve_tridiagonal` (`banded.hpp`): O(n kl ku) operations, about as fast as LAPACK on narrow
+  bands (README, "Banded systems").
 * `absla::solve_truncated` (`truncated.hpp`): ABS methods with limited memory used as iterative methods, from Kaczmarz, Gauss-Seidel
   and De la Garza to the direct ones (`docs/TRUNCATED.md`).
 

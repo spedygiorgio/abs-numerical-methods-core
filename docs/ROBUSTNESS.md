@@ -70,6 +70,13 @@ L'errore dei flussi diventa quindi raro, ma non impossibile. Chi ha già tutte l
 | `absp_dstochastic`, metodi con punto iniziale | falsa incompatibilità con un punto iniziale lontano, o con un'equazione certa fra equazioni aleatorie |
 | motore generico | una contraddizione in un'equazione in unità piccole era nascosta dal termine noto grande di un'altra |
 
+Corretti dopo la 2.1.0 (issue #40), con prove in `test_robustness.cpp`:
+
+| Dove | Che cosa succedeva |
+|---|---|
+| `absp_dfeasible`, `absp_dqp` | la violazione accettata era relativa a 1 + \|b\| + \|x\|: con dati sotto circa 1e-10 una risposta sbagliata era data come buona |
+| `absp_dqp` con `G` mal condizionata | il percorso passa lontano dalla soluzione e i suoi errori facevano sembrare impossibili vincoli compatibili: 665 casi su 3000 con condizionamento 1e8 e tutti i vincoli per l'origine, ora 0 |
+
 Il tratto comune di quasi tutti: si confrontava un errore con la grandezza sbagliata. Un numero è "zero" rispetto
 alla grandezza dei **termini che si sono sommati** per ottenerlo, non rispetto al risultato né ad altre equazioni.
 
@@ -79,8 +86,6 @@ quadratici, KKT, lineari), 3000 sequenze di modifiche, 12 000 sistemi aleatori e
 ## 4. Limiti che restano
 
 - Un condizionamento sopra circa 1e12 può essere dichiarato rango incompleto: serve `dep_tol` più piccolo.
-- Le tolleranze di `absp_dqp` e `absp_dfeasible` sono relative a 1 + |b| + |x|: un problema con tutti i dati
-  dell'ordine di 1e-20 viene giudicato con larghezza. Conviene cambiare unità.
 - `absp_isolve` risponde "nessuna soluzione intera" appena un'equazione lo dimostra, anche se una successiva
   contraddice le altre e non esiste neppure una soluzione reale.
 - I metodi delle sole intestazioni C++ mantengono l'ordine dato: per il rango vale quanto detto dei flussi.
