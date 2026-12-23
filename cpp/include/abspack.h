@@ -176,8 +176,8 @@ ABSP_API int absp_dlp(absp_int m, absp_int n,
  *   Note the minus sign, as in absp_dkkt.
  *   G is n x n symmetric POSITIVE DEFINITE (only its lower triangle is read); A is m x n, C is k x n;
  *   m and k may be 0.  Redundant rows are accepted, and no feasible starting point is needed.
- *   tol <= 0 means 1e-10: violation accepted, for rows scaled to norm 1, relative to 1 + |right-hand
- *   side| + max|x_j|.  dep_tol is the usual test, with default 1e-10 in this function.
+ *   tol <= 0 means 1e-10: violation accepted, for rows scaled to norm 1, relative to |right-hand side| +
+ *   max|x_j|.  So the answer does not depend on the units of the data.  dep_tol is the usual test, with default 1e-10 in this function.
  *   max_iter <= 0 means 50 + 20 (m + k + n).
  *   y (m elements) and z (k elements) receive the multipliers: G x + A'y + C'z = g, z >= 0, and
  *   z_i = 0 where C x < d.  y, z and iterations may be NULL.
