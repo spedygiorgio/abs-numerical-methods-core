@@ -40,6 +40,7 @@
 //                      them and the direct methods
 //   banded.hpp         banded and tridiagonal systems, implicit LX with a moving window, O(n kl ku) operations
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
+//   incomplete_cholesky.hpp  incomplete L L^T of a sparse matrix, to choose H_1 = M^-1 in krylov.hpp and kkt_sparse.hpp
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
