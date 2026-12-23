@@ -81,7 +81,7 @@ Tempi in millisecondi, un solo core:
 |---|---|---|---|---|
 | NM01, H di ordine n × n | 41 | – | 479 | – |
 | compatto, Rosser | 2 | 192 | 19 | 3397 |
-| compatto, Rosser, LLL a ogni passo | 115 | 4656 | 135 | 5208 |
+| compatto, Rosser, LLL a ogni passo | 69 | 3045 | 78 | 3371 |
 
 Che cosa se ne ricava, su questi sistemi:
 
@@ -89,15 +89,51 @@ Che cosa se ne ricava, su questi sistemi:
 * Rosser cresce meno di Blankinship nei casi sottodeterminati, ma da solo non controlla la crescita;
 * con LLL a ogni passo i numeri restano piccoli e anche la soluzione è corta (circa 5 bit invece di 2181 con
   n = 80, m = 40). Per questo è l'opzione predefinita;
-* LLL costa: da 1,5 a 50 volte il tempo del metodo compatto puro nei casi da n = 40 in su. Se conta solo sapere se il
+* LLL costa: da circa 1 a 35 volte il tempo del metodo compatto puro nei casi da n = 40 in su. Se conta solo sapere se il
   sistema è risolubile conviene `Reduction::None`;
 * nei sistemi quadrati una parte della crescita è inevitabile: il prodotto dei δ è |det A|, che ha centinaia di bit.
 
 La tabella non conta i numeri interni di LLL (determinanti di Gram), più grandi degli elementi della base.
 La soluzione è corta ma **non è garantito che sia quella di norma minima**.
 
-Non abbiamo fatto confronti con librerie specializzate (FLINT, PARI, NTL): ci aspettiamo che siano molto più veloci,
-perché usano aritmetica ottimizzata e algoritmi modulari.
+La riga di LLL a ogni passo è stata rimisurata il 23 dicembre 2026: i numeri di Gram-Schmidt ora si calcolano una volta per
+passo invece di tre (circa il 30% di tempo in meno, stessi risultati).
+
+**Ridurre meno spesso non basta.** Abbiamo provato a chiamare LLL solo quando un elemento di H supera 8, 16, 30 o 60 bit, e
+alla fine. Con n = 40, m = 20 il tempo non cambia (tra 70 e 75 ms invece di 62); con n = 80, m = 40 cresce da 2,9 a 4,0, 5,4, 8,7 e 17
+secondi, perché ogni riduzione lavora su numeri più grandi. Solo nei sistemi quadrati si guadagna qualcosa (da 73 a 47 ms con
+n = 40 e 60 bit). L'opzione non è stata aggiunta.
+
+## Confronto con FLINT e PARI
+
+`examples/benchmark_exact_libraries.cpp`, FLINT 3.0.1 e PARI 2.15.4, un solo core, elementi tra −9 e 9. Le due librerie servono solo a
+questo programma: `absla` non le usa. Tutti i risultati sono verificati in modo esatto, e le forme di Hermite di ABS e FLINT
+coincidono. Millisecondi; tra parentesi i bit dell'elemento più grande di x.
+
+| tutte le soluzioni intere | n = 20, m = 10 | n = 40, m = 20 | n = 80, m = 40 | n = 160, m = 80 | n = m = 40 | n = m = 80 |
+|---|---|---|---|---|---|---|
+| ABS | 2,2 (4) | 69 (5) | 3063 (4) | – | 81 (4) | 3511 (4) |
+| ABS senza LLL | 0,25 (76) | 2,0 (298) | 165 (2172) | – | 17 (4) | 3161 (4) |
+| FLINT (Hermite, poi LLL sulla base) | 0,8 (90) | 2,3 (163) | 93 (373) | 1868 (797) | 2,8 (4) | 26 (4) |
+| PARI (`matsolvemod`) | 1,1 (4) | 5,2 (5) | 75 (4) | 1371 (8) | 5,1 (4) | 42 (4) |
+
+| forma di Hermite, L e U | n = 20, m = 10 | n = 40, m = 20 | n = 80, m = 40 | n = m = 40 | n = m = 80 |
+|---|---|---|---|---|---|
+| ABS | 2,2 | 71 | 3043 | 82 | 3527 |
+| FLINT | 0,09 | 0,6 | 4,5 | 2,7 | 27 |
+| PARI (`ZM_hnflll`) | 1,6 | 23 | 513 | 23 | 341 |
+
+**Quando scegliere altro.**
+
+* Fino a circa n = 20 il metodo ABS richiede pochi millisecondi e non ha dipendenze: va bene.
+* Con n = 40 PARI è circa 15 volte più veloce, con n = 80 da 40 a 80 volte, e la sua soluzione è corta quanto la nostra. Per
+  sistemi di questa dimensione o più grandi conviene PARI, oppure FLINT se non importa che x sia lunga.
+* Per la sola forma di Hermite FLINT è molto più veloce a ogni dimensione (da 25 a 670 volte); la sua U ha però elementi lunghi nei casi
+  sottodeterminati, quella ABS e quella di PARI no.
+* Le licenze sono diverse dalla nostra: FLINT è LGPL, PARI è GPL.
+
+Il tempo del metodo ABS è quasi tutto in LLL, che qui usa solo numeri interi esatti. Una LLL con Gram-Schmidt in virgola mobile,
+come in FLINT e PARI, sarebbe il passo successivo: non l'abbiamo provata.
 
 ## Osservazioni su GRM21
 

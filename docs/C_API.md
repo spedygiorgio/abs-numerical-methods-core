@@ -33,11 +33,17 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_isolve` (2.1) | all the integer solutions of `A x = b` | integer ABS method, exact |
 | `absp_ihermite` (2.1) | Hermite normal form | integer ABS method, exact |
 | `absp_integers_*` (2.1) | reading results made of integers of any size | |
+| `absp_dsparse_solve` (2.2) | `A x = b`, sparse `A` of any shape and rank | implicit LX on sparse rows |
+| `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms |
+| `absp_dkrylov` (2.2) | the same, with `A` known only through its products | the same |
+| `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang |
+| `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |
+| `absp_dnonlinear_lstsq` (2.2) | minimise `||f(x)||^2` | orthogonally scaled ABS, Levenberg-Marquardt; see `NONLINEAR_LEAST_SQUARES.md` |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
-Those marked 2.1 exist from version 2.1.0: `absp_version() >= 20100`. The other methods
-(Krylov, sparse, nonlinear, ...) are available from C++ through `absla/absla.hpp` and can be added to the C
-interface later without disturbing what is there.
+Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, and those marked 2.2 from 2.2.0, `>= 20200`.
+Some methods are available only from C++, through `absla/absla.hpp`: among them the multistep and the discretized nonlinear
+methods, the explicit solution of inequalities, and the WZ and ZW factorizations. They can be added later without disturbing what is there.
 
 ## Example
 
@@ -100,6 +106,39 @@ if (absp_isolve(1, 2, A, 1, b, ABSP_REDUCE_EACH_STEP, &X, &N, NULL, NULL) == ABS
 `absp_integers_text` gives any entry, however large, in decimal digits: Python, R (package `gmp`) and Julia read
 them directly.
 
+### Sparse matrices
+
+A sparse matrix is given by rows (CSR), counting from 0, because the ABS methods take one equation at a time:
+
+```c
+absp_int row_ptr[] = {0, 2, 3}, col[] = {0, 2, 1};       /* [4 0 1; 0 3 0] */
+double val[] = {4, 1, 3}, b[] = {5, 6}, x[3];
+absp_dsparse_solve(2, 3, row_ptr, col, val, b, ABSP_PIVOT_SPARSE, -1, -1, x, NULL, NULL);
+```
+
+R (package Matrix) and Julia store the columns: the three arrays of the transposed matrix are the ones wanted here.
+
+`absp_dsparse_solve` checks its solution in all the equations. `absp_dsparse_krylov` computes the residual again from `x`
+before saying that it has converged. Neither returns 0 with a solution that does not satisfy the tolerance (for the iterative
+methods, 10 times the tolerance).
+
+### Functions of the caller
+
+`absp_dkrylov`, `absp_dnonlinear` and `absp_dnonlinear_lstsq` call functions of the program that uses them. Each returns 0 to go on and
+another number to stop, and receives an address `data` that the library does not touch:
+
+```c
+int circle(absp_int i, const double *x, double *out, void *data) {     /* x^2 + y^2 = 4,  x y = 1 */
+    *out = i == 0 ? x[0]*x[0] + x[1]*x[1] - 4 : x[0]*x[1] - 1;
+    return 0;
+}
+double x[] = {2, 0};
+absp_dnonlinear(ABSP_NL_IMPLICIT_LU, 2, 0, circle, NULL, NULL, x, 1, 0, 0, x, NULL, NULL, NULL);
+```
+
+An exception of the calling language must not cross the library. The binding catches it, returns 1, and raises it again when the
+library has returned `ABSP_STOPPED`: so do the Python package and, with `R_UnwindProtect`, the R one.
+
 ## Conventions
 
 * **Matrices by columns**, with a leading dimension, as in LAPACK. R, Julia and Fortran arrays can be passed as
@@ -107,12 +146,12 @@ them directly.
 * **Inputs are never modified**, unlike in LAPACK, so a binding needs no defensive copies.
 * **Status codes.** `0` success; `-i` the i-th argument is invalid, as LAPACK's `INFO`; positive values describe
   the problem (`1` incompatible, `2` singular, `3` not converged, `4` not positive definite, `5` no integer
-  solution, `6` too large for 64 bits, `8` objective without a minimum); `-1000` no memory, `-1001` internal error.
+  solution, `6` too large for 64 bits, `7` stopped by a function of the caller, `8` objective without a minimum); `-1000` no memory, `-1001` internal error.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
 * **Tolerances.** A negative value selects the default: `1e-11` for dependence (`1e-10` in the functions
-  that must take the equations in the order given: streams, `absp_dstochastic`, `absp_dqp`, `absp_dfeasible`),
+  that must take the equations in the order given: streams, `absp_dstochastic`, `absp_dqp`, `absp_dfeasible`, `absp_dsparse_*`),
   `1e-8` for compatibility.
 * **64-bit integers** (`absp_int`) on every platform. The BLAS must have the usual 32-bit integers.
 * **No struct crosses the interface**, only numbers, arrays and two kinds of opaque handle.
@@ -150,7 +189,7 @@ cmake --install build --config Release --prefix <folder>
 
 Then, in another CMake project: `find_package(abspack 2 REQUIRED)` and
 `target_link_libraries(program abspack::abspack)`; with other tools, `pkg-config --cflags --libs abspack`.
-`.github/workflows/library.yml` does all this on Linux (OpenBLAS), macOS (Accelerate) and Windows (OpenBLAS and
+`.github/workflows/library.yml` and `library-macos.yml` do all this on Linux (OpenBLAS), macOS (Accelerate) and Windows (OpenBLAS and
 built-in) at every change of `cpp/`.
 
 ## Speed and accuracy
@@ -208,7 +247,9 @@ gain is smaller, from nothing to 2 times (for example `absp_dlp` 2219 to 1049 an
 
 ## Known limits
 
-* Only double precision (and exact integers), dense matrices. The letter `d` in the names leaves room for `s`, `c`, `z`.
+* Only double precision (and exact integers). The letter `d` in the names leaves room for `s`, `c`, `z`.
+* `absp_dsparse_solve` is not a competitor of sparse LU for large square systems (20 to 140 times slower than UMFPACK in our
+  tests). It is meant for rectangular or rank-deficient ones of moderate size.
 * `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams take one constraint or equation at a time, so they use matrix-vector operations of
   the BLAS, not matrix products: for large problems the limit is the speed of the memory. The factorisation inside `absp_dlp` uses products.
 * The least-squares and minimum-norm functions examine columns (or equations) in the given order, without

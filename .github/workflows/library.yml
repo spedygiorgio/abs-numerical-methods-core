@@ -1,4 +1,5 @@
-# Builds the C++ library, runs all the tests and tries the installed package on the three systems.
+# Builds the C++ library, runs all the tests and tries the installed package on Linux and Windows.
+# macOS is in library-macos.yml.
 name: library
 on:
   push:
@@ -33,9 +34,6 @@ jobs:
               -DABSPACK_BLAS=OFF -DBUILD_SHARED_LIBS=OFF -DABSPACK_BUILD_EXAMPLES=OFF
               "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all"
               "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all"
-          - name: macOS, Accelerate
-            os: macos-latest
-            options: -DABSPACK_BLAS=ON -DBLA_VENDOR=Apple -DABSPACK_BUILD_EXAMPLES=OFF
           - name: Windows, OpenBLAS
             os: windows-latest
             options: -DABSPACK_BLAS=ON -DBLAS_LIBRARIES=$OPENBLAS/lib/libopenblas.lib -DABSPACK_BUILD_EXAMPLES=OFF

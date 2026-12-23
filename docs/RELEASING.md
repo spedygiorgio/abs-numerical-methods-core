@@ -6,7 +6,8 @@
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
 3. **`CHANGELOG.md`**: add the section of the new version.
-4. **Checks.** The workflow `library` must be green on `main` for all the systems. The C test of the previous version,
+4. **Checks.** The workflows `library` and `library-macos` must be green on `main`. The second is often
+   cancelled because GitHub has no macOS machine free: start it again until it really runs. The C test of the previous version,
    compiled with its own header, must pass with the new library, except for the check of the version number:
    `git archive 2.0.0 cpp/include cpp/tests | tar -x -C <folder>`.
 5. **Zenodo, only the first time, before the release.** Sign in to <https://zenodo.org> with GitHub, open
