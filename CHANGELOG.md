@@ -54,6 +54,9 @@ returned "not converged" (see "Additions").
 * The nonlinear solvers took a point where all the equations are NaN (for example the logarithm of a negative number)
   for a solution. Now it counts as a point to avoid.
 * New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
+* `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
+  poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
+  (`docs/NONLINEAR_ROBUST.md`).
 
 ## 2.1.0
 

@@ -132,6 +132,29 @@ Trigonometric n=10         h = sqrt(eps)                         9   yes     114
 Trigonometric n=10         h = ||F||                             5   yes      39.5    1.85e-09
 Trigonometric n=10         h = sqrt(noise), noise = 6e-8         4   yes      33.0    4.33e-06
 
+=== Part 4: quasi-Newton methods from the points of part 2 ===
+method                     safeguards                  given  shuffled    F-equiv  Jacobians
+N8  (inverse)              none                           96        99       27.0        1.0
+                           damping, new Jacobian         426       442       27.0        1.0
+                             + poor steps                438       439       27.0        1.0
+                             + order (default)           442       441       31.0        1.0
+N10 (inverse, 2 sweeps)    none                           90        88       23.0        1.0
+                           damping, new Jacobian         443       447       23.0        1.0
+                             + poor steps                444       450       23.0        1.0
+                             + order (default)           447       447       27.0        1.0
+N9  (QR, Huang)            none                          122       114       33.0        1.0
+                           damping, new Jacobian         507       461       35.0        1.0
+                             + poor steps                509       460       33.0        1.0
+                             + order (default)           492       492       38.0        1.0
+N11 (QR, 2 sweeps)         none                          114       105       35.0        1.0
+                           damping, new Jacobian         510       452       35.0        1.0
+                             + poor steps                511       458       35.0        1.0
+                             + order (default)           507       507       39.0        1.0
+Broyden (QR)               none                          198       200       29.0        1.0
+                           damping, new Jacobian         449       449       31.0        1.0
+                             + poor steps                447       446       31.0        1.0
+(of 600 runs)
+
 === The same runs with MINPACK (examples/compare_minpack.py) ===
 MINPACK hybrj (scipy.optimize.root, xtol 1e-14)
 problem                          x0          10 x0         100 x0

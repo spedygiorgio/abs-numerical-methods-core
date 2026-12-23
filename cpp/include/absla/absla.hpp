@@ -41,6 +41,7 @@
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_difference.hpp  discretized ABS (N4-N6): no derivatives, n(n+1)/2 differences per sweep
 //   nonlinear_robust.hpp     damping, order of the equations and fallback step for poor starting points
+//   nonlinear_quasi_newton.hpp  the same safeguards for the quasi-Newton methods N8-N11
 //   nonlinear_hard_problems.hpp  the 14 MINPACK test systems
 //   nonlinear_problems.hpp  test functions of math/0106029 with analytic gradients
 //   nonlinear_least_squares.hpp  min ||f(x)||^2: orthogonally scaled ABS sweeps, Gauss-Newton, damping
@@ -95,6 +96,7 @@
 #include "nonlinear_ls_problems.hpp"
 #include "nonlinear_multistep.hpp"
 #include "nonlinear_problems.hpp"
+#include "nonlinear_quasi_newton.hpp"
 #include "nonlinear_robust.hpp"
 #include "normal_equations.hpp"
 #include "optimal_scaling.hpp"
