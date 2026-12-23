@@ -32,6 +32,8 @@ returned "not converged" (see "Additions").
   the previous time; small problems take the same time as before (table in `docs/C_API.md`).
 * `absp_dlstsq` and `absp_dminnorm` take 25% to 50% less time: the second projection of the modified Huang method is done only for the vectors
   that need it. The loss of orthogonality is measured while the method runs, so the accuracy does not change.
+* Integer systems and Hermite form (`absp_isolve`, `absp_ihermite`) take about 30% less time, with the same results. Comparison
+  with FLINT and PARI in `docs/INTEGER_ABS.md`.
 * C++: `StreamingHuang::row_space_basis()` returns a `Matrix`, one vector per row.
 
 **Corrections**
