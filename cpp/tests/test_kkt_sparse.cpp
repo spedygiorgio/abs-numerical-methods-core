@@ -17,10 +17,10 @@ int main() {
     const std::size_t n = G.rows, k = 9;
     const SparseMatrix C = problems::random_sparse(k, n, 6, 21);
     Vector g = random_vector(n, 22), c = random_vector(k, 23);
-    ProjectedCGOptions o; o.tol = 1e-12;
+    ProjectedCgOptions o; o.tol = 1e-12;
     SparseKktResult s = solve_kkt_projected_cg(G, g, C, c, o);
     KktResult d = solve_kkt_null_space(to_dense(G), g, to_dense(C), c);
-    check(s.ok && s.converged && s.rank == k, "projected CG converges, rank k (" + std::to_string(s.iterations) + " iterations)");
+    check(s.compatible && s.converged && s.rank == k, "projected CG converges, rank k (" + std::to_string(s.iterations) + " iterations)");
     check(max_abs_diff(s.p, d.p) < 1e-9, "same minimiser as the dense ABS null-space method (" + num(max_abs_diff(s.p, d.p)) + ")");
     check(max_abs_diff(s.lambda, d.lambda) < 1e-8, "same multipliers (" + num(max_abs_diff(s.lambda, d.lambda)) + ")");
     check(s.kkt_residual < 1e-9, "KKT residual " + num(s.kkt_residual));
@@ -35,10 +35,10 @@ int main() {
         const SparseMatrix C2 = SparseMatrix::from_triplets(k + 1, n, t);
         Vector c2 = c; c2.push_back(2.0 * c[0]);
         SparseKktResult s2 = solve_kkt_projected_cg(G, g, C2, c2, o);
-        check(s2.ok && s2.rank == k && max_abs_diff(s2.p, d.p) < 1e-9, "redundant constraint: rank k, same minimiser");
+        check(s2.compatible && s2.rank == k && max_abs_diff(s2.p, d.p) < 1e-9, "redundant constraint: rank k, same minimiser");
         check(s2.kkt_residual < 1e-9, "redundant constraint: KKT residual " + num(s2.kkt_residual));
         c2[k] += 1.0;
-        check(!solve_kkt_projected_cg(G, g, C2, c2, o).ok, "incompatible constraints detected");
+        check(!solve_kkt_projected_cg(G, g, C2, c2, o).compatible, "incompatible constraints detected");
     }
     return finish();
 }

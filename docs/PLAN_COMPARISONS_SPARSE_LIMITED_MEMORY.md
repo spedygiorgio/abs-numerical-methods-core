@@ -52,7 +52,7 @@ B2. Tests: identical iterates to `solve_generic` for every subclass (Huang, LX, 
     HS, GMRES), invariants (H A^T V = 0), memory counter.
 B3. Benchmark: m = 10..1000 equations, n = 10^4..10^6 unknowns (only possible in this form):
     time and memory vs QR of A^T (LAPACK dgelqf) and vs the dense engine.
-B4. Combine with `IncrementalLX` idea: streaming equations with O(n i) memory -> online
+B4. Combine with `IncrementalLx` idea: streaming equations with O(n i) memory -> online
     min-norm solutions (Huang in limited memory form = streaming Gram-Schmidt).
 B5. Restarted variant (keep the last k vectors only) -> bridge to iterative methods (A2).
 

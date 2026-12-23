@@ -1,0 +1,73 @@
+# Robustezza: che cosa è stato controllato, trovato e corretto
+
+Dicembre 2026, prima della versione 2.1.0. L'obiettivo era trovare le risposte sbagliate date come buone, l'errore
+peggiore per una libreria numerica. Il test permanente è `cpp/tests/test_robustness.cpp`: 175 controlli, 96 dei
+quali falliscono sul codice precedente.
+
+## 1. Come
+
+- **Test casuali.** Matrici piccole a coefficienti interi, con equazioni ripetute, nulle o contraddittorie. Per gli
+  interi la risposta giusta è nota senza arrotondamenti, oppure la soluzione si verifica da sola: una soluzione
+  ottima ha i moltiplicatori, un sistema impossibile ha la sua prova.
+- **Unità di misura.** Moltiplicare i dati per 1e-300 ... 1e300 non deve cambiare la risposta.
+- **Matrici di rango noto**, prodotto di due matrici casuali, fino a 600 x 600.
+- **Analisi statica** (gcc, clang-tidy, cppcheck): nessun errore reale. **Sanitizer** di memoria e di comportamento
+  indefinito: nessun errore. **Copertura**: i test eseguono il 98% delle righe.
+
+## 2. Il rango
+
+Il difetto più importante. Un'equazione è dipendente quando la sua parte nuova è minore di `dep_tol` volte la sua
+norma. Se però una delle equazioni precedenti aveva una parte nuova di 1e-5, il rumore delle successive vale circa
+eps / 1e-5 = 2e-11 e supera la soglia di 1e-11: il rumore viene preso per un'equazione e la soluzione è sbagliata.
+
+Alzare la soglia sposta il problema sulle matrici mal condizionate. Il rimedio è l'**ordine**: una parte nuova
+piccola è spesso un caso dovuto all'ordine. L'equazione aspetta che siano elaborate tutte le altre, poi viene
+riesaminata con soglie via via minori (`kDeferLx` in `cpp/src/kernels.cpp`). Dopo le altre, la sua parte nuova può
+solo diminuire: se era rumore, ora è sotto la soglia.
+
+Ranghi sbagliati su matrici casuali n x n di rango 2n/3, con la soglia predefinita:
+
+| n | prima, `absp_dsolve` | ora: `dsolve`, `dminnorm`, `dlstsq`, `dnullspace` |
+|---|---|---|
+| 100 | 5 su 4000 | 0 su 20 000 |
+| 300 | 3 su 400 | 0 su 4000 |
+| 600 | 11 su 200 (misura di un altro esperimento) | 0 su 500 |
+
+Il tempo non cambia (n = 1500: 0,11 s contro 0,12 s) e neppure la precisione sulle matrici mal condizionate di rango
+pieno (Hilbert, Vandermonde, condizionamento da 1e6 a 1e12).
+
+I flussi di equazioni non possono riordinare. Lì la soglia predefinita passa a 1e-10:
+
+| ranghi sbagliati | soluzione di base, 1e-11 | 1e-10 | norma minima, 1e-11 | 1e-10 |
+|---|---|---|---|---|
+| n = 100, 3000 matrici | 6 | 0 | 2 | 0 |
+| n = 200, 500 matrici | 3 | 1 | 1 | 1 |
+
+L'errore dei flussi diventa quindi raro, ma non impossibile. Chi ha già tutte le equazioni usi `absp_dsolve`.
+
+## 3. Gli altri difetti corretti
+
+| Dove | Che cosa succedeva |
+|---|---|
+| tutte le funzioni | con dati sopra 1e155 o sotto 1e-160 i quadrati uscivano dai limiti: rango 0, a volte con esito positivo |
+| `absp_dlp` | costi o termini noti molto piccoli: un punto lontano dall'ottimo dato come ottimo (costi per 1e-9: errore 0,3) |
+| `absp_dkkt` | `Z'GZ` singolare, ma calcolata come 1e-16: soluzione dell'ordine di 1e16 con esito positivo |
+| disuguaglianze | un'incognita fissata dalle equazioni: falsa prova che il sistema è impossibile |
+| flussi modificabili | dopo il passaggio per una matrice mal condizionata restavano errori di 1e-8, e due equazioni uguali sembravano indipendenti |
+| `absp_dstochastic`, metodi con punto iniziale | falsa incompatibilità con un punto iniziale lontano, o con un'equazione certa fra equazioni aleatorie |
+| motore generico | una contraddizione in un'equazione in unità piccole era nascosta dal termine noto grande di un'altra |
+
+Il tratto comune di quasi tutti: si confrontava un errore con la grandezza sbagliata. Un numero è "zero" rispetto
+alla grandezza dei **termini che si sono sommati** per ottenerlo, non rispetto al risultato né ad altre equazioni.
+
+Dopo le correzioni, con numeri casuali nuovi: 8000 sistemi lineari, 16 000 problemi con vincoli (disuguaglianze,
+quadratici, KKT, lineari), 3000 sequenze di modifiche, 12 000 sistemi aleatori e 3000 sistemi interi, senza errori.
+
+## 4. Limiti che restano
+
+- Un condizionamento sopra circa 1e12 può essere dichiarato rango incompleto: serve `dep_tol` più piccolo.
+- Le tolleranze di `absp_dqp` e `absp_dfeasible` sono relative a 1 + |b| + |x|: un problema con tutti i dati
+  dell'ordine di 1e-20 viene giudicato con larghezza. Conviene cambiare unità.
+- `absp_isolve` risponde "nessuna soluzione intera" appena un'equazione lo dimostra, anche se una successiva
+  contraddice le altre e non esiste neppure una soluzione reale.
+- I metodi delle sole intestazioni C++ mantengono l'ordine dato: per il rango vale quanto detto dei flussi.

@@ -53,10 +53,10 @@ int main() {
         for (std::size_t j = 0; j < n; ++j) C(3, j) = C(0, j) + C(1, j);
         c[3] = c[0] + c[1];
         KktResult a = solve_kkt_null_space(G, g, C, c);
-        check(a.rank == 3 && a.ok, "redundant constraint: rank 3 and still feasible");
+        check(a.rank == 3 && a.compatible, "redundant constraint: rank 3 and still feasible");
         check(a.kkt_residual < 1e-9, "redundant constraint: KKT residual " + num(a.kkt_residual));
         c[3] += 1.0;
-        check(!solve_kkt_null_space(G, g, C, c).ok, "incompatible constraints are detected");
+        check(!solve_kkt_null_space(G, g, C, c).compatible, "incompatible constraints are detected");
     }
     return finish();
 }

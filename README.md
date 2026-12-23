@@ -149,7 +149,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
 | `two_step.hpp` | two equations per step (`solve_two_step`), after Amini et al. 2004 (rank-two update) and Asadbeigi et al. 2017, with a stable rotation in place of the residual scaling. Results in `docs/TWO_STEP.md` |
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
-| `incremental.hpp` | `IncrementalLX`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
+| `incremental.hpp` | `IncrementalLx`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
 | `optimal_scaling.hpp` | optimally conditioned scaling vectors (Spedicato-Yang 1990) for any ABS method with `H_1 = I` (`solve_optimally_conditioned`), without `A^-T` and for rectangular systems. Results in `docs/OPTIMAL_SCALING.md` |
 | `stochastic.hpp` | `A xi = eta` with a random right-hand side (Han, Xia, Del Popolo 2001): mean and covariance of the solution and of the step lengths (`solve_stochastic`), also with a random starting point (conditional laws). Results in `docs/STOCHASTIC.md` |
 | `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
@@ -221,6 +221,8 @@ All code is commented for readers who do not know the ABS literature.
   non-normal right-hand side, redundant equations, minimum variance of Huang, conditional laws against the textbook formulas.
 * `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
 * `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
+* `test_robustness`: data in extreme units, hidden rank, singular and contradictory systems, sequences of changes, constraints; every
+  answer is checked by itself, not against another program (`docs/ROBUSTNESS.md`).
 * `test_abs`, `test_generic`: earlier regression tests.
 
 Speed of the compact LX (600x600): 0.04 s versus 0.25 s for the dense formulation and 0.46 s
@@ -262,7 +264,7 @@ relative forward error. LAPACK (OpenBLAS) and Eigen are optional (CMake detects 
 
 Findings: accuracy of ABS LX / implicit QR / MGS is the same order as LU / Householder QR
 (within a factor 2-3); the failures at the largest condition numbers come only from the default
-rank-detection tolerances (`dep_tol`, MGS `tol` = 1e-10), which declare nearly dependent rows
+rank-detection tolerances (`dep_tol` = 1e-10), which declare nearly dependent rows
 "dependent": lower them when the matrix is very ill conditioned. The normal-equation style
 algorithms (A1 extended system, A3) lose accuracy as cond^2, as in the 1993 paper. For rank-deficient
 problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solution to 2e-13, like SVD (dgelsd).
@@ -271,7 +273,7 @@ at n = 300); see the blocked LX below.
 
 ## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)
 
-**Streaming equations** (`incremental.hpp`, `IncrementalLX`): n = 1000 unknowns, equations arrive
+**Streaming equations** (`incremental.hpp`, `IncrementalLx`): n = 1000 unknowns, equations arrive
 one at a time and after each one x must satisfy all of them. One ABS step costs O(n k):
 
 | equations so far k | ABS, per new equation | Eigen ColPivQR re-solve from scratch |
@@ -297,7 +299,8 @@ possibility of adding constraints one by one.
   for dgesv; the fixed tolerance gave 2.2) and MGS least squares matches dgels at cond = 1e12 (1e-5);
   use it for full-rank matrices only: on rank-deficient ones rounding noise often passes for a new equation
   (rank too large in 17 of 200 random 40 x 40 matrices of rank 20 for the compact LX, 45 of 200 for
-  `IncrementalLX`), while the fixed 1e-10 was right every time. The compiled library uses 1e-11.
+  `IncrementalLx`), while the fixed 1e-10 was right every time. The compiled library uses 1e-11 and
+  examines the doubtful equations last (`docs/ROBUSTNESS.md`).
 * `solve_implicit_blocked` (`blocked_lx.hpp`): same algorithm and pivots as the compact LX, but b = 24
   equations are processed per panel so the compact block is read and written once per panel instead of once per
   equation (matrix-matrix instead of matrix-vector memory traffic), with optional OpenMP. Square system,

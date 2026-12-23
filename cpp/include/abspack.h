@@ -14,11 +14,15 @@
  *   Inputs      are never modified (they are const) and must not overlap the outputs.
  *   Tolerances  a NEGATIVE value means "choose for me":
  *                 dep_tol  an equation counts as dependent on the previous ones when its new part is
- *                          smaller than dep_tol times its norm.  Default 1e-11.  Smaller values
+ *                          smaller than dep_tol times its norm.  Default 1e-11, and 1e-10 in the
+ *                          functions that must take the equations in the order given (streams,
+ *                          absp_dstochastic, absp_dqp, absp_dfeasible).  Smaller values
  *                          suit matrices known to have full rank with a condition number above 1e12;
  *                          on the others rounding errors may then be taken for new equations.
  *                 res_tol  a dependent equation a'x = beta counts as satisfied when
  *                          |a'x - beta| <= res_tol (|beta| + ||a|| ||x||).  Default 1e-8.
+ *   Overflow    data near the limits of double precision are accepted; a solution that does not fit in
+ *               a double comes out as infinity or NaN.
  *   Result      every computational function returns an int status:
  *                 = 0   success
  *                 = -i  the i-th argument (counted from 1) is invalid: wrong size, NULL, or an input
@@ -229,7 +233,7 @@ enum {
     ABSP_STREAM_BASIC = 0,    /* basic solution (implicit LX); n*n numbers of memory */
     ABSP_STREAM_MINNORM = 1,  /* minimum norm (Huang); n*rank numbers of memory */
     ABSP_STREAM_EDITABLE = 2  /* basic solution, and the equations can also be removed or changed with the
-                                 three functions below; 2*n*n numbers of memory.  Since 2.1.0 */
+                                 three functions below; 3*n*n numbers of memory.  Since 2.1.0 */
 };
 
 /* Create a stream for n unknowns, with no equations and solution x = 0.

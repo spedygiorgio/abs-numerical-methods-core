@@ -41,20 +41,29 @@ static void test_gemm() {
     check(worst < 1e-12, std::string("matrix product, ") + abspack::blas_name() + ": " + num(worst));
 }
 
-// Same pivots, same solution and same null space as the reference implicit LX.
+// Same pivots, same solution and same null space as the reference implicit LX.  The kernel may postpone some
+// equations (see "the order of the equations" in kernels.cpp), so the reference receives them in the order chosen.
 static void test_lx(std::size_t m, std::size_t n, std::size_t rank) {
-    const absla::Matrix A = product(m, n, rank, 10);
-    const absla::Vector b = absla::matvec(A, random_vector(n, 12));
+    const absla::Matrix A0 = product(m, n, rank, 10);
+    const absla::Vector b0 = absla::matvec(A0, random_vector(n, 12));
+    const Array a = columns(A0);
+    const abspack::Lx f = abspack::implicit_lx(m, n, 1, a.data(), m, b0.data(), m, 1e-10);
+    std::vector<Int> order = f.rows;
+    order.insert(order.end(), f.dependent_rows.begin(), f.dependent_rows.end());
+    absla::Matrix A(m, n);
+    absla::Vector b(m);
+    for (std::size_t i = 0; i < m; ++i) {
+        std::copy(A0.row(order[i]), A0.row(order[i]) + n, A.row(i));
+        b[i] = b0[order[i]];
+    }
     absla::ImplicitOptions opt;
     opt.dep_tol = 1e-10;
     opt.null_space = true;
     const absla::ImplicitResult ref = absla::solve_implicit(A, b, opt);
-    const Array a = columns(A);
-    const abspack::Lx f = abspack::implicit_lx(m, n, 1, a.data(), m, b.data(), m, 1e-10);
     const std::string name = "LX " + std::to_string(m) + "x" + std::to_string(n) + " rank " + std::to_string(rank);
     bool same = f.rank == Int(ref.rank) && f.rows.size() == ref.rows.size() && f.dependent_rows.size() == ref.dependent_rows.size();
     for (std::size_t t = 0; same && t < ref.rank; ++t)
-        same = f.order[t] == Int(ref.pivots[t]) && f.rows[t] == Int(ref.rows[t]);
+        same = f.order[t] == Int(ref.pivots[t]) && ref.rows[t] == t;
     check(same, name + ": same rank, equations and pivots");
     absla::Vector x(n);
     f.solution(x.data(), n);

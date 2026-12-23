@@ -7,7 +7,7 @@ Fonte: Spedicato e Xia, *ABS methods for nonlinear optimization*, in E. Spedicat
 | file | contenuto |
 |---|---|
 | `cpp/include/absla/xia.hpp` | `XiaAbaffian`: algoritmo di Xia con aggiunta e rimozione di righe e aggiornamento BFGS di G |
-| `cpp/include/absla/incremental.hpp` | `IncrementalLX::remove_equation`: rimozione di un'equazione dall'implicit LX compatto |
+| `cpp/include/absla/incremental.hpp` | `IncrementalLx::remove_equation`: rimozione di un'equazione dall'implicit LX compatto |
 | `cpp/include/absla/quadratic_programming.hpp` | `solve_qp`, `solve_equality_qp`, `find_feasible_point` |
 | `cpp/include/absla/feasible_direction.hpp` | `minimize_linear_constraints`: Wolfe, Rosen e Xia come un solo metodo |
 | `cpp/tests/test_xia.cpp`, `test_qp.cpp`, `test_feasible_direction.cpp` | 76 controlli (in ctest) |
@@ -151,7 +151,7 @@ Tutti e tre risolvono sette problemi di Hock-Schittkowski a vincoli lineari (HS2
 - `minimize_linear_constraints` trova un punto di Kuhn-Tucker, che per funzioni non convesse può non
   essere il minimo globale. Nei vertici degeneri usa la regola di Bland dopo molti passi nulli: per
   Rosen e Xia non è una garanzia formale contro i cicli.
-- Se un'equazione ridondante viene saltata da `IncrementalLX` e poi si toglie una di quelle da cui
+- Se un'equazione ridondante viene saltata da `IncrementalLx` e poi si toglie una di quelle da cui
   dipendeva, l'equazione saltata non rientra da sola. I due risolutori di questo documento tengono
   conto delle disuguaglianze controllandole tutte a ogni passo.
 - Dalla versione 2.1 `solve_qp` è anche in C (`absp_dqp`) e in Python (`qp`). `minimize_linear_constraints`, che vuole

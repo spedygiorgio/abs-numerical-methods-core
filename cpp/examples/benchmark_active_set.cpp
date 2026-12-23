@@ -63,13 +63,13 @@ static void table1() {
         const std::size_t m = n / 2;
         const Matrix A = random_matrix(m, n);
         XiaAbaffian xia(n);
-        IncrementalLX lx(n, 1e-10, 1e-8, true);
+        IncrementalLx lx(n, 1e-10, 1e-8, true);
         const double all_xia = seconds([&] {
             xia = XiaAbaffian(n);
             for (std::size_t i = 0; i < m; ++i) xia.add_row(A.row(i));
         });
         const double all_lx = seconds([&] {             // rebuilding does not need B^{-1}
-            IncrementalLX s(n);
+            IncrementalLx s(n);
             for (std::size_t i = 0; i < m; ++i) s.add_equation(A.row(i), 0.0);
         });
         for (std::size_t i = 0; i < m; ++i) lx.add_equation(A.row(i), 0.0);

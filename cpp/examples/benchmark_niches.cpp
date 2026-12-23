@@ -1,7 +1,7 @@
 // benchmark_niches.cpp - the two situations where the ABS structure should pay off.
 //
 //  (A) STREAMING: equations arrive one at a time and after EACH arrival we want a solution that
-//      satisfies all of them.  ABS: one O(n k) step per equation (IncrementalLX).  Baseline:
+//      satisfies all of them.  ABS: one O(n k) step per equation (IncrementalLx).  Baseline:
 //      re-solve from scratch with Eigen's column-pivoted Householder QR (also a "basic" solution),
 //      measured at several sizes k.
 //  (B) KKT / equality-constrained QP: ABS null-space method (one pass gives particular solution,
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
         Matrix A = testing::random_matrix(m, n, 1);
         Vector b = testing::random_vector(m, 2);
         std::printf("(A) STREAMING: n=%zu unknowns, %zu equations arriving one by one\n", n, m);
-        IncrementalLX s(n);
+        IncrementalLx s(n);
         auto t0 = Clock::now();
         double t_last = 0;
         for (std::size_t i = 0; i < m; ++i) {

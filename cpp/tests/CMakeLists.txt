@@ -67,6 +67,11 @@ if(UNIX)
 endif()
 add_test(NAME test_c_api COMMAND test_c_api)
 
+# Random and degenerate problems for both libraries, looking for wrong results returned as good ones.
+add_executable(test_robustness test_robustness.cpp)
+target_link_libraries(test_robustness absla abspack)
+add_test(NAME test_robustness COMMAND test_robustness)
+
 # The exported symbols must be exactly those listed in abi/abspack-2.symbols (ELF systems only).
 if(BUILD_SHARED_LIBS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_NM)
   add_test(NAME abi_symbols COMMAND ${CMAKE_COMMAND}

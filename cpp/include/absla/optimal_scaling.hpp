@@ -137,6 +137,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
     if (res.x.size() != n) throw std::invalid_argument("absla::solve_optimally_conditioned: size of x0 != cols of A");
     const std::size_t steps = max_steps ? max_steps : m;
+    double largest_x = norm(res.x);              // see equation_holds
     const Matrix noH;                    // the Abaffian is not stored: parameters must not read State::H
     const Vector none;
     Vector r, v, u, s, p, z, w;
@@ -170,7 +171,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
         u = matTvec(A, v);
         const double tau0 = dot(u, res.x) - dot(v, b);     // violation of the original equation
         const double nu = norm(u);
-        const double scale = norm(v) * norm(b) + nu * norm(res.x);
+        const double size_b = detail::rhs_size(v, b);         // of the original v, which changes below
 
         // ---- optimal conditioning: v <- v - sum_j (w_j^T A^T v) v_j,   s = A^T v ------------------
         s = u;
@@ -185,7 +186,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
         // Violation of the NEW scaled equation, v^T (A x - b) = s^T x - v^T b.
         const double tau = opt.original_violation ? tau0 : dot(s, res.x) - dot(v, b);
         if (res.rank == n || ns <= opt.dep_tol * std::max(nu, 1e-300)) {
-            if (std::fabs(tau0) <= opt.res_tol * std::max(scale, 1e-300)) {
+            if (detail::equation_holds(tau0, size_b, nu, norm(res.x), opt.res_tol, largest_x)) {
                 res.dependent_steps.push_back(step);
                 continue;
             }
@@ -201,7 +202,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
             p = HTmul(z);
         }
         const double sp = dot(s, p);
-        if (std::fabs(sp) <= 1e-14 * ns * norm(p)) {
+        if (!detail::usable_denominator(sp, ns * norm(p))) {
             res.breakdown = true;
             res.failed_step = step;
             res.message = "condition v_i^T A p_i != 0 violated (bad choice of z_i)";
@@ -209,6 +210,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
         }
         const double alpha = tau / sp;
         for (std::size_t c = 0; c < n; ++c) res.x[c] -= alpha * p[c];
+        largest_x = std::max(largest_x, norm(res.x));
 
         // ---- update parameter w = H^T w0 / (w0^T s): then w^T s = 1 and w^T s_j = 0 for j < i ------
         if (opt.update == UpdateChoice::MinimalNorm) {
@@ -218,7 +220,7 @@ inline OptimalScalingResult solve_optimally_conditioned(const Matrix& A, const V
             w = HTmul(prm.w ? prm.w(state(s, p)) : z);
         }
         const double ws = dot(w, s);
-        if (std::fabs(ws) <= 1e-14 * norm(w) * ns) {
+        if (!detail::usable_denominator(ws, norm(w) * ns)) {
             res.breakdown = true;
             res.failed_step = step;
             res.message = "condition w_i^T H_i A^T v_i != 0 violated (bad choice of w_i)";

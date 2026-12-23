@@ -1,5 +1,5 @@
 // benchmark_rank_one.cpp - what a change of rank one costs, how accurate long sequences are, and what
-// the choice of the pivot does (rank_one.hpp, IncrementalLX::rank_one_update in incremental.hpp).
+// the choice of the pivot does (rank_one.hpp, IncrementalLx::rank_one_update in incremental.hpp).
 // The three tables are discussed in docs/RANK_ONE_UPDATE.md.
 #include <chrono>
 #include <cstdio>
@@ -20,8 +20,8 @@ static void add_rank_one(Matrix& A, const Vector& u, const Vector& v) {
     for (std::size_t i = 0; i < A.rows; ++i)
         for (std::size_t j = 0; j < A.cols; ++j) A(i, j) += u[i] * v[j];
 }
-static IncrementalLX build(const Matrix& A, const Vector& b) {
-    IncrementalLX lx(A.cols, 1e-10, 1e-8, true);
+static IncrementalLx build(const Matrix& A, const Vector& b) {
+    IncrementalLx lx(A.cols, 1e-10, 1e-8, true);
     for (std::size_t i = 0; i < A.rows; ++i) lx.add_equation(A.row(i), b[i]);
     return lx;
 }
@@ -44,7 +44,7 @@ static void table1() {
             const Vector b = random_vector(m), u = random_vector(m), v = random_vector(n);
             Vector minus_u = u;
             for (double& t : minus_u) t = -t;
-            IncrementalLX lx = build(A, b);
+            IncrementalLx lx = build(A, b);
             bool plus = true;                          // the change and its opposite, in turn
             const double update = milliseconds([&] { lx.rank_one_update(plus ? u : minus_u, v); plus = !plus; });
             const double rebuild = milliseconds([&] { solve_implicit(A, b); });
@@ -63,7 +63,7 @@ static void table2() {
     const std::size_t m = 50, n = 100;
     Matrix A = random_matrix(m, n);
     const Vector b = random_vector(m);
-    IncrementalLX lx = build(A, b);
+    IncrementalLx lx = build(A, b);
     auto relative = [&](const Vector& x) {
         return residual_norm(A, x, b) / (norm(A.data.data(), A.data.size()) * norm(x) + norm(b));
     };
@@ -74,7 +74,7 @@ static void table2() {
         lx.rank_one_update(unit(m, i), v);
         add_rank_one(A, unit(m, i), v);
         if (k == 1 || k == 10 || k == 100 || k == 1000 || k == 3000) {
-            IncrementalLX fresh = lx;
+            IncrementalLx fresh = lx;
             fresh.solve(b);
             double e = 0;                              // largest entry of A B^{-1} - I
             for (std::size_t c = 0; c < m; ++c) {
@@ -99,7 +99,7 @@ static void table3() {
         for (std::size_t j = 0; j < n; ++j) v[j] += eps * noise[j];
         Matrix A1 = A;
         add_rank_one(A1, u, v);
-        IncrementalLX lx = build(A, b);
+        IncrementalLx lx = build(A, b);
         lx.rank_one_update(u, v);
         const Vector p = solve_rank_one_revised(A, first, b, u, v, RankOnePivot::Paper).x;
         const Vector q = solve_rank_one_revised(A, first, b, u, v).x;

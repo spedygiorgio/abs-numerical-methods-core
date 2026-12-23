@@ -109,8 +109,9 @@ them directly.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
-* **Tolerances.** A negative value selects the default: `1e-11` for dependence (`1e-10` in `absp_dqp` and
-  `absp_dfeasible`), `1e-8` for compatibility.
+* **Tolerances.** A negative value selects the default: `1e-11` for dependence (`1e-10` in the functions
+  that must take the equations in the order given: streams, `absp_dstochastic`, `absp_dqp`, `absp_dfeasible`),
+  `1e-8` for compatibility.
 * **64-bit integers** (`absp_int`) on every platform. The BLAS must have the usual 32-bit integers.
 * **No struct crosses the interface**, only numbers, arrays and two kinds of opaque handle.
 
@@ -177,6 +178,7 @@ may be declared rank deficient: at 1e13 the rank found is 195 of 200 and the sol
 4 to 10%. The default is chosen for the opposite case, equations that are really dependent. There a tolerance close
 to the machine precision takes rounding noise for new equations, and the "solution" is of the order of 1e14
 (`10 eps sqrt(n)`, used until December 2026, did so on 30 random 300 x 300 matrices of rank 200 out of 30).
+Since 2.1.0 the equations whose new part is small are examined last, which makes the rank reliable (`docs/ROBUSTNESS.md`).
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
 squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
