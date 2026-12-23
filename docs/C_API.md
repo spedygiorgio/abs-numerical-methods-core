@@ -257,7 +257,7 @@ The four types of number, `benchmark_number_types`, one thread, n = 1000 (least 
 
 The errors are as large as those of LAPACK in the same type.
 
-On 151 matrices of the Harwell-Boeing collection (`docs/MEASUREMENTS.md`, in Italian, measured with 2.1.0) `absp_dsolve` is as accurate as `dgesvx`, the LAPACK driver
+On 151 matrices of the Harwell-Boeing collection (`docs/MEASUREMENTS.md`, measured with 2.1.0) `absp_dsolve` is as accurate as `dgesvx`, the LAPACK driver
 that rescales the matrix, and at least 10 times more accurate than `dgesv` on 33 of the 126 nonsingular ones, those with badly scaled rows. There it
 takes 1.3 to 3.4 times the time of `dgesv` (median 1.6): when many equations have a small new part, examining them again costs time.
 

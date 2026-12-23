@@ -1,96 +1,98 @@
-# Raffinamento iterativo e altre idee dai codici originali di Bergamo
+# Iterative refinement and other ideas from the original Bergamo codes
 
-Header: `iterative_refinement.hpp`, `implicit_qr.hpp`, `least_squares.hpp`, `krylov.hpp`, `kkt.hpp`. Interfaccia C:
-`absp_dlstsq_refined`. Misure: `examples/benchmark_refinement.cpp`, uscita in `docs/results/benchmark_refinement.txt`.
+Headers: `iterative_refinement.hpp`, `implicit_qr.hpp`, `least_squares.hpp`, `krylov.hpp`, `kkt.hpp`. C interface:
+`absp_dlstsq_refined`. Measurements: `examples/benchmark_refinement.cpp`, output in `docs/results/benchmark_refinement.txt`.
 
-Le idee vengono dai quaderni DMSIA 89/14, 24/2000, 25/2000, 3/2002 e 10/2004 (chiavi BOD89, BOD00a, BOD00b, BOD02 e SB04 in
-`papers/LITERATURE.md`). Il codice è scritto da capo, a partire dalle formule: nessun listato originale è copiato qui.
+The ideas come from the DMSIA reports 89/14, 24/2000, 25/2000, 3/2002 and 10/2004 (keys BOD89, BOD00a, BOD00b, BOD02 and
+SB04 in `papers/LITERATURE.md`). The code is written from scratch, from the formulas: no original listing is copied here.
 
-## 1. Raffinamento iterativo
+## 1. Iterative refinement
 
-L'errore di qualunque metodo diretto in doppia precisione, ABS o LAPACK, cresce come `cond(A) * 1e-16`. Il raffinamento
-risolve il sistema, calcola il residuo `r = b - A x` con più cifre, risolve `A d = r` con gli stessi fattori e corregge `x`.
-Abspack1 (SB04) fattorizza in singola precisione e calcola in doppia il solo residuo. La libreria generalizza:
+The error of any direct method in double precision, ABS or LAPACK, grows like `cond(A) * 1e-16`. Refinement solves the
+system, computes the residual `r = b - A x` with more digits, solves `A d = r` with the same factors and corrects `x`.
+Abspack1 (SB04) factors in single precision and computes only the residual in double. The library generalises this:
 
-- i fattori sono in `float`; se non bastano (circa da cond 1e7 in su) il calcolo riparte con i fattori in `double`;
-- il residuo è calcolato con il doppio delle cifre della doppia precisione (`detail::TwofoldSum`, somme e prodotti senza
-  errore con `std::fma`);
-- le iterazioni si fermano quando la correzione è trascurabile, quando smette di diminuire o dopo `max_iter` passi.
+- the factors are in `float`; if they are not enough (from about cond 1e7 up) the computation restarts with factors in
+  `double`;
+- the residual is computed with twice the digits of double precision (`detail::TwofoldSum`, error-free sums and products
+  with `std::fma`);
+- the iterations stop when the correction is negligible, when it stops decreasing, or after `max_iter` steps.
 
 ```cpp
-absla::RefinedResult r = absla::solve_refined(A, b);          // sistemi, anche con equazioni ridondanti
-absla::RefinedResult s = absla::least_squares_refined(A, b);  // m >= n minimi quadrati, m < n norma minima
-// r.x, r.converged, r.iterations, r.factors, r.corrections[0] = stima dell'errore senza raffinamento
+absla::RefinedResult r = absla::solve_refined(A, b);          // systems, also with redundant equations
+absla::RefinedResult s = absla::least_squares_refined(A, b);  // m >= n least squares, m < n minimum norm
+// r.x, r.converged, r.iterations, r.factors, r.corrections[0] = estimate of the error without refinement
 ```
 
-Errore relativo mediano su 11 matrici casuali (sistemi 60 x 60, minimi quadrati 120 x 60 con residuo grande):
+Median relative error on 11 random matrices (systems 60 x 60, least squares 120 x 60 with a large residual):
 
-| cond(A) | ABS LX | `dgesv` | `dsgesv` | ABS raffinato | minimi quadrati ABS | `dgels` | ABS raffinato |
+| cond(A) | ABS LX | `dgesv` | `dsgesv` | refined ABS | ABS least squares | `dgels` | refined ABS |
 |---|---|---|---|---|---|---|---|
 | 1e2 | 5e-15 | 4e-15 | 3e-15 | < 1e-16 | 4e-15 | 5e-15 | < 1e-16 |
 | 1e6 | 2e-11 | 9e-12 | 1e-11 | < 1e-16 | 8e-12 | 2e-11 | < 1e-16 |
 | 1e10 | 2e-7 | 6e-8 | 6e-8 | < 1e-16 | 9e-8 | 2e-7 | < 1e-16 |
 | 1e14 | 9e-4 | 4e-4 | 4e-4 | < 1e-16 | 1e-3 | 1e-3 | < 1e-16 |
 
-La soluzione di riferimento della tabella è quella raffinata con i fattori in `double`: per questo da 1e8 in su l'errore del
-metodo raffinato è zero per costruzione. La verifica indipendente è in `test_iterative_refinement`: matrici di Hilbert intere
-con soluzione scelta prima, fino a cond 1.6e13, dove l'errore passa da 0.4 (LX), 2e-5 (minimi quadrati) e 3e-5 (norma minima)
-a zero.
+The reference solution of the table is the one refined with factors in `double`: this is why from 1e8 up the error of the
+refined method is zero by construction. The independent check is in `test_iterative_refinement`: integer Hilbert matrices
+with a solution chosen in advance, up to cond 1.6e13, where the error goes from 0.4 (LX), 2e-5 (least squares) and 3e-5
+(minimum norm) to zero.
 
-Che cosa significa e che cosa no:
+What it means and what it does not:
 
-- La soluzione è esatta **per i numeri scritti in `A` e `b`**. Se i dati sono misure con 6 cifre, le cifre in più di `x` non
-  dicono nulla sul fenomeno misurato. Il raffinamento serve con dati esatti (interi, modelli) e per avere una stima affidabile
-  dell'errore.
-- `dsgesv` di LAPACK usa la stessa idea dell'originale, ma calcola il residuo in doppia precisione. Perciò arriva alla
-  precisione di `dgesv` e non oltre.
-- Con rango incompleto il raffinamento dei minimi quadrati non si applica: la soluzione dipende in modo discontinuo dai dati.
-  Si ottiene quella di `least_squares_min_norm` con `converged = false`.
-- Per i minimi quadrati si raffinano insieme `x` e il residuo (sistema aumentato di Björck). Raffinare solo `x` converge a un
-  punto sbagliato quando il residuo è grande.
+- The solution is exact **for the numbers written in `A` and `b`**. If the data are measurements with 6 digits, the extra
+  digits of `x` say nothing about the measured phenomenon. Refinement is useful with exact data (integers, models) and to
+  obtain a reliable estimate of the error.
+- LAPACK's `dsgesv` uses the same idea as the original, but computes the residual in double precision. So it reaches the
+  accuracy of `dgesv` and no more.
+- With incomplete rank the refinement of least squares does not apply: the solution depends discontinuously on the data.
+  The result is that of `least_squares_min_norm`, with `converged = false`.
+- For least squares `x` and the residual are refined together (Björck's augmented system). Refining `x` alone converges to
+  a wrong point when the residual is large.
 
-**Tempo.** Con n = 400 e senza BLAS il raffinamento dell'LX costa circa quanto la soluzione semplice, perché i fattori in
-`float` sono più rapidi. `absp_dlstsq_refined` (fattori in `double`, BLAS) costa il 25-40% più di `absp_dlstsq`.
+**Time.** With n = 400 and no BLAS, refining the LX costs about as much as the plain solution, because the factors in
+`float` are faster. `absp_dlstsq_refined` (factors in `double`, BLAS) costs 25-40% more than `absp_dlstsq`.
 
-### GMRES tra `float` e `double`
+### GMRES between `float` and `double`
 
-Quando i fattori in `float` non bastano, `solve_refined` prova a usarli come precondizionatore di GMRES per il sistema della
-correzione (Carson e Higham 2017, 2018) prima di fattorizzare di nuovo in `double`. La loro teoria riguarda LU: per l'implicit
-LX abbiamo solo misure. Tempi in ms con n = 800, un thread, senza BLAS (tra parentesi le iterazioni di GMRES, `-` = non
+When the factors in `float` are not enough, `solve_refined` tries to use them as a preconditioner of GMRES for the system of
+the correction (Carson and Higham 2017, 2018) before factoring again in `double`. Their theory is about LU: for the implicit
+LX we only have measurements. Times in ms with n = 800, one thread, no BLAS (GMRES iterations in brackets, `-` = does not
 converge):
 
-| valori singolari | cond(A) | solo `float` | GMRES senza limite | predefinito | senza GMRES | solo `double` |
+| singular values | cond(A) | `float` only | GMRES without limit | default | without GMRES | `double` only |
 |---|---|---|---|---|---|---|
-| uno piccolo, gli altri 1 | 1e8 | - | 113 (10) | 113 | 218 | 130 |
+| one small, the others 1 | 1e8 | - | 113 (10) | 113 | 218 | 130 |
 | | 1e12 | - | 121 (16) | 107 | 185 | 119 |
-| progressione aritmetica | 1e8 | - | 120 (9) | 119 | 224 | 136 |
+| arithmetic progression | 1e8 | - | 120 (9) | 119 | 224 | 136 |
 | | 1e12 | - | 104 (19) | 104 | 181 | 119 |
-| progressione geometrica | 1e8 | - | 665 (621) | 186 | 170 | 100 |
+| geometric progression | 1e8 | - | 665 (621) | 186 | 170 | 100 |
 | | 1e12 | - | 5866 (3764) | 195 | 180 | 113 |
 
-- **Fin dove converge.** `float` da solo si ferma tra 1e6 e 1e8. Con GMRES, in un prototipo senza controlli, si arriva a 1e14 con
-  tutti e tre gli spettri. La libreria si ferma a una stima di circa 1e12, perché più in là non si distingue con sicurezza
-  una matrice singolare; poi usa `double`.
-- **Quanto costa.** Servono circa tante iterazioni quanti sono i valori singolari sotto la precisione di `float`. Se sono
-  pochi, il tempo quasi si dimezza. Se sono molti, GMRES è fino a 50 volte più lento di nuovi fattori.
-- **Scelta predefinita.** GMRES è attivo da n = 200, con al massimo n/40 iterazioni (almeno 16), poi `double`. Quando il
-  tentativo fallisce il tempo cresce di circa il 10%. Si regola con `RefinedOptions::gmres_iterations` (0 = mai).
-- Con questo codice senza BLAS partire subito da `double` costa più o meno come il caso migliore con GMRES. Il vantaggio di
-  `float` può crescere dove la singola precisione è molto più rapida, come su una GPU: qui non è stato misurato.
+- **How far it converges.** `float` alone stops between 1e6 and 1e8. With GMRES, in a prototype without checks, it reaches
+  1e14 with all three spectra. The library stops at an estimate of about 1e12, because beyond that a singular matrix cannot
+  be told apart reliably; then it uses `double`.
+- **What it costs.** It needs about as many iterations as there are singular values below the precision of `float`. If they
+  are few, the time is almost halved. If they are many, GMRES is up to 50 times slower than new factors.
+- **Default.** GMRES is active from n = 200, with at most n/40 iterations (at least 16), then `double`. When the attempt fails
+  the time grows by about 10%. It is set with `RefinedOptions::gmres_iterations` (0 = never).
+- With this code without BLAS, starting directly from `double` costs about as much as the best case with GMRES. The advantage
+  of `float` may grow where single precision is much faster, as on a GPU: this was not measured here.
 
-### Matrici singolari prese per regolari
+### Singular matrices taken for regular ones
 
-Gli arrotondamenti possono far sembrare indipendente un'equazione che non lo è. Se il sistema è compatibile il raffinamento
-converge lo stesso, e il rango era sbagliato con `converged = true`: 189 casi su 4000 matrici intere di rango n-1
-(n tra 25 e 59). Ora, quando i fattori non mostrano con chiarezza che le equazioni sono indipendenti, gli stessi
-fattori raffinano un sistema con termine noto casuale, che con equazioni dipendenti non può convergere. Dopo la
-correzione: 0 errori sulle stesse 4000 matrici e nessuna matrice regolare rifiutata in più, fino a cond 1e15. Le matrici con cond(A) oltre
-circa 1e4 costano qualche passo in più. `least_squares_refined` non aveva il difetto (0 casi su 30000).
+Rounding can make a dependent equation look independent. If the system is compatible, refinement converges all the same,
+and the rank was wrong with `converged = true`: 189 cases out of 4000 integer matrices of rank n-1 (n between 25 and 59).
+Now, when the factors do not show clearly that the equations are independent, the same factors refine a system with a random
+right-hand side, which cannot converge with dependent equations. After the correction: 0 errors on the same 4000 matrices and
+no more regular matrices rejected, up to cond 1e15. Matrices with cond(A) above about 1e4 cost a few more steps.
+`least_squares_refined` did not have the defect (0 cases out of 30000).
 
-## 2. Implicit QR nella forma del 1989
+## 2. Implicit QR in the 1989 form
 
-Il codice BOD89 calcola gli stessi vettori con un'altra aritmetica: `v_k` viene dalla colonna `a_k` con Gram-Schmidt modificato,
-non dal prodotto `A p_k`. Si attiva con `ImplicitQrOptions::gram_schmidt`. Problemi 60 x 20 con `b` nell'immagine di `A`:
+The BOD89 code computes the same vectors with another arithmetic: `v_k` comes from the column `a_k` by modified Gram-Schmidt,
+not from the product `A p_k`. It is switched on with `ImplicitQrOptions::gram_schmidt`. Problems 60 x 20 with `b` in the range
+of `A`:
 
 | cond(A) | `v = A p` | Gram-Schmidt | `dgels` |
 |---|---|---|---|
@@ -99,60 +101,60 @@ non dal prodotto `A p_k`. Si attiva con `ImplicitQrOptions::gram_schmidt`. Probl
 | 1e12 | 5.8e-5 | 6.8e-6 | 4.9e-6 |
 | 1e14 | 4.5e-3 | 7.9e-4 | 7.1e-4 |
 
-Il guadagno c'è quando il residuo è piccolo. Con un residuo di 1e-6 le due forme sono equivalenti, quindi il valore
-predefinito resta quello di prima.
+The gain is there when the residual is small. With a residual of 1e-6 the two forms are equivalent, so the default stays as
+before.
 
-## 3. Rango incompleto e norma minima
+## 3. Incomplete rank and minimum norm
 
-`least_squares_min_norm` usava l'Algoritmo 1 di Spedicato-Bodon 1993 (sistema esteso), che perde precisione come
-`cond(A)^2`. Ora usa l'Algoritmo 5 (Gram-Schmidt) con righe e colonne scalate. La vecchia forma resta con il nome
-`least_squares_extended_system`, per confronto. Ci sono altre due strade: `ImplicitQrOptions::min_norm` e
-`implicit_lx_least_squares`, che lavora sui fattori dell'implicit LX. Matrici 100 x 40 di rango 30:
+`least_squares_min_norm` used Algorithm 1 of Spedicato-Bodon 1993 (extended system), which loses accuracy like `cond(A)^2`.
+It now uses Algorithm 5 (Gram-Schmidt) with scaled rows and columns. The old form remains under the name
+`least_squares_extended_system`, for comparison. There are two other ways: `ImplicitQrOptions::min_norm` and
+`implicit_lx_least_squares`, which works on the factors of the implicit LX. Matrices 100 x 40 of rank 30:
 
-| cond | Algoritmo 1 | `least_squares_min_norm` | implicit QR | implicit LX | `dgelsd` |
+| cond | Algorithm 1 | `least_squares_min_norm` | implicit QR | implicit LX | `dgelsd` |
 |---|---|---|---|---|---|
 | 1e2 | 3e-13 | 3e-15 | 3e-15 | 3e-14 | 4e-15 |
 | 1e6 | 2e-5 | 1e-11 | 1e-11 | 2e-10 | 1e-11 |
-| 1e10 | nessuna cifra | 8e-8 | 1e-7 | 7e-7 | 8e-8 |
+| 1e10 | no digit | 8e-8 | 1e-7 | 7e-7 | 8e-8 |
 
-L'implicit LX perde circa una cifra rispetto agli altri. Senza lo scambio di righe ne perdeva due, perché le righe dipendenti
-avevano moltiplicatori grandi: ora sono limitati da 2.
+The implicit LX loses about one digit compared with the others. Without the row exchange it lost two, because the dependent
+rows had large multipliers: now they are bounded by 2.
 
-## 4. Riortogonalizzazione limitata
+## 4. Limited reorthogonalisation
 
-SB04 riortogonalizza residui e direzioni del gradiente coniugato e di Craig rispetto a un numero limitato di vettori, i primi
-calcolati. In `krylov.hpp`: `IterativeOptions::reorth_vectors` (quanti vettori), `reorth_first` (i primi invece degli ultimi),
-`reorthogonalize_directions`. Passi per n = 200 e tolleranza 1e-10:
+SB04 reorthogonalises the residuals and directions of conjugate gradients and of Craig against a limited number of vectors,
+the first ones computed. In `krylov.hpp`: `IterativeOptions::reorth_vectors` (how many vectors), `reorth_first` (the first
+instead of the last), `reorthogonalize_directions`. Steps for n = 200 and tolerance 1e-10:
 
-| Vettori conservati | CG, cond 1e6: ultimi | primi | Craig, cond 1e3: ultimi | primi |
+| Vectors kept | CG, cond 1e6: last | first | Craig, cond 1e3: last | first |
 |---|---|---|---|---|
-| nessuno | 2435 | | 3021 | |
+| none | 2435 | | 3021 | |
 | 20 | 2241 | 1657 | 2677 | 2068 |
 | 100 | 792 | 260 | 1009 | 311 |
 | 150 | 296 | 174 | 417 | 189 |
-| tutti | 173 | | 184 | |
+| all | 173 | | 184 | |
 
-Conservare i primi vettori, come faceva Abspack1, è nettamente meglio che conservare gli ultimi. Se la memoria basta, la
-riortogonalizzazione completa resta la scelta migliore. Sono due sole matrici, una per metodo, con autovalori in progressione
-geometrica: l'effetto può essere diverso con altri spettri.
+Keeping the first vectors, as Abspack1 did, is clearly better than keeping the last ones. If memory allows, full
+reorthogonalisation remains the best choice. These are only two matrices, one per method, with eigenvalues in geometric
+progression: the effect may be different with other spectra.
 
-## 5. Sistemi KKT
+## 5. KKT systems
 
-Due varianti nuove: `solve_kkt_one_sided` (implicit LX sui vincoli, poi riduzione non simmetrica) e `solve_kkt_huang` (Huang
-modificato sull'intero sistema). Errore mediano con 100 incognite:
+Two new variants: `solve_kkt_one_sided` (implicit LX on the constraints, then a non-symmetric reduction) and
+`solve_kkt_huang` (modified Huang on the whole system). Median error with 100 unknowns:
 
-| Vincoli, cond(G) | completo | spazio nullo | non simmetrico | Huang modificato |
+| Constraints, cond(G) | full | null space | non-symmetric | modified Huang |
 |---|---|---|---|---|
 | 20, 1e2 | 5e-15 | 1e-14 | 5e-15 | 3e-14 |
 | 20, 1e8 | 3e-10 | 6e-10 | 3e-10 | 8e-5 |
 | 80, 1e2 | 4e-15 | 3e-15 | 3e-15 | 2e-15 |
 | 80, 1e8 | 3e-14 | 4e-14 | 2e-14 | 4e-13 |
 
-Il metodo con riduzione non simmetrica è preciso quanto gli altri. Quello di Huang è 4-10 volte più lento e perde molte cifre
-quando `G` è mal condizionata: serve solo quando il minimo non è unico e si vuole quello di norma minima.
+The method with the non-symmetric reduction is as accurate as the others. Huang's is 4-10 times slower and loses many digits
+when `G` is ill-conditioned: it is needed only when the minimum is not unique and the one of minimum norm is wanted.
 
-## 6. Che cosa resta fuori
+## 6. What is left out
 
-- Le tabelle 6 e 7 di SB04 usano matrici Harwell-Boeing, che da qui non si possono scaricare. Le prove del punto 4 usano matrici
-  costruite.
-- Il confronto automatico con i codici originali richiede il permesso degli autori e dell'Università.
+- Tables 6 and 7 of SB04 use Harwell-Boeing matrices, which could not be downloaded from here. The tests of section 4 use
+  constructed matrices.
+- An automatic comparison with the original codes requires the permission of the authors and of the University.
