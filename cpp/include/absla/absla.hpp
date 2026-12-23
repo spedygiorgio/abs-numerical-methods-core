@@ -34,6 +34,7 @@
 //   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
 //   feasible_direction.hpp     smooth f with linear constraints: Wolfe, Rosen, Xia as one ABS class
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
+//   banded.hpp         banded and tridiagonal systems, implicit LX with a moving window, O(n kl ku) operations
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
@@ -70,6 +71,7 @@
 #include "feasible_direction.hpp"
 #include "forward_ad.hpp"
 #include "implicit_lx.hpp"
+#include "banded.hpp"
 #include "bigint.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"

@@ -4,6 +4,11 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not released
+
+* `absla::solve_banded` and `absla::solve_tridiagonal` (`banded.hpp`): O(n kl ku) operations, about as fast as LAPACK on narrow
+  bands (README, "Banded systems").
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now

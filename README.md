@@ -164,6 +164,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
+| `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
@@ -210,6 +211,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
+* `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
 * `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
@@ -431,7 +433,7 @@ All residuals are 1e-14 or better, except one case below. Findings:
   ordering (AMD on `A + A^T`, applied to equations and unknowns) gives another 8-14x on 2D grids.
   Even so, the best ABS variant stays **20-140x slower than UMFPACK / Eigen SparseLU** and keeps
   2-1000x more non-zeros: the plan's hypothesis that bands stay bands is **false** for implicit LU
-  (P = U^-1 fills), and modern multifrontal codes win clearly on every matrix tried.
+  as long as P is stored (P = U^-1 fills; the next section avoids it), and modern multifrontal codes win clearly on every matrix tried.
 * Markowitz-style pivot choice (shortest row of C among `|s_k| >= u max|s|`) cuts nnz(P) by
   15-60% with u = 0.1, but **u = 0.1 is numerically unsafe**: on convection-diffusion 60x60 the
   entries of C grew to 1e15 and the residual to 1e5 (a replay of the same pivots with the dense
@@ -439,6 +441,33 @@ All residuals are 1e-14 or better, except one case below. Findings:
   reports `growth = max |C|` as a warning flag.
 * Real-world matrices: `./benchmark_sparse file.mtx` runs the comparison on any Matrix Market file
   (e.g. from the SuiteSparse collection, not reachable from the build machine used here).
+
+## Banded systems: a moving window (`examples/benchmark_banded.cpp`)
+
+An equation of a banded system touches only kl+ku+1 unknowns, so only a window of H of ku+1 rows and kl+ku+1 columns is
+needed at each step, whatever the pivots are. `banded.hpp` keeps this window and never stores the search
+directions; the solution is recovered at the end from the pivot rows. The work is O(n kl ku) and the memory O(n ku).
+
+Milliseconds, one thread of a Xeon at 2.1 GHz, OpenBLAS, random entries (in "dominant" the diagonal is large and the pivots do
+not move). Errors are of the same order in all the cases. Full output: `docs/results/benchmark_banded.txt`.
+
+| n, kl = ku | ABS, general | LAPACK, general | ABS, dominant | LAPACK, dominant |
+|---|---|---|---|---|
+| 1,000,000, 1 (`solve_tridiagonal`, `dgtsv`) | 19.5 | 18.8 | 13.6 | 16.4 |
+| 1,000,000, 1 (`solve_banded`, `dgbsv`) | 62 | 80 | 57 | 65 |
+| 500,000, 2 | 38 | 53 | 37 | 43 |
+| 200,000, 5 | 33 | 30 | 25 | 20 |
+| 100,000, 10 | 37 | 29 | 26 | 21 |
+| 50,000, 30 | 66 | 45 | 48 | 34 |
+| 20,000, 100 | 206 | 59 | 153 | 43 |
+
+* On tridiagonal systems ABS and `dgtsv` are equal with general matrices, and ABS is 1.2 times faster with a dominant diagonal.
+  The factor of about 2 of the published tables (CEJOR 18, 2010; a vector machine of 1993) does not appear on this processor.
+* Up to 2 diagonals on each side `solve_banded` is 1.1 to 1.4 times faster than `dgbsv`. From 5 on `dgbsv` wins, and by
+  3.5 times at 100, where it works by blocks. Compiled with `ABSLA_NATIVE` ABS stays ahead or equal up to about 10.
+* `dgbsv` keeps its factors for other right-hand sides; `solve_banded` does not. `solve_banded` accepts matrices of any shape and
+  redundant equations, and tells whether they are compatible.
+* Compared with `solve_sparse_lx` (0.86 s for a tridiagonal matrix of order 8000) the time is now proportional to n.
 
 ## Craig's method: textbook vs ABS optimally stable form (`examples/benchmark_craig.cpp`)
 
