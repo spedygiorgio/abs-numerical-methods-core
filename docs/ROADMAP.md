@@ -107,7 +107,8 @@ Later extensions:
   Huang 1992 and Spedicato-Huang 1992 are not available
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
   Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
-  `docs/XIA_FEASIBLE_DIRECTIONS.md`); to do: simplex via implicit LX, quasi-Newton general solutions
+  `docs/XIA_FEASIBLE_DIRECTIONS.md`); simplex via implicit LX: done
+  (`simplex_lx.hpp`, `docs/SIMPLEX_LX.md`); to do: quasi-Newton general solutions
   with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]
 
 ## 4. Phases

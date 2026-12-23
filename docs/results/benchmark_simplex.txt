@@ -1,0 +1,63 @@
+1. microseconds per iteration, dense problems, n = 1000, largest coefficient rule
+     m   iter ABS    revised          ABS      revised    ratio
+   100         33         33         23.1         25.6     1.11
+   200         70         70         38.7         64.7     1.67
+   333        114        114         59.7        179.6     3.01
+   500         90         90         91.2        350.7     3.85
+   700        101        101         59.2        564.9     9.54
+   900         81         81         33.4        905.7    27.13
+
+2. sequence of 50 problems, c or b change by 10% at each step: ms per problem (iterations)
+m =  50, n = 150   last basis    0.12 (2)   new start    0.65 (91)   interior point    4.82 (12)
+m = 200, n = 600   last basis    5.39 (7)   new start   49.98 (777)   interior point  367.56 (17)
+
+3. problems distributed with HiGHS (check/instances)
+problem                size  method               objective    status    iter        ms
+afiro.mps         27 x 51    Dantzig      -4.6475314286e+02   optimal       2       0.1
+afiro.mps         27 x 51    steepest     -4.6475314286e+02   optimal       2       0.1
+afiro.mps         27 x 51    interior     -4.6475314280e+02   optimal       8       0.5
+adlittle.mps      56 x 138   Dantzig       2.2549496316e+05   optimal      84       0.7
+adlittle.mps      56 x 138   steepest      2.2549496316e+05   optimal      73       0.8
+adlittle.mps      56 x 138   interior      2.2549496328e+05   optimal      11       5.3
+israel.mps       174 x 316   Dantzig      -8.9664482186e+05   optimal     426      10.4
+israel.mps       174 x 316   steepest     -8.9664482186e+05   optimal     214       8.7
+israel.mps       174 x 316   interior     -8.9664482145e+05   optimal      19     163.0
+e226.mps         223 x 472   Dantzig      -1.1638929066e+01   optimal     547      25.3
+e226.mps         223 x 472   steepest     -1.1638929066e+01   optimal     330      28.6
+e226.mps         223 x 472   interior     -1.1638929007e+01   optimal      17     396.7
+stair.mps        356 x 538   Dantzig      -2.5126695119e+02   optimal     118      32.2
+stair.mps        356 x 538   steepest     -2.5126695119e+02   optimal      95      31.8
+stair.mps        356 x 538   interior     -2.5126695119e+02   optimal      14     962.5
+etamacro.mps     400 x 734   Dantzig      -7.5571523337e+02   optimal    2049     228.9
+etamacro.mps     400 x 734   steepest     -7.5571523337e+02   optimal     632     129.1
+etamacro.mps     400 x 734   interior     -7.5571523118e+02   optimal      24    2459.6
+standata.mps     359 x 1258  Dantzig       1.2576995000e+03   optimal     135      86.2
+standata.mps     359 x 1258  steepest      1.2576995000e+03   optimal     129     104.5
+standata.mps     359 x 1258  interior      1.2576995057e+03   optimal      17    2609.1
+standmps.mps     467 x 1258  Dantzig       1.4060175000e+03   optimal     302     196.8
+standmps.mps     467 x 1258  steepest      1.4060175000e+03   optimal     263     234.2
+standmps.mps     467 x 1258  interior      1.4060175009e+03   optimal      24    6287.4
+scrs8.mps        490 x 1275  Dantzig       9.0429695380e+02   optimal     616     481.4
+scrs8.mps        490 x 1275  steepest      9.0429695380e+02   optimal     537     570.2
+scrs8.mps        490 x 1275  interior      9.0429695383e+02   optimal      19    5476.8
+shell.mps        536 x 1527  Dantzig       1.2088253460e+09   optimal     328     313.0
+shell.mps        536 x 1527  steepest      1.2088253460e+09   optimal     276     336.7
+shell.mps        536 x 1527  interior      1.2088253465e+09   optimal      18    7287.2
+gas11.mps        459 x 1232  Dantzig                   -inf unbounded    1208     476.6
+gas11.mps        459 x 1232  steepest                  -inf unbounded    1056     573.0
+gas11.mps        459 x 1232  interior                  -inf unbounded      37   10415.5
+klein1.mps        54 x 108   Dantzig                    inf infeasible     136       0.6
+klein1.mps        54 x 108   steepest                   inf infeasible     104       0.5
+klein1.mps        54 x 108   interior                   inf infeasible      16       6.7
+forest6.mps       66 x 131   Dantzig                    inf infeasible      35       0.5
+forest6.mps       66 x 131   steepest                   inf infeasible      31       0.5
+forest6.mps       66 x 131   interior                   inf infeasible      17      10.4
+bgetam.mps       400 x 734   Dantzig                    inf infeasible     394      65.8
+bgetam.mps       400 x 734   steepest                   inf infeasible     307      64.5
+bgetam.mps       400 x 734   interior                   inf infeasible      17    1837.1
+qap04.mps        104 x 88    Dantzig       3.2000000000e+01   optimal      19       0.4
+qap04.mps        104 x 88    steepest      3.2000000000e+01   optimal      18       0.4
+qap04.mps        104 x 88    interior      3.2001119314e+01   stalled      18      12.7
+box1.mps         231 x 261   Dantzig                    inf infeasible       4       6.7
+box1.mps         231 x 261   steepest                   inf infeasible       4       6.3
+box1.mps         231 x 261   interior                   inf infeasible      15     181.3

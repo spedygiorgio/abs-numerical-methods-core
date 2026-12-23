@@ -155,6 +155,10 @@ target_link_libraries(benchmark_active_set absla)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
 
+# Simplex method on the Abaffian of implicit LX (simplex_lx.hpp)
+add_executable(benchmark_simplex benchmark_simplex.cpp)
+target_link_libraries(benchmark_simplex absla)
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)

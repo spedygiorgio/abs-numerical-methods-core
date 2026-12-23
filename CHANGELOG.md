@@ -30,6 +30,11 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 * `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
   depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
 
+**`absla` headers**
+
+* `solve_simplex` and `SimplexLx` (`simplex_lx.hpp`): simplex method on the Abaffian of implicit LX, with restart for sequences of
+  similar problems (`docs/SIMPLEX_LX.md`).
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now

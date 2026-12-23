@@ -33,6 +33,7 @@
 //   xia.hpp            Xia's symmetric algorithm (H_1 = G^-1); rows can be added and removed
 //   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
 //   feasible_direction.hpp     smooth f with linear constraints: Wolfe, Rosen, Xia as one ABS class
+//   simplex_lx.hpp     simplex method on the Abaffian of implicit LX: primal, dual, sequences of similar problems
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
@@ -100,6 +101,7 @@
 #include "optimal_scaling.hpp"
 #include "quadratic_programming.hpp"
 #include "rank_one.hpp"
+#include "simplex_lx.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
 #include "stochastic.hpp"
