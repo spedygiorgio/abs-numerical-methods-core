@@ -15,7 +15,7 @@ rule against cycling, checks) is ours.
   reduced costs. Counting them, the ABS form is never more expensive. Measured: equal to a dense revised simplex method for m = n/10, 3 times faster for m = n/3, 27
   times for m = 0.9 n.
 - **On sparse problems it does not compete with the solvers in use.** HiGHS is up to 60 times faster, because T fills up.
-- **Compared with our interior point method it is 7 to 40 times faster** on the test problems with more than 100 equations, and the answer is a vertex, exact to rounding error.
+- **Compared with our interior point method it is 10 to 30 times faster** on the test problems with more than 100 equations, and the answer is a vertex, exact to rounding error.
 - **It suits sequences of similar problems.** T is ready for the next one: after a 10% change of b or c about 10 times less time than from the start.
 
 ## Cost of an iteration
