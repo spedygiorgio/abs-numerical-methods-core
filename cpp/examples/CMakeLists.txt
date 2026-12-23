@@ -155,6 +155,10 @@ target_link_libraries(benchmark_active_set absla)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
 
+# Truncated ABS methods: convergence against memory (truncated.hpp)
+add_executable(benchmark_truncated benchmark_truncated.cpp)
+target_link_libraries(benchmark_truncated absla)
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)

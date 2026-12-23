@@ -4,6 +4,11 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not released
+
+* `absla::solve_truncated` (`truncated.hpp`): ABS methods with limited memory used as iterative methods, from Kaczmarz, Gauss-Seidel
+  and De la Garza to the direct ones (`docs/TRUNCATED.md`).
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now

@@ -34,6 +34,8 @@
 //   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
 //   feasible_direction.hpp     smooth f with linear constraints: Wolfe, Rosen, Xia as one ABS class
 //   sparse.hpp         CSR sparse matrices, Matrix Market I/O, model problems (Poisson, ...)
+//   truncated.hpp      ABS methods that keep only the last vectors: Kaczmarz, Gauss-Seidel, De la Garza and what lies between
+//                      them and the direct methods
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
@@ -104,5 +106,6 @@
 #include "sparse_lx.hpp"
 #include "stochastic.hpp"
 #include "subclasses.hpp"
+#include "truncated.hpp"
 #include "two_step.hpp"
 #include "xia.hpp"
