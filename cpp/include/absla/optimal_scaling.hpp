@@ -265,6 +265,8 @@ inline Vector singular_values(Matrix M) {
     }
     Vector sv(k);
     for (std::size_t i = 0; i < k; ++i) sv[i] = norm(M.row(i), n);
+    for (double t : sv)                        // NaN has no order, and std::sort could leave the array
+        if (std::isnan(t)) return Vector(k, t);
     std::sort(sv.begin(), sv.end(), [](double a, double c) { return a > c; });
     return sv;
 }

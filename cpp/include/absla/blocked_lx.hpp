@@ -119,7 +119,7 @@ inline ImplicitResult solve_implicit_blocked(const Matrix& A, const Vector& b, I
                 s[r] = v;
             }
             const double ri = dot(a, res.x.data(), n) - b[i];
-            if (norm_at(s, free_cols) <= opt.dep_tol * std::max(na, 1e-300)) {
+            if (free_cols.empty() || norm_at(s, free_cols) <= opt.dep_tol * std::max(na, 1e-300)) {
                 if (detail::equation_holds(ri, b[i], na, norm(res.x), opt.res_tol, largest_x)) { res.dependent_rows.push_back(i); continue; }
                 res.compatible = false; res.failed_row = i; res.message = "incompatible system"; stop = true; break;
             }

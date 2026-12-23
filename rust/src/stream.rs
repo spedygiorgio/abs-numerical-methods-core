@@ -1,4 +1,4 @@
-use crate::{check, ffi, require, Matrix, Result, Tolerances};
+use crate::{check, ffi, require, square, Matrix, Result, Tolerances};
 use std::ptr::{null_mut, NonNull};
 
 /// Which solution a [`Stream`] keeps up to date.
@@ -66,7 +66,7 @@ impl Stream {
     /// A basis of the null space of the equations, by columns.
     pub fn null_space(&self) -> Result<Matrix<f64>> {
         let free = self.n - self.rank()?;
-        let mut z = vec![0.0; self.n * self.n];
+        let mut z = vec![0.0; square(self.n)?];
         // SAFETY: z has room for n x n numbers.
         check(unsafe { ffi::absp_dstream_nullspace(self.handle.as_ptr(), z.as_mut_ptr(), self.n.max(1) as i64) })?;
         z.truncate(self.n * free);

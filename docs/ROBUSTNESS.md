@@ -101,7 +101,37 @@ the size of the **terms that were added** to obtain it, not relative to the resu
 After the corrections, with new random numbers: 8000 linear systems, 16,000 constrained problems (inequalities,
 quadratic, KKT, linear), 3000 sequences of changes, 12,000 random systems and 3000 integer systems, without errors.
 
-## 4. Limits that remain
+## 4. Memory safety
+
+Checked on 2026-12-23, on Linux x86-64 with GCC 13, looking only for illegal use of memory and undefined behaviour:
+
+- **All the test programs** under AddressSanitizer and UndefinedBehaviorSanitizer, with the checks of the standard
+  library on every `vector[i]`, and under Valgrind (memcheck), which also finds numbers read before they were written.
+- **Random calls of the C interface**: all the computing functions, sizes from 0 to 45, arrays allocated with exactly the
+  declared size, ordinary and extreme numbers (1e-300, 1.7e308, 5e-324), repeated rows, tolerances from 0 to infinity. 56,000 groups
+  of calls under the sanitizers and 5,600 under Valgrind.
+- **Memory that ends**: 100,000 more groups where one request of memory, chosen at random, fails.
+- **Threads**: six threads that use the library together, under ThreadSanitizer, without OpenMP and with the built-in products.
+- **The packages**: the tests of the Python package with the library compiled with the sanitizers; those of the R package with
+  the sanitizers and with Valgrind, and one call of its main functions with the garbage collector run at every allocation. The `unsafe`
+  parts of the Rust package were read, not run under a tool.
+
+The existing tests showed no error. The random calls and the reading of the code found these, now corrected and repeated in
+`cpp/tests/test_memory.cpp`:
+
+| Where | What happened | In 2.1.0 |
+|---|---|---|
+| `absp_dstream_rank_one` | no equations and `dep_tol` >= 1: the pivot was read from an empty array | yes |
+| implicit LX: `absp_dstream_add`, `absp_dfeasible`, `absp_dlp` | with `dep_tol` = 0 or a norm that overflows, the comparison with NaN let an equation enter when no column was left | yes (`absp_dlp`: no) |
+| `absp_ihermite` | 0 rows and 2^32 columns: the size of a matrix wrapped around to 0 | yes |
+| minimum-norm streams, `absp_dsparse_kkt` | in the same conditions, a rank larger than the number of unknowns | not checked |
+| streams | after `ABSP_NO_MEMORY` the arrays could disagree, and a later call could read outside them (found by reading) | yes, by reading |
+| Rust, `null_space` | the same product of sizes, from safe code (found by reading) | not published |
+| C++ headers | NaN in the data given to `std::sort` and similar cases, which the C interface refuses (found by reading) | not checked |
+
+The CI repeats the tests under the sanitizers and under Valgrind at every change. The random calls are not in the repository.
+
+## 5. Limits that remain
 
 - A condition number above about 1e12 may be declared rank-deficient: a smaller `dep_tol` is needed.
 - `absp_isolve` answers "no integer solution" as soon as one equation proves it, even if a later one contradicts

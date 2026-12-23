@@ -404,7 +404,8 @@ inline TwoStepResult solve_two_step(const Matrix& A, const Vector& b, TwoStepOpt
                         }
                     }
                     // minor = 0 for every pair <=> H d and H c parallel (AMP04, Theorem 5)
-                    if (best <= dep_tol * std::max(norm(d) * norm(c), tiny)) {
+                    // (written so that NaN stops here too: r and s are two different rows only if best > 0)
+                    if (!(best > dep_tol * std::max(norm(d) * norm(c), tiny))) {
                         stop(true, i, need_full_rank);
                         ok = false;
                     } else {

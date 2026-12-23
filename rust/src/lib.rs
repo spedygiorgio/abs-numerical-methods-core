@@ -138,6 +138,16 @@ fn require(ok: bool, message: &str) -> Result<()> {
     }
 }
 
+// n * n, the size of an array for the library.  In a release build n * n would wrap around to a small number: the library
+// would then write outside the array.  A matrix with 0 rows can have any number of columns.
+fn square(n: usize) -> Result<usize> {
+    n.checked_mul(n).ok_or_else(|| Error {
+        kind: ErrorKind::NoMemory,
+        message: "the result is too large".into(),
+        best: Vec::new(),
+    })
+}
+
 /// Version of the C++ library, as (major, minor, patch).
 pub fn version() -> (u32, u32, u32) {
     // SAFETY: no arguments.

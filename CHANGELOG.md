@@ -49,6 +49,11 @@ returned "not converged" (see "Additions").
   rounding error.
 * `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
   depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
+* Reads and writes outside the arrays, with unusual arguments (`docs/ROBUSTNESS.md`, section 4). In 2.1.0: `absp_dstream_rank_one` on a
+  stream without equations and with `dep_tol` >= 1; `absp_dstream_add` and `absp_dfeasible` with `dep_tol` = 0 or numbers near the limits of
+  double precision; `absp_ihermite` with no rows and 2^32 columns or more.
+* A stream whose change was interrupted by the end of memory now refuses every other call (`ABSP_NO_MEMORY`): its arrays could
+  disagree.
 
 **`absla` headers**
 
