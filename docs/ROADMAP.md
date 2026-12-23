@@ -61,7 +61,7 @@ basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / 
 | basic (V = I) | z = w = e_i | implicit LU (Gaussian elimination) | done: dense (`classic.hpp`), compact R2 (`implicit_lx.hpp`), sparse (`sparse_lx.hpp`) |
 | basic | z = w = e_k, k = argmax abs((H_i a_i)_k) | **implicit LX** (no pivoting needed, claimed most efficient) | done: dense, compact R2, blocked + OpenMP (`blocked_lx.hpp`), incremental (`incremental.hpp`) |
 | basic | z = w = a_i | Huang / implicit Gram-Schmidt, modified Huang (reprojection) | done: dense, limited memory / streaming (`limited_memory.hpp`), block (`block_huang.hpp`) |
-| basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do |
+| basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)) |
 | basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's algorithm = Goldfarb-Idnani | done: `xia.hpp` (rows added and removed, BFGS update of G), QP in `quadratic_programming.hpp` [NATO94 §4.2, §8] |
 | conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
 | conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | done: ABS-CG = Hestenes-Stiefel (`krylov.hpp`, `subclasses.hpp`); Lanczos form not separate |
@@ -85,7 +85,8 @@ null-space solver (`kkt.hpp`), large sparse KKT / QP with a limited-memory Huang
 
 Later extensions:
 - truncated / restarted ABS -> iterative methods (Kaczmarz, Gauss-Seidel, Krylov) [CEJOR10 §6]
-  (Krylov forms done in `krylov.hpp`; Kaczmarz / Gauss-Seidel forms to do)
+  (Krylov forms done in `krylov.hpp`, also in operator form; Kaczmarz, Gauss-Seidel and De la Garza done in `truncated.hpp`,
+  `docs/TRUNCATED.md`; randomised forms in `randomised.hpp`, `docs/RANDOMISED.md`)
 - rank-one revised systems: update of the general solution after a rank-one change [AM04]: done
   (`rank_one.hpp`, `IncrementalLx::rank_one_update`, `docs/RANK_ONE_UPDATE.md`)
 - optimally conditioned scaling vectors [SY90]: DONE (`optimal_scaling.hpp`, `docs/OPTIMAL_SCALING.md`);
@@ -110,7 +111,7 @@ Later extensions:
   Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
   `docs/XIA_FEASIBLE_DIRECTIONS.md`); simplex via implicit LX: done
   (`simplex_lx.hpp`, `docs/SIMPLEX_LX.md`); to do: quasi-Newton general solutions
-  with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]
+  with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15] ([#62](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/62))
 
 ## 4. Phases
 
@@ -128,7 +129,8 @@ Later extensions:
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
 7. **Packaging**: compiled library `abspack` with a stable C interface and CI on three systems
    DONE (`docs/C_API.md`); Python package on top of the C interface DONE (repository `abs-numerical-methods-python`, with `ctypes`);
-   next: R package, documentation, possible Rust port, then contact with open-source projects depending on where
+   R package DONE (repository `abs-numerical-methods-rstat`); Rust package DONE (`rust/`, not yet on crates.io);
+   next: contact with open-source projects depending on where
    ABS shows an advantage.
 
 8. **Original Bergamo codes** (proposed 2026-12-23): refinement, minimum-norm least squares and
@@ -203,4 +205,6 @@ Results and tables are in `docs/ITERATIVE_REFINEMENT.md`.
 | 6 | KKT variants | done: `solve_kkt_one_sided`, `solve_kkt_huang` | no gain in accuracy; Huang is much worse when G is ill conditioned |
 | 7 | Original Fortran as a regression reference | **waiting for permission** | until then the comparison stays outside the repository |
 
-Not done: tables 3, 4, 6 and 7 of SB04 with their own data. The Harwell-Boeing matrices of tables 6 and 7 could not be downloaded.
+Not done: tables 3, 4, 6 and 7 of SB04 with their own data. The Harwell-Boeing matrices of tables 6 and 7 can now be downloaded
+(`scripts/get_matrices.py`, `docs/MEASUREMENTS.md`), so tables 6 and 7 can be attempted. Item 7 is issue
+[#58](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/58).
