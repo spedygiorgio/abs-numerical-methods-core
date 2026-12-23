@@ -27,7 +27,7 @@ in a few ill-conditioned cases.
 | Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122) |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
-| Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`) |
+| Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`). Smith form: 350 times slower than PARI at n = 20 (`docs/SMITH_NORMAL_FORM.md`) |
 
 The details, with the measurements, are in the sections below and in `docs/`.
 
@@ -178,6 +178,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `nonlinear_difference.hpp` | nonlinear ABS **without derivatives** (`solve_difference_abs`): Schmidt-Hoyer and Jeney classes (N4-N6 of the 2007 survey), n(n+1)/2 differences per sweep, multistep form |
 | `nonlinear_least_squares.hpp` | **nonlinear least squares** min f^T f (`solve_nonlinear_least_squares`): orthogonally scaled ABS sweeps, with Gauss-Newton and Levenberg-Marquardt as the reference variant of the same code. Automatic derivatives in `forward_ad.hpp`, test problems in `nonlinear_ls_problems.hpp`. Results in `docs/NONLINEAR_LEAST_SQUARES.md` |
 | `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
+| `smith.hpp` | **Smith normal form** V^T A U = S of an integer matrix by the scaled extended integer ABS algorithm of Golpar-Raboky and Mahdavi-Amiri (2012), and the quadratic equation x^T B y = b. Results in `docs/SMITH_NORMAL_FORM.md` |
 | `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
 
 All code is commented for readers who do not know the ABS literature.
@@ -213,7 +214,7 @@ All code is commented for readers who do not know the ABS literature.
   theory, and the growth monitor flags the unstable Markowitz threshold 0.1.
 * `test_blocked`, `test_incremental`, `test_limited_memory`: blocked LX, streaming LX, limited memory.
 * `test_craig`: ABS-Craig in limited memory = dense optimally stable Craig = textbook Craig, iterate by iterate.
-* `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
+* `test_kkt_sparse`: projected CG with the Huang projector, with and without the incomplete Cholesky preconditioner, against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
 * `test_truncated`: truncated ABS methods against textbook Kaczmarz, Gauss-Seidel and De la Garza (memory 1) and against the direct methods (full memory).
@@ -236,6 +237,7 @@ All code is commented for readers who do not know the ABS literature.
   non-normal right-hand side, redundant equations, minimum variance of Huang, conditional laws against the textbook formulas.
 * `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
 * `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
+* `test_smith`: Smith normal form against the gcds of the minors, unimodular V and U by cofactors, example 7.1 of the 2012 paper, the quadratic equation x^T B y = b.
 * `test_robustness`: data in extreme units, hidden rank, singular and contradictory systems, sequences of changes, constraints; every
   answer is checked by itself, not against another program (`docs/ROBUSTNESS.md`).
 * `test_abs`, `test_generic`: earlier regression tests.
@@ -509,27 +511,49 @@ with 6x less memory and half the time. Restarting destroys the advantage.
 
 `solve_kkt_projected_cg`: Huang on the k constraints (one orthonormal vector each, `StreamingHuang`)
 gives the projector H = I - Q Q^T onto Null(C); conjugate gradients run on G inside the feasible set
-without ever forming a null-space basis or factoring G (projected CG). G = 2D Poisson, C = k random
-sparse rows, tolerance 1e-10 (`test_kkt_sparse` checks it against the dense ABS null-space solver):
+without ever forming a null-space basis or factoring G completely (projected CG). The iterations are few if H_1 is not I but M^-1, with
+M = L L^T an incomplete Cholesky factorization of G (`incomplete_cholesky.hpp`): the ABS form of a constraint preconditioner. It is the
+default; `test_kkt_sparse` checks the results against the dense ABS null-space solver.
 
-| n, k | ABS projected CG | Eigen SparseLU on KKT | UMFPACK on KKT |
-|---|---|---|---|
-| 900, 10 | 0.004 s, 14 k numbers | 0.003 s, 41 k | 0.006 s, 24 k |
-| 10,000, 10 | 0.10 s, 0.16 M | 0.035 s, 0.75 M | 0.023 s, 0.42 M |
-| 10,000, 100 | 0.62 s, 1.1 M | 0.077 s, 1.5 M | 0.036 s, 0.60 M |
-| 10,000, 500 | 4.2 s, 5.1 M | 1.7 s, 8.6 M | 0.26 s, 4.0 M |
-| 40,000, 10 | 0.96 s, 0.64 M | 0.21 s, 3.9 M | 0.12 s, 2.0 M |
-| 40,000, 100 | 4.4 s, 4.2 M | 0.38 s, 5.8 M | 0.22 s, 2.6 M |
+G = 2D Poisson, C = k random sparse rows, tolerance 1e-10, one thread:
 
-(memory = extra numbers beyond G and C: Huang vectors for ABS, non-zeros of L+U for the LU codes.)
-Reading: correct (KKT residual 2e-10, set by the CG tolerance; the LU codes reach 1e-14) and with
-3x less memory than UMFPACK when k is small, but 4-20x slower: unpreconditioned CG needs hundreds of
-iterations on Poisson. A preconditioner on G would be the next step; without one sparse direct LU wins.
+| n, k | H_1 = I | H_1 = M^-1 | Eigen SparseLU on KKT | UMFPACK on KKT |
+|---|---|---|---|---|
+| 10,000, 10 | 375 iter., 0.051 s, 0.16 M | 24 iter., 0.015 s, 0.32 M | 0.045 s, 0.75 M | 0.027 s, 0.42 M |
+| 10,000, 100 | 233 iter., 0.26 s, 1.1 M | 18 iter., 0.12 s, 1.2 M | 0.12 s, 1.5 M | 0.039 s, 0.60 M |
+| 10,000, 500 | 113 iter., 2.8 s, 5.1 M | 13 iter., 2.7 s, 5.2 M | 2.9 s, 8.6 M | 0.38 s, 4.0 M |
+| 40,000, 10 | 739 iter., 0.56 s, 0.64 M | 39 iter., 0.094 s, 1.3 M | 0.38 s, 3.9 M | 0.16 s, 2.0 M |
+| 40,000, 100 | 470 iter., 2.3 s, 4.2 M | 27 iter., 0.72 s, 4.9 M | 0.72 s, 5.8 M | 0.22 s, 2.6 M |
+| 160,000, 10 | 1493 iter., 6.2 s, 2.6 M | 72 iter., 0.85 s, 5.1 M | 1.8 s, 20 M | 0.72 s, 10 M |
+
+Symmetric positive definite matrices of the SuiteSparse collection, 10 constraints:
+
+| matrix | n | H_1 = I | H_1 = M^-1 | UMFPACK on KKT |
+|---|---|---|---|---|
+| Kuu | 7,102 | 677 iter., 0.21 s | 40 iter., 0.055 s, 0.53 M | 0.057 s, 1.0 M |
+| bcsstk16 | 4,884 | 495 iter., 0.17 s | 26 iter., 0.047 s, 0.42 M | 0.14 s, 2.4 M |
+| bcsstk18 | 11,948 | fails | 106 iter., 0.12 s, 0.44 M | 0.13 s, 1.4 M |
+| ex15 | 6,867 | fails | 3980 iter., 1.6 s, 0.28 M | 0.039 s, 0.56 M |
+| fv3 | 9,801 | 234 iter., 0.049 s | 20 iter., 0.017 s, 0.35 M | 0.058 s, 0.95 M |
+| Dubcova1 | 16,129 | 178 iter., 0.076 s | 46 iter., 0.072 s, 0.68 M | 0.10 s, 1.5 M |
+| minsurfo | 40,806 | 95 iter., 0.081 s | 8 iter., 0.043 s, 1.3 M | 0.14 s, 2.1 M |
+| gyro_m | 17,361 | 8220 iter., 4.7 s | 320 iter., 0.47 s, 0.80 M | 0.14 s, 1.3 M |
+| msc10848 | 10,848 | fails | 472 iter., 1.9 s, 1.5 M | 0.39 s, 4.8 M |
+| thermomech_TC | 102,158 | 83 iter., 0.31 s | 10 iter., 0.31 s, 3.3 M | 0.71 s, 7.5 M |
+| apache1 | 80,800 | 2998 iter., 5.4 s | 120 iter., 0.75 s, 2.7 M | 2.1 s, 26 M |
+| qa8fm | 66,127 | 87 iter., 0.34 s | 4 iter., 0.26 s, 3.4 M | 8.9 s, 87 M |
+
+(M = millions of numbers beyond G and C: Huang vectors and incomplete factor for ABS, non-zeros of L+U for the LU codes.
+"fails" = not converged after n iterations.)
+Reading: with few constraints the preconditioned method is as fast as UMFPACK or faster on 9 of these 12 matrices, and takes from 2 to 25 times
+less memory. UMFPACK wins on the very ill-conditioned ones (ex15, gyro_m, msc10848), where the incomplete factorization needs a
+shift, and with 100 constraints or more, because Huang's method costs k^2 n operations. It is also more accurate: the residual of the
+iterative method is the tolerance asked for, that of the LU codes is close to the machine precision.
 
 ## Next steps
 
 - Sparse: KKT systems with sparse constraints in limited memory (plan C3).
-- Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
+- Iterative: Craig/CGNE in operator form.
 - Nonlinear least squares: a sparse version, constraints (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 

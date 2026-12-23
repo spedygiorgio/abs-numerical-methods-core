@@ -52,6 +52,9 @@ returned "not converged" (see "Additions").
 
 **`absla` headers**
 
+* `smith.hpp`: Smith normal form of an integer matrix by the scaled extended integer ABS algorithm (Golpar-Raboky and
+  Mahdavi-Amiri 2012), and integer solutions of x^T B y = b. The conjecture on which the paper's Algorithm 5 rests is false
+  in about 4 cases in 10,000: the result is checked and computed in another way when needed (`docs/SMITH_NORMAL_FORM.md`).
 * `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`):
   the residual was compared with the projection of `g` alone, which is then zero.
 * The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
@@ -66,6 +69,10 @@ returned "not converged" (see "Additions").
 * `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
   poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
   (`docs/NONLINEAR_ROBUST.md`).
+* `solve_kkt_projected_cg` (and `absp_dsparse_kkt`) is preconditioned: H_1 = M^-1, with M an incomplete Cholesky factorization of `G`
+  (`incomplete_cholesky.hpp`). From 4 to 30 times fewer iterations on most matrices, about 5 times less time (README). The
+  convergence is now judged on the residual computed again from the solution.
+* `PreconditionedMatrix` gives the same preconditioner to the methods of `krylov.hpp`, ABS forms included.
 * `absla::solve_refined`: a singular matrix could be taken for a regular one, with a wrong rank and `converged = true`
   (189 cases in 4000 integer matrices of rank n-1).
 * `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before

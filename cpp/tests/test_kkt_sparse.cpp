@@ -40,5 +40,80 @@ int main() {
         c2[k] += 1.0;
         check(!solve_kkt_projected_cg(G, g, C2, c2, o).compatible, "incompatible constraints detected");
     }
+
+    // ---- the incomplete factorization ----------------------------------------------------------------------
+    {
+        IncompleteCholeskyOptions all;
+        all.fill = n;                                        // nothing is dropped: L L^T = G
+        const IncompleteCholesky F = incomplete_cholesky(G, all);
+        double error = 0;
+        for (unsigned seed = 0; seed < 5; ++seed) {
+            const Vector x = random_vector(n, 50 + seed);
+            Vector y = matvec(G, x), t = x;
+            F.solve_L(y.data()), F.solve_LT(y.data());
+            F.multiply_LT(t.data()), F.solve_LT(t.data());
+            error = std::max({error, max_abs_diff(x, y), max_abs_diff(x, t)});
+        }
+        check(F.ok && F.shift == 0 && error < 1e-12, "complete fill: exact Cholesky factor (" + num(error) + ")");
+        IncompleteCholeskyOptions few;
+        few.fill = 3;
+        const IncompleteCholesky I = incomplete_cholesky(G, few);
+        check(I.ok && I.nnz() <= n + (G.nnz() - n) / 2 + 3 * n, "memory of the factor within the limit");
+        SparseMatrix N = G;
+        for (std::size_t q = N.row_ptr[5]; q < N.row_ptr[6]; ++q)
+            if (N.col[q] == 5) N.val[q] = 0;
+        check(!incomplete_cholesky(N).ok, "a zero on the diagonal: no factorization");
+    }
+
+    // ---- with and without preconditioner, G badly scaled, the solution known from the dense method ----------
+    {
+        std::size_t with = 0, without = 0;
+        bool right = true;
+        for (unsigned seed = 0; seed < 20; ++seed) {
+            Vector s = random_vector(n, 100 + seed);
+            for (double& v : s) v = std::pow(10.0, v);
+            SparseMatrix S = G;
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t q = S.row_ptr[i]; q < S.row_ptr[i + 1]; ++q) S.val[q] *= s[i] * s[S.col[q]];
+            const Vector h = random_vector(n, 200 + seed);
+            const KktResult e = solve_kkt_null_space(to_dense(S), h, to_dense(C), c);
+            ProjectedCgOptions plain = o;
+            plain.precondition = false;
+            plain.max_iter = 20 * n;
+            const SparseKktResult a = solve_kkt_projected_cg(S, h, C, c, o), b = solve_kkt_projected_cg(S, h, C, c, plain);
+            const double size = absla::detail::max_abs(e.p);
+            right = right && a.converged && a.preconditioned && !b.preconditioned && max_abs_diff(a.p, e.p) < 1e-8 * size &&
+                    (!b.converged || max_abs_diff(b.p, e.p) < 1e-8 * size);
+            with += a.iterations, without += b.iterations;
+        }
+        check(right && 5 * with < without, "badly scaled G: right solutions, " + std::to_string(with) + " iterations against " +
+                                               std::to_string(without) + " without preconditioner");
+    }
+    // ---- G positive definite only on Null(C), with a negative element on its diagonal -------------------------
+    {
+        SparseMatrix N = G;
+        std::vector<std::tuple<std::size_t, std::size_t, double>> t{{0, 0, 1.0}};
+        for (std::size_t q = N.row_ptr[0]; q < N.row_ptr[1]; ++q)
+            if (N.col[q] == 0) N.val[q] = -3;
+        const SparseMatrix fix = SparseMatrix::from_triplets(1, n, t);          // the constraint p_0 = 1
+        const SparseKktResult a = solve_kkt_projected_cg(N, g, fix, {1.0}, o);
+        const KktResult e = solve_kkt_null_space(to_dense(N), g, to_dense(fix), {1.0});
+        check(a.converged && !a.preconditioned && max_abs_diff(a.p, e.p) < 1e-9, "G indefinite, positive definite on Null(C)");
+        const SparseKktResult free = solve_kkt_projected_cg(N, g, SparseMatrix::from_triplets(0, n, {}), {}, o);
+        check(free.indefinite && !free.converged, "G indefinite, without constraints: reported");
+    }
+    // ---- the same preconditioner in the iterative ABS methods --------------------------------------------------
+    {
+        const SparseMatrix P = problems::poisson2d(40);
+        const Vector x = random_vector(P.rows, 60), b = matvec(P, x);
+        const IncompleteCholesky F = incomplete_cholesky(P);
+        const PreconditionedMatrix M(P, F);
+        IterativeOptions io;
+        io.tol = 1e-10;
+        const IterativeResult a = abs_cg(M, M.rhs(b), io), plain = abs_cg(P, b, io), m = cg(M, M.rhs(b), io);
+        check(a.converged && max_abs_diff(M.solution(a.x), x) < 1e-7 && max_abs_diff(M.solution(m.x), x) < 1e-7 &&
+                  4 * a.iterations < plain.iterations,
+              "ABS-CG with H_1 = M^-1: " + std::to_string(a.iterations) + " iterations instead of " + std::to_string(plain.iterations));
+    }
     return finish();
 }

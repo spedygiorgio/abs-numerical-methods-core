@@ -55,7 +55,7 @@ essere cambiate: vanno verificate prima di scrivere a qualcuno.
 | Craig (norma minima) | CGNE/Craig | ABS-Craig converge in al più m passi dove Craig fallisce | **Vantaggio su Craig puro**, pari con ri-ortogonalizzazione |
 | Sistemi sparsi diretti | UMFPACK, Eigen SparseLU | 20-140x più lento, fill-in da 2 a 1000 volte maggiore | **Svantaggio netto** (strutturale) |
 | KKT densi | LU sul sistema completo, QR nello spazio nullo | Corretto ma 1,5-4x più lento | **Nessun vantaggio** in velocità |
-| KKT sparsi, pochi vincoli | UMFPACK | CG proiettato con proiettore di Huang: fino a 3x meno memoria, 4-20x più lento | **Svantaggio** finché manca un precondizionatore |
+| KKT sparsi, pochi vincoli | UMFPACK | CG proiettato con proiettore di Huang e H_1 = M^-1 (Cholesky incompleto di G): con circa 10 vincoli veloce come UMFPACK o più veloce su 9 di 12 matrici pubbliche, con 2-25x meno memoria; più lento con 100 vincoli o più e sulle matrici molto mal condizionate | **Parità o vantaggio** con pochi vincoli (issue #52) |
 
 ### 1.2 Lettura onesta
 
@@ -91,10 +91,10 @@ Kaczmarz non lineari (es. arXiv 2209.06082, 2503.10172). Il metodo ABS di Huang 
 (math/0106029) è la loro versione "con memoria". Un confronto diretto su sistemi non lineari
 sottodeterminati è nuovo e pubblicabile. Serve recuperare o riscrivere il codice Fortran del 2001.
 
-**C. Precondizionamento.** Il CG proiettato per KKT sparsi (PR #2) perde solo perché non è
-precondizionato. Il proiettore di Huang si combina con un precondizionatore (es. Cholesky incompleto
-di G, o il "constraint preconditioner"). È il passo necessario perché il risultato sui KKT sparsi
-diventi competitivo.
+**C. Precondizionamento (fatto, issue #52).** Il CG proiettato per KKT sparsi (PR #2) perdeva solo perché non era
+precondizionato; ora usa H_1 = M^-1 con il Cholesky incompleto di G (`incomplete_cholesky.hpp`), risultati nel README.
+È la forma ABS del "constraint preconditioner": con pochi vincoli il risultato sui KKT sparsi è ora
+competitivo con UMFPACK.
 
 **D. Precisione mista.** Il LU implicito a blocchi in `float` (o su GPU) seguito da raffinamento
 iterativo in `double` (già presente: `refine`). È la tecnica che oggi rende competitivi i solutori

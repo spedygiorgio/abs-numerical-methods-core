@@ -1,0 +1,7 @@
+# cpp/examples/benchmark_smith.cpp, one thread, random n x n matrices with entries in [-9, 9], average over 3.
+# FLINT 3.0.1, PARI 2.15.4.  bits = largest entry of the two unimodular transformations (FLINT gives none).
+   n |    ABS pure: ms (bits) |   ABS + LLL: ms (bits) |  FLINT: ms |        PARI: ms (bits) | same diagonal
+   5 |          0.23 (    50) |          0.21 (    30) |      0.021 |         0.305 (    24) | yes
+  10 |          8.11 (   340) |          7.93 (   210) |      0.209 |         2.138 (    63) | yes
+  15 |        103.52 (   672) |        121.88 (   663) |      0.252 |         2.626 (    99) | yes
+  20 |       2189.39 (  3192) |       2094.20 (  1021) |      1.165 |         5.871 (   157) | yes
