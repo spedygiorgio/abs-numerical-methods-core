@@ -42,7 +42,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
-| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language; double and single precision, complex numbers (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
 
 ## The C++ library (`cpp/`)
 
@@ -221,6 +221,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
 * `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems, second-order term exact and learnt.
+* `test_number_types`: the C interface in single precision and with complex numbers, each result against the conditions that define it.
 * `test_simplex`: against the enumeration of all the vertices and the interior point method, proofs checked on the data, Abaffian after the updates = ABS engine, cycling and degenerate problems, sequences of problems.
 * `test_randomised`: randomised ABS methods against the ABS engine with the same scaling vectors, textbook randomised Kaczmarz and Craig; finite termination for any shape and rank.
 * `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.

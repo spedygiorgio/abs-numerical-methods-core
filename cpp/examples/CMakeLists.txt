@@ -138,6 +138,12 @@ if(LAPACK_LIB)
   target_link_libraries(benchmark_abspack ${LAPACK_LIB})
   target_compile_definitions(benchmark_abspack PRIVATE HAVE_LAPACK)
 endif()
+add_executable(benchmark_number_types benchmark_number_types.cpp)
+target_link_libraries(benchmark_number_types abspack)
+if(LAPACK_LIB)
+  target_link_libraries(benchmark_number_types ${LAPACK_LIB})
+  target_compile_definitions(benchmark_number_types PRIVATE HAVE_LAPACK)
+endif()
 
 # Integer ABS methods (diophantine.hpp): growth of the numbers
 add_executable(benchmark_diophantine benchmark_diophantine.cpp)

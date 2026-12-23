@@ -5,7 +5,9 @@
  * called from any language.  Full description with examples: docs/C_API.md.
  *
  * CONVENTIONS, the same for every function
- *   Names       absp_d<operation>.  The "d" means double precision, as in LAPACK.
+ *   Names       absp_d<operation>.  The "d" means double precision, as in LAPACK.  Since 2.2.0 linear systems, least
+ *               squares and null spaces exist also with "s" (single precision), "c" (single complex), "z" (double
+ *               complex): see "other types of number".
  *   Matrices    COLUMN-MAJOR as in LAPACK, Fortran, R and Julia: element (i,j), counted from 0, is
  *               A[i + j*lda], with lda >= max(1, number of rows).
  *   Integers    absp_int is always 64 bits, on every platform and with every BLAS.
@@ -148,6 +150,65 @@ ABSP_API int absp_dlstsq_refined(absp_int m, absp_int n, absp_int nrhs,
  *   the rank alone.  The basis is not orthogonal: it contains an identity matrix in the rows of the
  *   unknowns that can be chosen freely. */
 ABSP_API int absp_dnullspace(absp_int m, absp_int n, const double *A, absp_int lda,
+                             double dep_tol,
+                             double *Z, absp_int ldz, absp_int *rank);
+
+/* ---- other types of number (since 2.2.0) ------------------------------------------------------ */
+
+/* The four functions absp_dsolve, absp_dminnorm, absp_dlstsq and absp_dnullspace in single precision (s), single
+ * complex (c) and double complex (z).  Arguments, results and status codes are the same, with these differences.
+ *   Complex numbers  are pairs (real part, imaginary part) of consecutive numbers: the layout of Fortran, of C99
+ *                "double complex", of std::complex, NumPy and R, whose arrays can be passed after a cast of the pointer.  All
+ *                dimensions, lda included, count complex numbers: element (i,j) starts at A[2*(i + j*lda)].
+ *                Norms are sqrt(sum |x_j|^2); absp_znullspace gives A Z = 0, with nothing conjugated.
+ *   Tolerances   are double for every type.  A negative one means, in single precision:
+ *                  dep_tol  2e-6 min(m,n), at least 2e-5, in solve and nullspace; 3e-5 in minnorm and lstsq;
+ *                  res_tol  1e-3.
+ *                So a matrix with a condition number above about 1e4 may be declared rank deficient: use double precision
+ *                for it.  In double complex they are those of double precision. */
+ABSP_API int absp_ssolve(absp_int m, absp_int n, absp_int nrhs,
+                         const float *A, absp_int lda, const float *B, absp_int ldb,
+                         double dep_tol, double res_tol,
+                         float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_sminnorm(absp_int m, absp_int n, absp_int nrhs,
+                           const float *A, absp_int lda, const float *B, absp_int ldb,
+                           double dep_tol, double res_tol,
+                           float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_slstsq(absp_int m, absp_int n, absp_int nrhs,
+                         const float *A, absp_int lda, const float *B, absp_int ldb,
+                         double dep_tol,
+                         float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_snullspace(absp_int m, absp_int n, const float *A, absp_int lda,
+                             double dep_tol,
+                             float *Z, absp_int ldz, absp_int *rank);
+ABSP_API int absp_csolve(absp_int m, absp_int n, absp_int nrhs,
+                         const float *A, absp_int lda, const float *B, absp_int ldb,
+                         double dep_tol, double res_tol,
+                         float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_cminnorm(absp_int m, absp_int n, absp_int nrhs,
+                           const float *A, absp_int lda, const float *B, absp_int ldb,
+                           double dep_tol, double res_tol,
+                           float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_clstsq(absp_int m, absp_int n, absp_int nrhs,
+                         const float *A, absp_int lda, const float *B, absp_int ldb,
+                         double dep_tol,
+                         float *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_cnullspace(absp_int m, absp_int n, const float *A, absp_int lda,
+                             double dep_tol,
+                             float *Z, absp_int ldz, absp_int *rank);
+ABSP_API int absp_zsolve(absp_int m, absp_int n, absp_int nrhs,
+                         const double *A, absp_int lda, const double *B, absp_int ldb,
+                         double dep_tol, double res_tol,
+                         double *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_zminnorm(absp_int m, absp_int n, absp_int nrhs,
+                           const double *A, absp_int lda, const double *B, absp_int ldb,
+                           double dep_tol, double res_tol,
+                           double *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_zlstsq(absp_int m, absp_int n, absp_int nrhs,
+                         const double *A, absp_int lda, const double *B, absp_int ldb,
+                         double dep_tol,
+                         double *X, absp_int ldx, absp_int *rank);
+ABSP_API int absp_znullspace(absp_int m, absp_int n, const double *A, absp_int lda,
                              double dep_tol,
                              double *Z, absp_int ldz, absp_int *rank);
 

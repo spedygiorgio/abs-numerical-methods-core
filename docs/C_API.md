@@ -23,6 +23,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dlstsq` | least squares, any shape and rank, minimum norm | Gram-Schmidt form (Spedicato-Bodon 1993, Algorithm 5), blocked |
 | `absp_dlstsq_refined` (2.1) | the same for full rank, correct to about 15 digits | as above, plus iterative refinement; see `ITERATIVE_REFINEMENT.md` |
 | `absp_dnullspace` | rank and null space | implicit LX, blocked |
+| `absp_ssolve`, `absp_csolve`, `absp_zsolve`, and the same for `minnorm`, `lstsq`, `nullspace` (2.2) | the four problems above in single precision, single complex and double complex | the same |
 | `absp_dkkt` | quadratic programming with equality constraints | ABS null-space method |
 | `absp_dlp` | linear programming | interior point method with Huang's factors |
 | `absp_dqp` (2.1) | convex quadratic programming with equations and inequalities | dual active set on Xia's form |
@@ -105,6 +106,22 @@ if (absp_isolve(1, 2, A, 1, b, ABSP_REDUCE_EACH_STEP, &X, &N, NULL, NULL) == ABS
 
 `absp_integers_text` gives any entry, however large, in decimal digits: Python, R (package `gmp`) and Julia read
 them directly.
+
+### Single precision and complex numbers
+
+`absp_dsolve`, `absp_dminnorm`, `absp_dlstsq` and `absp_dnullspace` have three sisters each, with the letters of LAPACK: `s`, `c`, `z`.
+A complex number is a pair (real part, imaginary part), the layout of every common language, so a cast of the pointer is enough;
+the dimensions count complex numbers:
+
+```c
+double A[] = {1,1,  1,0,  1,0,  0,-1};      /* [1+i 1; 1 -i], by columns */
+double b[] = {2,1,  1,0}, x[4];             /* x = (x[0] + i x[1], x[2] + i x[3]) */
+absp_zsolve(2, 2, 1, A, 2, b, 2, -1, -1, x, 2, NULL);
+```
+
+Norms and orthogonality use the conjugate, `A Z = 0` does not. In single precision the default tolerances are larger (see `abspack.h`):
+a matrix with a condition number above about 1e4 may be declared rank deficient. Single precision takes half the memory and from 50% to 100%
+of the time.
 
 ### Sparse matrices
 
@@ -227,6 +244,17 @@ With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thre
 squares with twice as many equations as unknowns is 1.2 to 1.3 times slower than Householder QR, up to 2.2 times when the matrix is square,
 and faster up to about 200 unknowns. The accuracy is the same.
 
+The four types of number, `benchmark_number_types`, one thread, n = 1000 (least squares 2000 x 1000), seconds, best of three:
+
+| type | `solve` | `minnorm` | LAPACK `?gesv` | `lstsq` | LAPACK `?gels` |
+|---|---|---|---|---|---|
+| single | 0.016 | 0.058 | 0.011 | 0.079 | 0.058 |
+| double | 0.030 | 0.090 | 0.022 | 0.129 | 0.105 |
+| single complex | 0.071 | 0.167 | 0.033 | 0.233 | 0.166 |
+| double complex | 0.087 | 0.294 | 0.049 | 0.431 | 0.296 |
+
+The errors are as large as those of LAPACK in the same type.
+
 `absp_dlstsq_refined` takes 25 to 40% more time than `absp_dlstsq` (n = 500 and 1000, one thread) and removes the growth of the
 error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
 for the numbers stored in `A` and `B`, which does not help when the data themselves have few correct digits.
@@ -247,7 +275,7 @@ gain is smaller, from nothing to 2 times (for example `absp_dlp` 2219 to 1049 an
 
 ## Known limits
 
-* Only double precision (and exact integers). The letter `d` in the names leaves room for `s`, `c`, `z`.
+* Single precision and complex numbers only for linear systems, least squares and null spaces, without `lstsq_refined`.
 * `absp_dsparse_solve` is not a competitor of sparse LU for large square systems (20 to 140 times slower than UMFPACK in our
   tests). It is meant for rectangular or rank-deficient ones of moderate size.
 * `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams take one constraint or equation at a time, so they use matrix-vector operations of

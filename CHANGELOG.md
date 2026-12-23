@@ -9,7 +9,7 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
 returned "not converged" (see "Additions").
 
-**C interface**, 6 new functions: methods that so far existed only in C++
+**C interface**, 18 new functions. Six give methods that so far existed only in C++, twelve other types of number
 
 * `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
   equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
@@ -18,6 +18,8 @@ returned "not converged" (see "Additions").
 * `absp_dsparse_kkt`: sparse quadratic programming with few equality constraints.
 * `absp_dnonlinear`: systems of nonlinear equations.
 * `absp_dnonlinear_lstsq`: nonlinear least squares.
+* `absp_ssolve`, `absp_sminnorm`, `absp_slstsq`, `absp_snullspace` in single precision, and the same with `c` (single complex) and `z`
+  (double complex).
 * New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
 
 **Additions**
