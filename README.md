@@ -22,6 +22,7 @@ in a few ill-conditioned cases.
 | Linear programming, nearly dependent constraints | refined Cholesky | More accurate with Huang's method; 2-3x slower, no gain on 13 of 14 Netlib problems |
 | Two equations per step | implicit LX, one equation | Same accuracy and cost, if the pair is combined by a rotation. The published scaling loses digits, and the claimed gain in accuracy did not show |
 | Optimally conditioned scaling (Spedicato-Yang 1990) | Huang with reprojection, implicit LX | No gain on the methods in use. It recovers many digits only with arbitrary parameters, which remain worse than Huang |
+| Random right-hand side | exact propagation of the covariance | A new capability more than a contest: the law of the solution for any ABS method. Huang gives the smallest total variance; implicit LX 1.3-9 times more (median, random matrices) |
 | Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
 | Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS is fast on easy problems, not more robust than Broyden |
@@ -150,6 +151,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `blocked_lx.hpp` | blocked implicit LX, optional OpenMP (`solve_implicit_blocked`) |
 | `incremental.hpp` | `IncrementalLX`: equations added one at a time, removed, or changed by a rank-one term `u v^T`, in O(n m) |
 | `optimal_scaling.hpp` | optimally conditioned scaling vectors (Spedicato-Yang 1990) for any ABS method with `H_1 = I` (`solve_optimally_conditioned`), without `A^-T` and for rectangular systems. Results in `docs/OPTIMAL_SCALING.md` |
+| `stochastic.hpp` | `A xi = eta` with a random right-hand side (Han, Xia, Del Popolo 2001): mean and covariance of the solution and of the step lengths (`solve_stochastic`), also with a random starting point (conditional laws). Results in `docs/STOCHASTIC.md` |
 | `rank_one.hpp` | general solution of `(A + u v^T) x = b` from the one of `A x = b`, for any scaled ABS method (`solve_rank_one_revised`, Amini 2004). Results in `docs/RANK_ONE_UPDATE.md` |
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions, pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, plus a full-system baseline |
@@ -174,7 +176,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 30 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 31 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -215,6 +217,8 @@ All code is commented for readers who do not know the ABS literature.
 * `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.
 * `test_optimal_scaling`: the formula of Spedicato and Yang against the form without `A^-T`, same iterates and update matrix
   `W^T A^T V = I` for eight methods, the bound for bordered matrices, rounding errors with oblique updates.
+* `test_stochastic`: the example of the 2001 paper with exact fractions, `A Sigma A^T = Cov(eta)` for every method, samples of a
+  non-normal right-hand side, redundant equations, minimum variance of Huang, conditional laws against the textbook formulas.
 * `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
 * `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
 * `test_abs`, `test_generic`: earlier regression tests.

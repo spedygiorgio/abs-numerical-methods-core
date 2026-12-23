@@ -41,8 +41,9 @@ struct Matrix {
     double& operator()(std::size_t i, std::size_t j) { return data[i * cols + j]; }
     double operator()(std::size_t i, std::size_t j) const { return data[i * cols + j]; }
     // Pointer to the first element of row i (the row is contiguous in memory).
-    const double* row(std::size_t i) const { return &data[i * cols]; }
-    double* row(std::size_t i) { return &data[i * cols]; }
+    // Not &data[i * cols]: with zero columns that element does not exist.
+    const double* row(std::size_t i) const { return data.data() + i * cols; }
+    double* row(std::size_t i) { return data.data() + i * cols; }
 };
 
 // ---- basic vector operations -------------------------------------------------------------

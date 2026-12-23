@@ -1,0 +1,38 @@
+1. Example of math/0105168: 3 equations, 6 unknowns, eta ~ N((6, 12, 2), I), xi_1 = (1, .., 1)
+
+  z = a_i, w = e_i (numbers printed in the paper)
+    step 1: tau ~ N(-1.0000, 1.0000), alpha ~ N(-0.0667, 0.004444)
+    step 2: tau ~ N(-9.6667, 1.4444), alpha ~ N(-0.4603, 0.003275)
+    step 3: tau ~ N(-1.6095, 1.8926), alpha ~ N(0.8048, 0.473152)
+    mean and covariance of the solution (total variance 5.634)
+       6.475  |   0.864  -0.878  -0.399   0.033   1.065  -0.482
+      -1.330  |  -0.878   1.606   0.921   0.003  -1.818   0.868
+       1.970  |  -0.399   0.921   0.577   0.013  -1.052   0.505
+       1.460  |   0.033   0.003   0.013   0.003   0.001   0.002
+       2.743  |   1.065  -1.818  -1.052   0.001   2.111  -0.996
+       0.195  |  -0.482   0.868   0.505   0.002  -0.996   0.473
+
+  Huang
+    step 1: tau ~ N(-1.0000, 1.0000), alpha ~ N(-0.0667, 0.004444)
+    step 2: tau ~ N(-9.6667, 1.4444), alpha ~ N(-0.6744, 0.007031)
+    step 3: tau ~ N(-6.6837, 2.2173), alpha ~ N(-2.4733, 0.303631)
+    mean and covariance of the solution (total variance 0.988)
+       4.243  |   0.467  -0.115  -0.053   0.010   0.186   0.374
+      -0.284  |  -0.115   0.051   0.027   0.003  -0.028  -0.101
+       2.468  |  -0.053   0.027   0.069   0.018   0.005  -0.056
+       1.559  |   0.010   0.003   0.018   0.006   0.013   0.004
+       2.539  |   0.186  -0.028   0.005   0.013   0.091   0.140
+       3.473  |   0.374  -0.101  -0.056   0.004   0.140   0.304
+
+2. Total variance of the solution divided by the minimum (Huang): A normal, eta ~ N(0, I), n = 60
+   median and largest value of 101 systems
+        m            implicit LX    LU without pivoting           z = w random
+       10       8.65       14.8        164   1.36e+06        193   4.47e+05
+       30        6.4       15.3        106   1.58e+05        137   3.02e+05
+       50       3.15       8.05       37.4   1.42e+05       46.5   2.22e+06
+       59       1.26       6.28       3.79   1.05e+04        2.9   1.69e+04
+
+3. Share of 100000 outcomes with |alpha_i - E alpha_i| <= k d, first example, expected 0.6827 0.9545 0.9973
+   alpha_1   d = standard deviation: 0.6826 0.9554 0.9974    d = variance (2001 text): 0.0540 0.1081 0.1608
+   alpha_2   d = standard deviation: 0.6844 0.9544 0.9973    d = variance (2001 text): 0.0460 0.0912 0.1372
+   alpha_3   d = standard deviation: 0.6827 0.9539 0.9971    d = variance (2001 text): 0.5085 0.8306 0.9602

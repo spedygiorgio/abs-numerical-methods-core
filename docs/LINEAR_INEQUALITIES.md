@@ -129,4 +129,7 @@ Le formule sono state lette dal testo dei PDF e, per i punti dubbi, dalle immagi
 ## 5. Che cosa manca
 
 - Usare Goldfarb-Idnani come terza scelta del secondo stadio.
-- Matrici sparse; interfaccia C.
+- Matrici sparse.
+
+Dalla versione 2.1 `solve_linear_inequalities`, con il certificato, è anche in C (`absp_dfeasible`) e in Python
+(`feasible`). La soluzione esplicita di ESM04 resta solo in C++.

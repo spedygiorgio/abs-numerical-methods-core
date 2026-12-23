@@ -92,6 +92,8 @@ Later extensions:
   every ABS method with H_1 = I has such a form with the same iterates, no gain for Huang and LX
 - two equations per step (rank-two update) [AMP04, ASA17]: DONE (`two_step.hpp`, `docs/TWO_STEP.md`);
   it is a scaled ABS method with one-equation steps, same cost as implicit LX
+- random right-hand side `A xi = eta` [HDX09]: DONE (`stochastic.hpp`, `docs/STOCHASTIC.md`), any covariance and a
+  random starting point; a random matrix A is a different problem, not covered
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]:
   DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); to do: Smith form, integer inequalities
 - linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
