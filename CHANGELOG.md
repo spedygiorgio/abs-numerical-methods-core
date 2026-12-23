@@ -25,6 +25,8 @@ The C interface of 2.1.0 is unchanged.
 * The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
   problems they could diverge until overflow and return NaN.
 * `gmres` returned NaN for some singular matrices.
+* The nonlinear solvers took a point where all the equations are NaN (for example the logarithm of a negative number)
+  for a solution. Now it counts as a point to avoid.
 * New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
 
 ## 2.1.0

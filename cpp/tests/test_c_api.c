@@ -716,11 +716,28 @@ static int system_jacobian(absp_int i, const double *x, double *out, void *data)
     return 0;
 }
 
+/* log(x) = 0. Below zero it is not defined and the function gives NaN, which must never pass for a solution. */
+static int logarithm(absp_int i, const double *x, double *out, void *data) {
+    (void)i, (void)data;
+    out[0] = x[0] > 0 ? log(x[0]) : NAN;
+    return 0;
+}
+
 static void test_nonlinear(void) {
     const double x0[] = {2, 0.3, 1, 1, 1};
     double x[5], fnorm;
     absp_int iterations, evaluations;
     int method, whole, analytic, safeguards;
+    for (method = ABSP_NL_IMPLICIT_LU; method <= ABSP_NL_QUASI_NEWTON; ++method)
+        for (safeguards = 0; safeguards < 2; ++safeguards) {
+            /* from 10 the full step of Newton ends at -13, where log is not defined */
+            const double ten = 10, minus = -1;
+            const int status = absp_dnonlinear(method, 1, 0, logarithm, NULL, NULL, &ten, safeguards, 0, 0, x, NULL, NULL, NULL);
+            check(status == 0 ? fabs(x[0] - 1) < 1e-9 : status == ABSP_NOT_CONVERGED && x[0] > 0,
+                  "nonlinear: a point where F is NaN is not a solution");
+            check(absp_dnonlinear(method, 1, 0, logarithm, NULL, NULL, &minus, safeguards, 0, 0, x, &fnorm, NULL, NULL) ==
+                  ABSP_NOT_CONVERGED && x[0] == -1 && !(fnorm < 1), "nonlinear: F is NaN at the start");
+        }
     for (method = ABSP_NL_IMPLICIT_LU; method <= ABSP_NL_QUASI_NEWTON; ++method)
         for (whole = 0; whole < 2; ++whole)
             for (analytic = 0; analytic < 2; ++analytic)
