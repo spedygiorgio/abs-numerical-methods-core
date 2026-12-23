@@ -160,19 +160,21 @@ n x n systems, the last two are 2n x n least squares:
 
 | n, threads | `absp_dsolve` | `absp_dminnorm` | LAPACK `dgesv` | `absp_dlstsq` | LAPACK `dgels` |
 |---|---|---|---|---|---|
-| 1000, 1 thread | 0.054 | 0.22 | 0.036 | 0.42 | 0.18 |
-| 2000, 1 thread | 0.22 | 1.13 | 0.14 | 2.6 | 1.1 |
-| 1000, 4 threads | 0.040 | 0.12 | 0.035 | 0.18 | 0.085 |
-| 2000, 4 threads | 0.17 | 0.59 | 0.16 | 0.99 | 0.52 |
-| 1000, 1 thread, built-in product | 0.076 | 0.46 | | 0.98 | |
+| 1000, 1 thread | 0.032 | 0.11 | 0.024 | 0.14 | 0.11 |
+| 2000, 1 thread | 0.21 | 0.80 | 0.14 | 1.1 | 0.87 |
+| 1000, 4 threads | 0.028 | 0.056 | 0.025 | 0.071 | 0.060 |
+| 2000, 4 threads | 0.13 | 0.32 | 0.15 | 0.47 | 0.38 |
+| 1000, 1 thread, built-in product | 0.076 | 0.32 | | 0.54 | |
+
+Before 2.2.0, on the same machine, `absp_dlstsq` took 0.27 and 2.1 s on one thread, 0.12 and 0.82 s on four.
 
 Relative error of the solution, n = 200 (least squares 400 x 200):
 
 | cond(A) | `absp_dsolve` | `absp_dminnorm` | `dgesv` | `absp_dlstsq` | `dgels` |
 |---|---|---|---|---|---|
-| 1e2 | 3.5e-15 | 4.1e-15 | 3.1e-15 | 2.1e-15 | 1.6e-15 |
-| 1e6 | 9.9e-12 | 1.1e-11 | 7.5e-12 | 8.6e-12 | 4.0e-12 |
-| 1e10 | 4.1e-08 | 6.1e-08 | 2.8e-08 | 2.7e-08 | 2.8e-08 |
+| 1e2 | 3.5e-15 | 3.2e-15 | 5.1e-15 | 2.0e-15 | 1.7e-15 |
+| 1e6 | 7.9e-12 | 1.0e-11 | 6.4e-12 | 4.4e-12 | 3.3e-12 |
+| 1e10 | 3.3e-08 | 4.8e-08 | 2.0e-08 | 2.9e-08 | 2.5e-08 |
 | 1e13 | 6.6e-05 | 3.7e-05 | 4.5e-05 | 1.7e-05 | 3.1e-05 |
 
 The last row needs `dep_tol = 1e-14`. With the default, `1e-11`, a matrix with a condition number above about 1e12
@@ -183,7 +185,8 @@ to the machine precision takes rounding noise for new equations, and the "soluti
 Since 2.1.0 the equations whose new part is small are examined last, which makes the rank reliable (`docs/ROBUSTNESS.md`).
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
-squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
+squares with twice as many equations as unknowns is 1.2 to 1.3 times slower than Householder QR, up to 2.2 times when the matrix is square,
+and faster up to about 200 unknowns. The accuracy is the same.
 
 `absp_dlstsq_refined` takes 25 to 40% more time than `absp_dlstsq` (n = 500 and 1000, one thread) and removes the growth of the
 error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
