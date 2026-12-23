@@ -155,6 +155,14 @@ target_link_libraries(benchmark_active_set absla)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
 
+# Banded and tridiagonal systems (banded.hpp) against LAPACK dgbsv and dgtsv
+add_executable(benchmark_banded benchmark_banded.cpp)
+target_link_libraries(benchmark_banded absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_banded ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_banded PRIVATE HAVE_LAPACKE)
+endif()
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)

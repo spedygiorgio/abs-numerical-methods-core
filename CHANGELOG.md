@@ -62,6 +62,8 @@ returned "not converged" (see "Additions").
 * `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before
   factorising again in `double`. Up to about half the time if few singular values are small, about 10% more otherwise
   (`docs/ITERATIVE_REFINEMENT.md`).
+* `absla::solve_banded` and `absla::solve_tridiagonal` (`banded.hpp`): O(n kl ku) operations, about as fast as LAPACK on narrow
+  bands (README, "Banded systems").
 
 ## 2.1.0
 
