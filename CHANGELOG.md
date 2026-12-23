@@ -4,6 +4,11 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not released
+
+* Integer systems and Hermite form (`absp_isolve`, `absp_ihermite`) take about 30% less time, with the same results. Comparison
+  with FLINT and PARI in `docs/INTEGER_ABS.md`.
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
