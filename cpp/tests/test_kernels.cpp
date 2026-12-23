@@ -106,7 +106,8 @@ static void test_nearly_dependent() {
     for (std::size_t j = 1; j < q; j += 2)
         for (std::size_t i = 0; i < p; ++i) V(i, j) = V(i, j / 2) + V(i, j - 1) + 1e-11 * V(i, j);
     const Array v = columns(V);
-    const abspack::Huang f = abspack::huang_factor(p, q, v.data(), p, abspack::default_dep_tol(-1, p, q));
+    // The new parts are about 1e-11 long: a smaller tolerance than the default keeps all of them.
+    const abspack::Huang f = abspack::huang_factor(p, q, v.data(), p, 1e-14);
     double worst = 0;
     for (Int s = 0; s < f.rank; ++s)
         for (Int t = 0; t < s; ++t) worst = std::max(worst, std::fabs(absla::dot(&f.Q[s * p], &f.Q[t * p], p)));

@@ -42,17 +42,8 @@ int status = absp_dsolve(2, 2, 1, A, 2, b, 2, -1, -1, x, 2, &rank);
 if (status != 0) puts(absp_last_error());
 ```
 
-The same library from Python, without writing any binding:
-
-```python
-import ctypes, numpy as np
-lib = ctypes.CDLL("libabspack.so.2")
-I, D = ctypes.c_int64, ctypes.c_double
-P = np.ctypeslib.ndpointer(np.float64, flags="F_CONTIGUOUS")
-lib.absp_dsolve.argtypes = [I, I, I, P, I, P, I, D, D, P, I, ctypes.POINTER(I)]
-A, b, x, rank = np.asfortranarray([[2., 1.], [1., -1.]]), np.array([5., 1.]), np.empty(2), I()
-status = lib.absp_dsolve(2, 2, 1, A, 2, b, 2, -1, -1, x, 2, rank)
-```
+From Python use the package in [`python/`](../python/README.md). Its module `_capi.py` is also an example of a
+binding: it declares the functions with `ctypes` and translates the status codes into exceptions.
 
 ## Conventions
 
@@ -64,7 +55,7 @@ status = lib.absp_dsolve(2, 2, 1, A, 2, b, 2, -1, -1, x, 2, rank)
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
-* **Tolerances.** A negative value selects the default.
+* **Tolerances.** A negative value selects the default: `1e-11` for dependence, `1e-8` for compatibility.
 * **64-bit integers** (`absp_int`) on every platform. The BLAS must have the usual 32-bit integers.
 * **No struct crosses the interface**, only numbers, arrays and one opaque handle.
 
@@ -122,6 +113,12 @@ Relative error of the solution, n = 200 (least squares 400 x 200):
 | 1e6 | 9.9e-12 | 1.1e-11 | 7.5e-12 | 8.6e-12 | 4.0e-12 |
 | 1e10 | 4.1e-08 | 6.1e-08 | 2.8e-08 | 2.7e-08 | 2.8e-08 |
 | 1e13 | 6.6e-05 | 3.7e-05 | 4.5e-05 | 1.7e-05 | 3.1e-05 |
+
+The last row needs `dep_tol = 1e-14`. With the default, `1e-11`, a matrix with a condition number above about 1e12
+may be declared rank deficient: at 1e13 the rank found is 195 of 200 and the solution differs from the exact one by
+4 to 10%. The default is chosen for the opposite case, equations that are really dependent. There a tolerance close
+to the machine precision takes rounding noise for new equations, and the "solution" is of the order of 1e14
+(`10 eps sqrt(n)`, used until December 2026, did so on 30 random 300 x 300 matrices of rank 200 out of 30).
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
 squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.

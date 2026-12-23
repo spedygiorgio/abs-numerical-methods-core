@@ -39,6 +39,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
+| `python/` | Python package `abspack`, built on the compiled library (`python/README.md`) |
 | `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`) |
 
 ## The C++ library (`cpp/`)
@@ -280,7 +281,9 @@ possibility of adding constraints one by one.
 * `absla::auto_tol` (pass it as `dep_tol` / `tol`): rank-detection threshold `10 eps sqrt(max(m,n))`
   instead of a fixed 1e-10. With it the compact LX matches LAPACK at cond = 1e14 (error 2.6e-3 vs 1.4e-3
   for dgesv; the fixed tolerance gave 2.2) and MGS least squares matches dgels at cond = 1e12 (1e-5);
-  rank-deficient problems still get the exact rank (150 of 300) and the minimum-norm solution.
+  use it for full-rank matrices only: on rank-deficient ones rounding noise often passes for a new equation
+  (rank too large in 17 of 200 random 40 x 40 matrices of rank 20 for the compact LX, 45 of 200 for
+  `IncrementalLX`), while the fixed 1e-10 was right every time. The compiled library uses 1e-11.
 * `solve_implicit_blocked` (`blocked_lx.hpp`): same algorithm and pivots as the compact LX, but b = 24
   equations are processed per panel so the compact block is read and written once per panel instead of once per
   equation (matrix-matrix instead of matrix-vector memory traffic), with optional OpenMP. Square system,
@@ -463,7 +466,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear least squares: quasi-Newton correction of the second-order term, variable ordering (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
-- Python bindings, possible Rust port of the same API.
+- R package on the C interface, like the Python one (`python/`); possible Rust port of the same API.
 
 ## Licence
 

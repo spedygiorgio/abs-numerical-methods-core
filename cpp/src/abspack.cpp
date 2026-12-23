@@ -134,7 +134,7 @@ int absp_dsolve(absp_int m, absp_int n, absp_int nrhs, const double* A, absp_int
         check_output(X, n, nrhs, 10, "X is NULL");
         check_ld(ldx, n, 11, "ldx must be >= max(1,n)");
         const abspack::Lx f =
-            abspack::implicit_lx(m, n, nrhs, A, lda, B, ldb, abspack::default_dep_tol(dep_tol, m, n));
+            abspack::implicit_lx(m, n, nrhs, A, lda, B, ldb, abspack::default_dep_tol(dep_tol));
         f.solution(X, ldx);
         if (rank) *rank = f.rank;
         return abspack::compatible(f.dependent_rows, n, nrhs, A, lda, B, ldb, X, ldx,
@@ -151,7 +151,7 @@ int absp_dminnorm(absp_int m, absp_int n, absp_int nrhs, const double* A, absp_i
         check_ld(ldx, n, 11, "ldx must be >= max(1,n)");
         const Array At = abspack::transposed(m, n, A, lda);
         const abspack::Huang f = abspack::huang_factor(n, m, At.data(), std::max<Int>(1, n),
-                                                       abspack::default_dep_tol(dep_tol, m, n));
+                                                       abspack::default_dep_tol(dep_tol));
         abspack::huang_min_norm(f, nrhs, B, ldb, X, ldx);
         if (rank) *rank = f.rank;
         return abspack::compatible(f.dependent, n, nrhs, A, lda, B, ldb, X, ldx,
@@ -166,7 +166,7 @@ int absp_dlstsq(absp_int m, absp_int n, absp_int nrhs, const double* A, absp_int
         check_output(X, n, nrhs, 9, "X is NULL");
         check_ld(ldx, n, 10, "ldx must be >= max(1,n)");
         const Int r = abspack::least_squares(m, n, nrhs, A, lda, B, ldb,
-                                             abspack::default_dep_tol(dep_tol, m, n), X, ldx);
+                                             abspack::default_dep_tol(dep_tol), X, ldx);
         if (rank) *rank = r;
         return ABSP_OK;
     });
@@ -182,7 +182,7 @@ int absp_dnullspace(absp_int m, absp_int n, const double* A, absp_int lda, doubl
         require(!std::isnan(dep_tol), 5, "dep_tol is NaN");
         if (Z) check_ld(ldz, n, 7, "ldz must be >= max(1,n)");
         const abspack::Lx f =
-            abspack::implicit_lx(m, n, 0, A, lda, nullptr, 1, abspack::default_dep_tol(dep_tol, m, n));
+            abspack::implicit_lx(m, n, 0, A, lda, nullptr, 1, abspack::default_dep_tol(dep_tol));
         if (Z) f.null_space(Z, ldz);
         if (rank) *rank = f.rank;
         return ABSP_OK;
@@ -212,7 +212,7 @@ int absp_dkkt(absp_int n, absp_int k, const double* G, absp_int ldg, const doubl
         const Int ld = std::max<Int>(1, n), ldk = std::max<Int>(1, k);
 
         const abspack::Lx f =
-            abspack::implicit_lx(k, n, 1, C, ldc, c, ldk, abspack::default_dep_tol(dep_tol, k, n));
+            abspack::implicit_lx(k, n, 1, C, ldc, c, ldk, abspack::default_dep_tol(dep_tol));
         f.solution(p, ld);
         if (rank) *rank = f.rank;
         if (lambda) std::fill(lambda, lambda + k, 0.0);
@@ -229,7 +229,7 @@ int absp_dkkt(absp_int n, absp_int k, const double* G, absp_int ldg, const doubl
             gemm(true, nz, nz, n, 1.0, Z.data(), n, GZ.data(), n, 0.0, M.data(), nz);
             gemm(true, nz, 1, n, 1.0, Z.data(), n, residual.data(), n, 0.0, rhs.data(), nz);
             const abspack::Lx reduced =
-                abspack::implicit_lx(nz, nz, 1, M.data(), nz, rhs.data(), nz, abspack::default_dep_tol(dep_tol, nz, nz));
+                abspack::implicit_lx(nz, nz, 1, M.data(), nz, rhs.data(), nz, abspack::default_dep_tol(dep_tol));
             if (reduced.rank < nz) return int(ABSP_SINGULAR);
             reduced.solution(q.data(), nz);
             gemm(false, n, 1, nz, 1.0, Z.data(), n, q.data(), nz, 1.0, p, ld);
@@ -295,7 +295,7 @@ int absp_dstream_create(int kind, absp_int n, double dep_tol, double res_tol, ab
         require(stream != nullptr, 5, "stream is NULL");
         // The classes below allocate n*n numbers: refuse sizes whose square overflows.
         if (n > Int(1) << 30) throw std::bad_alloc();
-        const double dep = abspack::default_dep_tol(dep_tol, n, n), res = abspack::default_res_tol(res_tol);
+        const double dep = abspack::default_dep_tol(dep_tol), res = abspack::default_res_tol(res_tol);
         auto s = std::make_unique<absp_dstream>();
         s->n = n;
         if (kind == ABSP_STREAM_BASIC) s->basic = std::make_unique<absla::IncrementalLX>(std::size_t(n), dep, res);

@@ -28,9 +28,13 @@ double norm(const double* a, Int n) { return std::sqrt(dot(a, a, n)); }
 
 }  // namespace
 
-double default_dep_tol(double tol, Int m, Int n) {
-    return tol >= 0 ? tol : 10.0 * std::numeric_limits<double>::epsilon() * std::sqrt(double(std::max(m, n)));
-}
+// The new part of an equation that depends on the previous ones is not zero but rounding noise, and the
+// noise is much larger than eps: it is amplified by the previous equations whose own new part was small.
+// Measured on random matrices of deficient rank, up to 600 x 600, it exceeds 1e-14 almost always when the
+// matrix is large, 1e-12 a few times in a hundred, 1e-11 practically never.
+// Accepting noise as an equation is the worse mistake: the solution becomes of the order of 1e+14.  The
+// price of 1e-11 is that matrices with a condition number above about 1e12 may be declared rank deficient.
+double default_dep_tol(double tol) { return tol >= 0 ? tol : 1e-11; }
 double default_res_tol(double tol) { return tol >= 0 ? tol : 1e-8; }
 
 Array transposed(Int m, Int n, const double* A, Int lda) {

@@ -137,6 +137,11 @@ using absla::norm;
 // Pass  absla::auto_tol  (any negative number) wherever a tolerance is asked, and the library
 // replaces it with   10 * eps * sqrt(max(m, n))   (eps = 2.2e-16; about 1e-14 for n = 100).
 // Passing a positive number keeps the old behaviour (it is used as given).
+//
+// Use it for matrices of FULL rank that may be very ill-conditioned.  When equations are really
+// dependent it is too small: their rounding noise is amplified by the previous steps, and the rank
+// comes out too large in 1 case out of 10 for 40 x 40 matrices of rank 20, and more often for larger
+// ones.  There the default 1e-10 is safer; the compiled library uses 1e-11 (see src/kernels.cpp).
 // ---------------------------------------------------------------------------------------------
 inline constexpr double auto_tol = -1.0;
 inline double resolve_tol(double tol, std::size_t m, std::size_t n) {
