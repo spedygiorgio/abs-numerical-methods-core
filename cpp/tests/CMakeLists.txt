@@ -21,6 +21,7 @@ foreach(name
     test_implicit_qr
     test_block_huang
     test_two_step
+    test_optimal_scaling
     test_diophantine
     test_xia
     test_qp

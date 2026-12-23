@@ -114,6 +114,10 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_compile_definitions(benchmark_two_step PRIVATE HAVE_LAPACKE)
 endif()
 
+# Optimally conditioned scaling vectors (optimal_scaling.hpp): Spedicato, Yang 1990
+add_executable(benchmark_optimal_scaling benchmark_optimal_scaling.cpp)
+target_link_libraries(benchmark_optimal_scaling absla)
+
 # The compiled library, through its C interface, against LAPACK
 add_executable(benchmark_abspack benchmark_abspack.cpp)
 target_link_libraries(benchmark_abspack abspack)
