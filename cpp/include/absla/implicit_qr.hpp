@@ -149,9 +149,8 @@ inline ImplicitQrResult implicit_qr_least_squares(const Matrix& A, const Vector&
 
     // Column norms ||A e_k||, the reference for the dependence test.
     Vector colnorm(n, 0.0);
-    for (std::size_t i = 0; i < m; ++i)
-        for (std::size_t k = 0; k < n; ++k) colnorm[k] += A(i, k) * A(i, k);
-    for (double& c : colnorm) c = std::sqrt(c);
+    const Matrix columns = transpose(A);
+    for (std::size_t k = 0; k < n; ++k) colnorm[k] = norm(columns.row(k), m);
 
     std::vector<Vector> U;                       // U[t] = A^T v_t   (for reprojection of p)
     Vector& delta = res.delta;                   // delta[t] = u_t^T p_t = v_t^T A p_t
@@ -200,6 +199,8 @@ inline ImplicitQrResult implicit_qr_least_squares(const Matrix& A, const Vector&
             for (std::size_t j = 0; j < n; ++j) u[j] += vi * a[j];
         }
         const double d = dot(u, p);              // = v^T y
+        if (!detail::usable_denominator(d, 0.0) && (d != 0.0 || norm(v) * norm(y) < 1e-280))
+            throw std::range_error("absla::implicit_qr_least_squares: squares of the data overflow or vanish, scale A");
         if (d == 0.0) { res.dependent_columns.push_back(k); continue; }
 
         // ---- step: satisfy the scaled equation v^T (A x - b) = 0 ------------------------------

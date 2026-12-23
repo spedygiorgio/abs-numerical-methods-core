@@ -67,13 +67,13 @@ struct HuangFactors {
     std::size_t rank() const { return Q.size(); }
 };
 
-// Factorise A.  `tol`: a row is redundant when ||H a_i|| <= tol ||a_i|| (auto_tol: see matrix.hpp).
+// Factorise A.  A row is dependent when ||H a_i|| <= dep_tol ||a_i|| (auto_tol: see matrix.hpp).
 // Cost: about 4 m r n operations (2 m r n for each of the two projections).
-inline HuangFactors huang_factor(const Matrix& A, double tol = auto_tol) {
+inline HuangFactors huang_factor(const Matrix& A, double dep_tol = auto_tol) {
     HuangFactors F;
     F.m = A.rows;
     F.n = A.cols;
-    tol = resolve_tol(tol, F.m, F.n);
+    dep_tol = resolve_tol(dep_tol, F.m, F.n);
     for (std::size_t i = 0; i < F.m; ++i) {
         Vector s(A.row(i), A.row(i) + F.n);
         const double na = norm(s);
@@ -86,7 +86,7 @@ inline HuangFactors huang_factor(const Matrix& A, double tol = auto_tol) {
             }
         const double ns = norm(s);
         // rank == n: the q_j already span the whole space, what is left can only be rounding noise.
-        if (F.rank() < F.n && ns > tol * na) {
+        if (F.rank() < F.n && ns > dep_tol * na) {
             for (double& v : s) v /= ns;
             c.push_back(ns);                           // the "diagonal" entry of L
             F.rows.push_back(i);
@@ -117,7 +117,7 @@ struct NormalEquationsResult {
     Vector x;                                 // solution of A A^T x = b (minimum norm if rank < m)
     Vector y;                                 // y = A^T x, the minimum-norm solution of A y = b
     std::size_t rank = 0;                     // numerical rank of A
-    std::vector<std::size_t> redundant_rows;  // rows of A that depend on the previous ones
+    std::vector<std::size_t> dependent_rows;  // rows of A that depend on the previous ones
     bool compatible = true;                   // false: b is not in the range of A, no solution exists
 };
 
@@ -178,7 +178,7 @@ inline Vector first_stage(const HuangFactors& F, const Vector& b, double res_tol
     std::size_t next = 0;
     for (std::size_t i = 0; i < F.m; ++i)
         if (next < F.rows.size() && F.rows[next] == i) ++next;
-        else res.redundant_rows.push_back(i);
+        else res.dependent_rows.push_back(i);
     return t;
 }
 

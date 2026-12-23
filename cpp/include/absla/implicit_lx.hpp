@@ -94,6 +94,7 @@ inline ImplicitResult solve_implicit(const Matrix& A, const Vector& b, ImplicitO
     res.x = x0.empty() ? Vector(n, 0.0) : std::move(x0);
     if (res.x.size() != n) throw std::invalid_argument("absla::solve_implicit: size of x0 != cols of A");
 
+    double largest_x = norm(res.x);                // see equation_holds
     const std::size_t cap = std::min(m, n);        // at most min(m,n) independent equations
     Matrix C(n, cap);                              // the compact block (row r, step t)
     std::vector<std::size_t> free_cols(n);         // unused columns, kept in increasing order
@@ -109,20 +110,17 @@ inline ImplicitResult solve_implicit(const Matrix& A, const Vector& b, ImplicitO
         const double na = norm(a, n);
 
         // s = H a, only on the unused columns (it is zero on the used ones).
-        double ns2 = 0.0;
         for (std::size_t r : free_cols) {
             double val = a[r];
             const double* Cr = C.row(r);
             for (std::size_t t = 0; t < T; ++t) val += a[piv[t]] * Cr[t];
             s[r] = val;
-            ns2 += val * val;
         }
         const double ri = dot(a, res.x.data(), n) - b[i];   // violation of equation i
 
         // Dependent equation (s = 0)?  Redundant if satisfied, otherwise the system is incompatible.
-        if (std::sqrt(ns2) <= opt.dep_tol * std::max(na, 1e-300)) {
-            const double scale = std::fabs(b[i]) + na * norm(res.x.data(), n);
-            if (std::fabs(ri) <= opt.res_tol * std::max(scale, 1e-300)) {
+        if (norm_at(s, free_cols) <= opt.dep_tol * std::max(na, 1e-300)) {
+            if (detail::equation_holds(ri, b[i], na, norm(res.x), opt.res_tol, largest_x)) {
                 res.dependent_rows.push_back(i);
                 continue;
             }
@@ -153,6 +151,7 @@ inline ImplicitResult solve_implicit(const Matrix& A, const Vector& b, ImplicitO
         for (std::size_t t = 0; t < T; ++t) pk[t] = C(k, t);
         res.x[k] -= alpha;
         for (std::size_t t = 0; t < T; ++t) res.x[piv[t]] -= alpha * pk[t];
+        largest_x = std::max(largest_x, norm(res.x));
         if (opt.factors) {
             const std::size_t col = res.rows.size();
             res.P(k, col) = 1.0;

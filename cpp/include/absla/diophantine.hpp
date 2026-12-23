@@ -174,8 +174,8 @@ struct DiophantineOptions {
 
 enum class DiophantineStatus {
     Solved,
-    NoIntegerSolution,  // the equations up to `failed_equation` have real solutions, but no integer one
-    Inconsistent        // `failed_equation` contradicts the previous ones: no real solution either
+    NoIntegerSolution,  // the equations up to `failed_row` have real solutions, but no integer one
+    Inconsistent        // `failed_row` contradicts the previous ones: no real solution either
 };
 
 struct DiophantineResult {
@@ -183,8 +183,8 @@ struct DiophantineResult {
     IntegerVector x;            // an integer solution (empty if there is none)
     IntegerMatrix null_space;   // rows: all the solutions are x + null_space^T q, q integer
     std::size_t rank = 0;       // number of independent equations
-    std::vector<std::size_t> redundant;  // equations that follow from the previous ones
-    std::size_t failed_equation = 0;     // meaningful only if status != Solved
+    std::vector<std::size_t> dependent_rows;  // equations that follow from the previous ones
+    std::size_t failed_row = 0;     // meaningful only if status != Solved
     std::size_t largest_bits = 0;        // size of the largest intermediate entry of x, p and the basis
 };
 
@@ -201,7 +201,7 @@ inline DiophantineResult solve_diophantine(const IntegerMatrix& A, const Integer
         const BigInt tau = dot(a, x) - b[i];
         if (!H.add(a, p, delta)) {
             if (tau.is_zero()) {
-                r.redundant.push_back(i);
+                r.dependent_rows.push_back(i);
                 continue;
             }
             r.status = DiophantineStatus::Inconsistent;
@@ -211,7 +211,7 @@ inline DiophantineResult solve_diophantine(const IntegerMatrix& A, const Integer
             if (!rest.is_zero()) r.status = DiophantineStatus::NoIntegerSolution;
         }
         if (r.status != DiophantineStatus::Solved) {
-            r.failed_equation = i;
+            r.failed_row = i;
             r.largest_bits = std::max(r.largest_bits, H.largest_bits());
             return r;
         }
@@ -265,7 +265,7 @@ inline DiophantineResult solve_diophantine_abaffian(const IntegerMatrix& A, cons
         const GcdCombination g = gcd_combination(multiply(H, a), rule);
         if (g.gcd.is_zero()) {  // s_i = 0: the row depends on the previous ones
             if (tau.is_zero()) {
-                r.redundant.push_back(i);
+                r.dependent_rows.push_back(i);
                 continue;
             }
             r.status = DiophantineStatus::Inconsistent;
@@ -274,7 +274,7 @@ inline DiophantineResult solve_diophantine_abaffian(const IntegerMatrix& A, cons
             if (!(tau % g.gcd).is_zero()) r.status = DiophantineStatus::NoIntegerSolution;
         }
         if (r.status != DiophantineStatus::Solved) {
-            r.failed_equation = i;
+            r.failed_row = i;
             return r;
         }
         const IntegerVector p = multiply(transpose(H), g.z);

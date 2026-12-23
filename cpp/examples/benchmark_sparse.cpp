@@ -117,11 +117,11 @@ static void run(const char* title, const SparseMatrix& A, bool natural_ok = true
     for (Rule r : {Rule{"ABS sparse LX natural", SparsePivoting::Natural, 0}, Rule{"ABS sparse LX largest |s|", SparsePivoting::Largest, 0},
                    Rule{"ABS Markowitz u = 0.5", SparsePivoting::Markowitz, 0.5}, Rule{"ABS Markowitz u = 0.1", SparsePivoting::Markowitz, 0.1}}) {
         if (r.p == SparsePivoting::Natural && !natural_ok) continue;
-        SparseLXOptions o;
+        SparseLxOptions o;
         o.pivoting = r.p;
         o.threshold = r.u;
         const auto t0 = Clock::now();
-        const SparseLXResult R = solve_sparse_lx(A, b, o);
+        const SparseLxResult R = solve_sparse_lx(A, b, o);
         const double sec = since(t0);
         if (R.breakdown) { std::printf("  %-28s breakdown: %s\n", r.name, R.message.c_str()); continue; }
         row(r.name, sec, double(R.nnz_C_peak), double(R.nnz_P), relres(A, R.x, b), R.growth);
@@ -138,7 +138,7 @@ static void run(const char* title, const SparseMatrix& A, bool natural_ok = true
         const SparseMatrix B = from_eigen(EP);
         Eigen::VectorXd eb = perm.inverse() * Eigen::Map<const Eigen::VectorXd>(b.data(), long(b.size()));
         const Vector bp(eb.data(), eb.data() + eb.size());
-        const SparseLXResult R = solve_sparse_lx(B, bp);
+        const SparseLxResult R = solve_sparse_lx(B, bp);
         const double sec = since(t0);
         row("ABS + AMD, Markowitz 0.5", sec, double(R.nnz_C_peak), double(R.nnz_P), relres(B, R.x, bp), R.growth);
     }

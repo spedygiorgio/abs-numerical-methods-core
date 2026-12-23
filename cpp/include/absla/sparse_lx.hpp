@@ -49,7 +49,7 @@
 //               the entries of C grow to 1e15 and the residual to 1e5 (a replay of the same pivot
 //               sequence with the dense engine fails identically, so this is genuine growth, not a
 //               coding error).  The multipliers s_r/s_k are bounded by 1/threshold at each step,
-//               but the bound compounds over the steps.  Default 0.5; check SparseLXResult::growth.
+//               but the bound compounds over the steps.  Default 0.5; check SparseLxResult::growth.
 // =============================================================================================
 #pragma once
 #include <limits>
@@ -60,14 +60,15 @@ namespace absla {
 
 enum class SparsePivoting { Natural, Largest, Markowitz };
 
-struct SparseLXOptions {
+struct SparseLxOptions {
     SparsePivoting pivoting = SparsePivoting::Markowitz;
     double threshold = 0.5;   // Markowitz: accept |s_k| >= threshold * max|s|  (see the CAUTION above)
     double dep_tol = 1e-10;   // dependency test (absla::auto_tol = adaptive), as in implicit_lx.hpp
     double res_tol = 1e-8;    // compatibility test
 };
+using SparseLXOptions [[deprecated("renamed SparseLxOptions")]] = SparseLxOptions;   // name until 2.0.0
 
-struct SparseLXResult {
+struct SparseLxResult {
     Vector x;
     std::size_t rank = 0;
     std::vector<std::size_t> pivots;           // pivot column of each executed step
@@ -88,14 +89,15 @@ struct SparseLXResult {
                                    // keeps it modest; a huge value (say > 1e8) warns that the
                                    // pivot sequence was unstable and the solution inaccurate.
 };
+using SparseLXResult [[deprecated("renamed SparseLxResult")]] = SparseLxResult;   // name until 2.0.0
 
-inline SparseLXResult solve_sparse_lx(const SparseMatrix& A, const Vector& b, SparseLXOptions opt = {}) {
+inline SparseLxResult solve_sparse_lx(const SparseMatrix& A, const Vector& b, SparseLxOptions opt = {}) {
     const std::size_t m = A.rows, n = A.cols;
     if (b.size() != m) throw std::invalid_argument("absla::solve_sparse_lx: size of b != rows of A");
     opt.dep_tol = resolve_tol(opt.dep_tol, m, n);
     constexpr std::size_t NONE = std::numeric_limits<std::size_t>::max();
 
-    SparseLXResult res;
+    SparseLxResult res;
     res.x.assign(n, 0.0);
     using Entry = std::pair<std::size_t, double>;          // (step t, value C(r,t))
     std::vector<std::vector<Entry>> row(n);                 // compact block, by free row r
@@ -140,8 +142,8 @@ inline SparseLXResult solve_sparse_lx(const SparseMatrix& A, const Vector& b, Sp
                 if (mark_touched[r] != i) mark_touched[r] = i, touched.push_back(r);
                 s[r] += acc;
             }
-        double ns2 = 0.0, smax = 0.0;
-        for (std::size_t r : touched) ns2 += s[r] * s[r], smax = std::max(smax, std::fabs(s[r]));
+        double smax = 0.0;
+        for (std::size_t r : touched) smax = std::max(smax, std::fabs(s[r]));
         const double ri = A.row_dot(i, res.x.data()) - b[i];  // violation of equation i
 
         auto cleanup = [&]() {
@@ -150,11 +152,9 @@ inline SparseLXResult solve_sparse_lx(const SparseMatrix& A, const Vector& b, Sp
         };
 
         // ---- dependent equation? ----
-        if (std::sqrt(ns2) <= opt.dep_tol * std::max(na, 1e-300)) {
+        if (norm_at(s, touched) <= opt.dep_tol * std::max(na, 1e-300)) {
             cleanup();
-            double nx = norm(res.x);
-            const double scale = std::fabs(b[i]) + na * nx;
-            if (std::fabs(ri) <= opt.res_tol * std::max(scale, 1e-300)) { res.dependent_rows.push_back(i); continue; }
+            if (detail::equation_holds(ri, b[i], na, norm(res.x), opt.res_tol)) { res.dependent_rows.push_back(i); continue; }
             res.compatible = false; res.failed_row = i; res.message = "incompatible system";
             break;
         }

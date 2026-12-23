@@ -49,7 +49,7 @@ static void part1() {
                 for (NonlinearMethod m : methods) {
                     NonlinearOptions o;
                     o.eps_f = 1e-15;
-                    o.tol_x = 1e-18;
+                    o.xtol = 1e-18;
                     o.dep_tol = 1e-15;
                     o.line_search = ls;
                     NonlinearResult r = solve_nonlinear(P.sys, P.x0, m, o);

@@ -186,7 +186,7 @@ static void test_random_systems() {
                 // A system may lack integer solutions for an equation met before the contradictory one.
                 if (consistent) status_ok = status_ok && s.status != DiophantineStatus::Inconsistent;
                 if (solvable) {
-                    solution_ok = solution_ok && multiply(A, s.x) == b && s.rank == r && s.redundant.size() == m - r;
+                    solution_ok = solution_ok && multiply(A, s.x) == b && s.rank == r && s.dependent_rows.size() == m - r;
                     basis_ok = basis_ok && is_null_space_basis(A, s.null_space, r);
                 }
                 // Hermite form: A U = [L 0], |det U| = 1, reduced shape, same L for all the options.
@@ -210,7 +210,7 @@ static void test_random_systems() {
         // as the basis (two sets of generators are equivalent iff they have the same Hermite form).
         const DiophantineResult full = solve_diophantine_abaffian(A, b);
         const DiophantineResult compact = solve_diophantine(A, b, {GcdRule::Rosser, Reduction::None});
-        abaffian_ok = abaffian_ok && full.status == compact.status && full.failed_equation == compact.failed_equation;
+        abaffian_ok = abaffian_ok && full.status == compact.status && full.failed_row == compact.failed_row;
         if (solvable) {
             abaffian_ok = abaffian_ok && multiply(A, full.x) == b;
             abaffian_ok = abaffian_ok && hermite_normal_form(transpose(full.null_space)).L ==

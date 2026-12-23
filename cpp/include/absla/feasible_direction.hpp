@@ -97,11 +97,11 @@ struct HeldRows {
 };
 
 struct WolfeRows : HeldRows {          // implicit LX in compact form
-    IncrementalLX lx;
+    IncrementalLx lx;
     Vector pending;                    // direction prepared by remove(), used once
     explicit WolfeRows(std::size_t n) : lx(n, 1e-13, 1e-8, true) {}
-    // b = 0: the solution stored by IncrementalLX stays zero and is not used here.
-    bool add(const double* a) override { return lx.add_equation(a, 0.0) == IncrementalLX::Status::Added; }
+    // b = 0: the solution stored by IncrementalLx stays zero and is not used here.
+    bool add(const double* a) override { return lx.add_equation(a, 0.0) == IncrementalLx::Status::Added; }
     void remove(std::size_t k, const Vector& g) override {
         pending = lx.expand(lx.reduce(g));
         const Vector u = lx.release_direction(k);

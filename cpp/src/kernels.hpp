@@ -40,7 +40,10 @@ struct Lx {
     void solution(double* X, Int ldx) const;      // n x nrhs
     void null_space(double* Z, Int ldz) const;    // n x (n - rank), columns by increasing free unknown
 };
-Lx implicit_lx(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb, double dep_tol);
+// noise (optional, one number per equation): the rounding error already present in the rows of A, when A is itself
+// the result of a computation.  An equation whose new part is not larger than its noise counts as dependent.
+Lx implicit_lx(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb, double dep_tol,
+               const double* noise = nullptr);
 
 // ---------------------------------------------------------------------------------------------
 // Modified Huang on the COLUMNS of V (p x q):  V = Q R  with Q orthonormal (p x rank) and R (rank x q)

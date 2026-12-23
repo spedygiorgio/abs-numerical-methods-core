@@ -7,7 +7,7 @@ quelli dell'articolo.
 | file | contenuto |
 |---|---|
 | `cpp/include/absla/rank_one.hpp` | `solve_rank_one_revised`: l'Algoritmo 1 di Amini, per ogni metodo della classe ABS scalata |
-| `cpp/include/absla/incremental.hpp` | `IncrementalLX::rank_one_update`: la stessa idea sulla forma compatta dell'implicit LX, ripetibile; `solve` e `correct` |
+| `cpp/include/absla/incremental.hpp` | `IncrementalLx::rank_one_update`: la stessa idea sulla forma compatta dell'implicit LX, ripetibile; `solve` e `correct` |
 | `cpp/tests/test_rank_one.cpp` | 35 controlli (in ctest) |
 | `cpp/examples/benchmark_rank_one.cpp` | misure; output in `docs/results/benchmark_rank_one.txt` |
 
@@ -49,7 +49,7 @@ Costo: O(mn + n^2), contro O(mn^2) per ripartire.
    `p_i` e `k_i` del sistema precedente, ma non produce quelli del sistema modificato. Per le sequenze
    serve una rappresentazione che si aggiorni a sua volta: è il punto 3 qui sotto.
 
-## 3. La versione ripetibile: `IncrementalLX::rank_one_update`
+## 3. La versione ripetibile: `IncrementalLx::rank_one_update`
 
 L'implicit LX compatto conserva la tabella `x_B = B^-1 y + C^T x_N` (B = colonne pivot). Si introduce t
 come incognita ausiliaria e la si elimina, in uno di due modi:
@@ -66,7 +66,7 @@ Se un'equazione diventa combinazione delle altre, esce dalla tabella e il risult
 (`RankReduced`); se il nuovo sistema è contraddittorio lo stato resta quello di prima (`Incompatible`).
 
 ```cpp
-IncrementalLX lx(n, 1e-10, 1e-8, true);          // true = modificabile
+IncrementalLx lx(n, 1e-10, 1e-8, true);          // true = modificabile
 for (std::size_t i = 0; i < m; ++i) lx.add_equation(A.row(i), b[i]);
 lx.rank_one_update(u, v);                         // A <- A + u v^T
 lx.solve(b2);                                     // altro termine noto, O(m^2)
@@ -112,6 +112,6 @@ che ricalcola x dalla tabella in O(m^2): norma 3.4 e residuo relativo 1e-15 dopo
 - Le equazioni ridondanti non sono memorizzate: dopo un aggiornamento vanno ripresentate.
 - Non fatti: versione sparsa, uso nel simplesso.
 
-Dalla versione 2.1 `IncrementalLX::rank_one_update` è anche in C (`absp_dstream_rank_one`) e in Python
+Dalla versione 2.1 `IncrementalLx::rank_one_update` è anche in C (`absp_dstream_rank_one`) e in Python
 (`Stream(n, "editable").rank_one`). Lì la soluzione è ricalcolata dalla tabella dopo ogni modifica, quindi x non
 cresce nelle sequenze lunghe.

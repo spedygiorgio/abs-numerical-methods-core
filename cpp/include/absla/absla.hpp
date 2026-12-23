@@ -13,8 +13,8 @@
 //   block_huang.hpp    block modified Huang, double or float               (solve_block_huang)
 //   two_step.hpp       two equations per step, rank-two update of the Abaffian  (solve_two_step)
 //   optimal_scaling.hpp  optimally conditioned scaling vectors for any ABS method
-//   stochastic.hpp     A xi = eta with a random right-hand side: law of the solution (solve_stochastic)
 //                      (Spedicato-Yang 1990)                 (solve_optimally_conditioned)
+//   stochastic.hpp     A xi = eta with a random right-hand side: law of the solution (solve_stochastic)
 //   rank_one.hpp       general solution of (A + u v^T) x = b from the one of A x = b, for any scaled
 //                      ABS method (Amini 2004); for repeated changes see incremental.hpp
 //   subclasses.hpp     named methods of each subclass: Cholesky, CG, QR, GMRES, Craig, ...
@@ -24,6 +24,9 @@
 //   explicit_inequalities.hpp  all the solutions of A x <= b (m <= n) with a formula, and the LP
 //   linear_inequalities.hpp    a point with A x = b, C x <= d, or a proof that none exists
 //   mps.hpp                 reader of MPS files (linear programs)
+//   incremental.hpp    equations added, removed or changed one at a time        (IncrementalLx)
+//   blocked_lx.hpp     compact implicit LX by blocks of equations   (solve_implicit_blocked)
+//   limited_memory.hpp the ABS class with the Abaffian stored as vectors; StreamingHuang
 //   kkt.hpp            Kuhn-Tucker (KKT) saddle-point systems
 //   xia.hpp            Xia's symmetric algorithm (H_1 = G^-1); rows can be added and removed
 //   quadratic_programming.hpp  strictly convex QP (Goldfarb-Idnani = Xia), feasible points (solve_qp)
@@ -45,6 +48,19 @@
 //   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
 //   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
 //   interlocking.hpp   generalized ABS: WZ, ZW and octant factorizations, real or integer
+//
+// NAMES.  The same thing has the same name everywhere:
+//   types              CamelCase, acronyms as words (IncrementalLx, LpOptions, KktResult); the options and the
+//                      result of solve_something are SomethingOptions and SomethingResult.  Only the values
+//                      of an enum keep the spelling of the papers (Method::ImplicitLU).
+//   functions, fields  lower_case, except the matrices (A, H, Z) and the mathematical matTvec = A^T v.
+//   rank               number of independent equations found
+//   dependent_rows     equations that follow from the others, skipped; dependent_steps when a step uses a
+//                      combination of the equations and not one of them
+//   compatible         false if the system has no solution; then failed_row (failed_step) says where
+//   dep_tol, res_tol   tolerances: an equation is dependent; a dependent equation is satisfied
+//   tol                accuracy at which an iteration stops (xtol, ftol, gtol, eps_f: on x, f, gradient, |F|)
+//   max_iter           limit on the iterations
 #pragma once
 #include "classic.hpp"
 #include "core.hpp"

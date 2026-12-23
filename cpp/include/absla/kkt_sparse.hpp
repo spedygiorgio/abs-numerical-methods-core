@@ -28,17 +28,18 @@
 
 namespace absla {
 
-struct ProjectedCGOptions {
+struct ProjectedCgOptions {
     double tol = 1e-10;           // stop when ||H (G p - g)|| <= tol * ||H g||
     std::size_t max_iter = 0;     // 0 = n (CG terminates in at most n - k steps in exact arithmetic)
     double dep_tol = 1e-10;       // redundant-constraint test of the Huang step (auto_tol allowed)
 };
+using ProjectedCGOptions [[deprecated("renamed ProjectedCgOptions")]] = ProjectedCgOptions;   // name until 2.0.0
 
 struct SparseKktResult {
     Vector p, lambda;
     std::size_t rank = 0;          // independent constraints found
     std::size_t iterations = 0;    // projected CG iterations
-    bool ok = true;
+    bool compatible = true;
     bool converged = false;
     double kkt_residual = 0;       // max-norm of [G p + C^T lambda - g ; C p - c]
     double memory_doubles = 0;     // extra storage beyond G, C (Huang vectors + work vectors)
@@ -47,7 +48,7 @@ struct SparseKktResult {
 
 inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vector& g,
                                               const SparseMatrix& C, const Vector& c,
-                                              ProjectedCGOptions opt = {}) {
+                                              ProjectedCgOptions opt = {}) {
     const std::size_t n = G.rows, k = C.rows;
     SparseKktResult res;
     res.lambda.assign(k, 0.0);
@@ -60,7 +61,7 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
         const auto st = huang.add_equation(row.data(), c[i]);
         for (std::size_t q = C.row_ptr[i]; q < C.row_ptr[i + 1]; ++q) row[C.col[q]] = 0.0;
         if (st == StreamingHuang::Status::Incompatible) {
-            res.ok = false;
+            res.compatible = false;
             res.message = "the constraints C p = c are incompatible";
             return res;
         }

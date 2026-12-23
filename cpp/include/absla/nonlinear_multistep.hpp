@@ -80,7 +80,7 @@ struct QuasiNewtonOptions {
 namespace detail_nl {
 
 // ---- dense LU with partial pivoting, for the small block systems and the initial inverse ----
-struct DenseLU {
+struct DenseLu {
     Matrix M;
     std::vector<std::size_t> perm;
     bool factor(const Matrix& A, NonlinearStats& st) {
@@ -176,7 +176,7 @@ NonlinearResult drive(Evaluator& ev, Vector x, const NonlinearOptions& opt, bool
         if (fnew <= opt.eps_f) return finish(NonlinearStop::Residual);
         double dx = 0.0;
         for (std::size_t k = 0; k < x.size(); ++k) dx = std::max(dx, std::fabs(x[k] - xold[k]));
-        if (dx <= opt.tol_x * inf_norm(xold)) return finish(NonlinearStop::SmallStep);
+        if (dx <= opt.xtol * inf_norm(xold)) return finish(NonlinearStop::SmallStep);
         if (since_best >= opt.no_progress) return finish(NonlinearStop::NoProgress);
         after(xold, Fold, x, Fx);
         fn = fnew;
@@ -189,7 +189,7 @@ struct StoredBlock {
     std::vector<std::size_t> rows;  // equations kept in the block (dependent ones removed)
     std::vector<Vector> P;          // one direction (length n) per kept equation
     std::vector<std::size_t> support;  // coordinates where the directions can be nonzero
-    DenseLU D;                      // factorisation of D = A_k P_k
+    DenseLu D;                      // factorisation of D = A_k P_k
 };
 
 // y <- y - P D^{-1} r
@@ -290,7 +290,7 @@ inline bool block_sweep(Evaluator& ev, Vector& y, const MultistepOptions& mo, st
         // H <- H - (H A^T) D^{-T} P^T, i.e. H - sum_i (H a_i) w_i^T with W = P D^{-1}.
         // Column q of W^T solves D^T w = (row q of P).
         Matrix DT = transpose(D);
-        DenseLU DTlu;
+        DenseLu DTlu;
         if (!DTlu.factor(DT, st)) return false;
         // w[i][q] = i-th component of D^{-1} P(q,:)^T ... solved for every coordinate q
         std::vector<Vector> W(k, Vector(n));
@@ -335,7 +335,7 @@ inline void givens(double a, double b, double& c, double& s) {
 
 // A square QR factorisation M = Q R that can be updated by a rank-one term in O(n^2).
 // Here M = A^T, the transposed Jacobian approximation.
-struct UpdatableQR {
+struct UpdatableQr {
     Matrix Q, R;
     void factor(const Matrix& M, NonlinearStats& st) {
         const std::size_t n = M.rows;
@@ -424,7 +424,7 @@ inline NonlinearResult solve_quasi_newton(const NonlinearSystem& sys, Vector x0,
 
     Matrix A(n, n);    // Jacobian approximation (kept explicitly for N7 only)
     Matrix B(n, n);    // its inverse (N8)
-    UpdatableQR qr;    // QR of its transpose (N9)
+    UpdatableQr qr;    // QR of its transpose (N9)
     bool ready = false;
     double last_fn = 0.0;
 
@@ -432,7 +432,7 @@ inline NonlinearResult solve_quasi_newton(const NonlinearSystem& sys, Vector x0,
     auto initialise = [&](const Vector& x, const Vector& Fx) {
         for (std::size_t i = 0; i < n; ++i) ev.gradient(i, x, Fx[i], A.row(i));
         if (qo.form == QuasiNewtonForm::InverseN8) {
-            DenseLU lu;
+            DenseLu lu;
             if (!lu.factor(A, st)) return false;
             for (std::size_t c = 0; c < n; ++c) {
                 Vector col = lu.solve(unit(n, c), st);

@@ -1,10 +1,10 @@
 // test_rank_one.cpp - general solution after a change of rank one of the matrix (Amini 2004):
-// rank_one.hpp (any scaled ABS method, one change) and IncrementalLX::rank_one_update (many changes).
+// rank_one.hpp (any scaled ABS method, one change) and IncrementalLx::rank_one_update (many changes).
 #include "testing.hpp"
 using namespace absla;
 using namespace testing;
 
-using Update = IncrementalLX::UpdateStatus;
+using Update = IncrementalLx::UpdateStatus;
 
 static Matrix plus_rank_one(Matrix A, const Vector& u, const Vector& v) {
     for (std::size_t i = 0; i < A.rows; ++i)
@@ -40,7 +40,7 @@ static std::size_t rank_of(Matrix A, double tol = 1e-9) {
     return k;
 }
 // x solves A1 x = b, the rows of H lie in Null(A1) and span ALL of it.
-static bool is_general_solution(const Matrix& A1, const Vector& b, const RankOneSolution& r, double tol = 1e-9) {
+static bool is_general_solution(const Matrix& A1, const Vector& b, const RankOneResult& r, double tol = 1e-9) {
     const std::size_t rank = rank_of(A1);
     return residual_norm(A1, r.x, b) < tol && max_abs(matmul(A1, transpose(r.H))) < tol && r.rank == rank &&
            rank_of(r.H) == A1.cols - rank;
@@ -76,7 +76,7 @@ static void test_every_method() {
     const Matrix S = spd_matrix(6, 8);
     const Vector c = random_vector(6, 9), u = random_vector(6, 10), v = random_vector(6, 11);
     for (const Parameters& prm : {params::abs_cholesky(), params::hestenes_stiefel()}) {
-        const RankOneSolution r = solve_rank_one_revised(S, solve_generic(S, c, prm), c, u, v);
+        const RankOneResult r = solve_rank_one_revised(S, solve_generic(S, c, prm), c, u, v);
         check(max_abs_diff(r.x, ref::lu_solve(plus_rank_one(S, u, v), c)) < 1e-10, "square system, " + prm.name + ": equals LU");
     }
 }
@@ -93,7 +93,7 @@ static void test_rank_changes() {
     check(solve_rank_one_revised(A, first, b, u, v).status == RankOneStatus::Incompatible,
           "case 1(c): no solution, reported");
     const Vector good = matvec(A1, random_vector(n, 25));       // a right-hand side with a solution
-    const RankOneSolution r = solve_rank_one_revised(A, first, good, u, v);
+    const RankOneResult r = solve_rank_one_revised(A, first, good, u, v);
     check(r.status == RankOneStatus::RankReduced && is_general_solution(A1, good, r), "case 1(b): rank reduced, n+1 generators");
 
     // Dependent rows in A: a change with u outside the range of A raises the rank.
@@ -117,29 +117,29 @@ static void test_almost_dependent() {
     Vector v = matTvec(A, random_vector(m, 35));
     for (std::size_t j = 0; j < n; ++j) v[j] += 1e-7 * noise[j];
     const GenericResult first = solve_generic(A, b, params::huang());
-    const RankOneSolution paper = solve_rank_one_revised(A, first, b, u, v, RankOnePivot::Paper);
-    const RankOneSolution ours = solve_rank_one_revised(A, first, b, u, v);
+    const RankOneResult paper = solve_rank_one_revised(A, first, b, u, v, RankOnePivot::Paper);
+    const RankOneResult ours = solve_rank_one_revised(A, first, b, u, v);
     const Matrix A1 = plus_rank_one(A, u, v);
     const double ep = residual_norm(A1, paper.x, b), eo = residual_norm(A1, ours.x, b);
     std::printf("      s = 1e-7: ||x|| paper %.1e, balanced %.1e;  residual paper %.1e, balanced %.1e\n",
                 norm(paper.x), norm(ours.x), ep, eo);
     check(eo < 1e-13 && ep > 1e3 * eo && norm(paper.x) > 1e4 * norm(ours.x), "balanced pivot: no loss of digits, the zero test loses them");
     check(is_general_solution(A1, b, ours), "balanced pivot: still the general solution");
-    IncrementalLX lx(n, 1e-10, 1e-8, true);
+    IncrementalLx lx(n, 1e-10, 1e-8, true);
     for (std::size_t i = 0; i < m; ++i) lx.add_equation(A.row(i), b[i]);
     lx.rank_one_update(u, v);
     check(residual_norm(A1, lx.x(), b) < 1e-13 && max_abs(matmul(A1, lx.null_space())) < 1e-13,
           "implicit LX: no loss of digits either (" + num(residual_norm(A1, lx.x(), b)) + ")");
 }
 
-// ---- IncrementalLX::rank_one_update ---------------------------------------------------------------------
-static IncrementalLX build(const Matrix& A, const Vector& b) {
-    IncrementalLX lx(A.cols, 1e-10, 1e-8, true);
+// ---- IncrementalLx::rank_one_update ---------------------------------------------------------------------
+static IncrementalLx build(const Matrix& A, const Vector& b) {
+    IncrementalLx lx(A.cols, 1e-10, 1e-8, true);
     for (std::size_t i = 0; i < A.rows; ++i) lx.add_equation(A.row(i), b[i]);
     return lx;
 }
 // Largest error over everything the class represents: A x = b, A Z = 0, A B^{-1} = I.
-static double table_error(const IncrementalLX& lx, const Matrix& A, const Vector& b) {
+static double table_error(const IncrementalLx& lx, const Matrix& A, const Vector& b) {
     double e = residual_norm(A, lx.x(), b);
     const Matrix Z = lx.null_space();
     if (Z.cols) e = std::max(e, max_abs(matmul(A, Z)));
@@ -154,7 +154,7 @@ static void test_lx_updates() {
         Matrix A = random_matrix(m, n, 41);
         for (std::size_t i = 0; i < m; ++i) A(i, i) += 3;
         const Vector b = random_vector(m, 42);
-        IncrementalLX lx = build(A, b);
+        IncrementalLx lx = build(A, b);
         double e = 0;
         bool updated = true;
         for (unsigned k = 0; k < 30; ++k) {
@@ -185,7 +185,7 @@ static void test_lx_singular_pivots() {
         Vector v(n, 0.0);                       // v = A^T w on the pivot columns, something else outside
         for (std::size_t j = 0; j < n; ++j) v[j] = 1.0;
         for (std::size_t t : pivots) v[t] = full[t] * (1 + perturbation);
-        IncrementalLX lx = build(A, b);
+        IncrementalLx lx = build(A, b);
         const bool ok = lx.rank_one_update(u, v).status == Update::Updated;
         const double e = table_error(lx, plus_rank_one(A, u, v), b);
         check(ok && e < 1e-12, "implicit LX: pivot columns singular to " + num(perturbation) + ", one is exchanged (" + num(e) + ")");
@@ -200,7 +200,7 @@ static void test_lx_rank_drop() {
         const Matrix A1 = plus_rank_one(A, u, v);
         const std::string size = std::to_string(m) + " x " + std::to_string(n);
 
-        IncrementalLX bad = build(A, random_vector(m, 64));
+        IncrementalLx bad = build(A, random_vector(m, 64));
         const Vector before = bad.x();
         const auto r = bad.rank_one_update(u, v);
         check(r.status == Update::Incompatible && bad.rank() == m && max_abs_diff(bad.x(), before) == 0 &&
@@ -212,7 +212,7 @@ static void test_lx_rank_drop() {
         const double f = dot(v, xs) / dot(v, v);
         for (std::size_t j = 0; j < n; ++j) xs[j] -= f * v[j];
         const Vector b = matvec(A, xs);
-        IncrementalLX lx = build(A, b);
+        IncrementalLx lx = build(A, b);
         const auto s = lx.rank_one_update(u, v);
         Matrix kept(m - 1, n);
         Vector bk;
@@ -224,9 +224,9 @@ static void test_lx_rank_drop() {
         check(s.status == Update::RankReduced && table_error(lx, kept, bk) < 1e-11 &&
                   residual_norm(A1, lx.x(), b) < 1e-11,
               "implicit LX " + size + ": redundant equation removed, the others right");
-        check(lx.add_equation(A1.row(s.equation), b[s.equation]) == IncrementalLX::Status::Redundant,
+        check(lx.add_equation(A1.row(s.equation), b[s.equation]) == IncrementalLx::Status::Redundant,
               "implicit LX " + size + ": the removed equation is indeed redundant");
-        check(lx.add_equation(random_vector(n, 66), 1.0) == IncrementalLX::Status::Added && lx.rank() == m,
+        check(lx.add_equation(random_vector(n, 66), 1.0) == IncrementalLx::Status::Added && lx.rank() == m,
               "implicit LX " + size + ": and a new one can take its place");
     }
 }
@@ -238,7 +238,7 @@ static void test_lx_long_sequence() {
     std::mt19937 g(71);
     Matrix A(0, n);
     Vector b;
-    IncrementalLX lx(n, 1e-10, 1e-8, true);
+    IncrementalLx lx(n, 1e-10, 1e-8, true);
     double e = 0;
     bool ok = true;
     for (unsigned k = 0; k < 3000; ++k) {
@@ -247,7 +247,7 @@ static void test_lx_long_sequence() {
             const Vector a = random_vector(n, 1000 + k);
             b.push_back(a[0]);
             A.data.insert(A.data.end(), a.begin(), a.end()), ++A.rows;
-            ok &= lx.add_equation(a, b.back()) == IncrementalLX::Status::Added;
+            ok &= lx.add_equation(a, b.back()) == IncrementalLx::Status::Added;
         } else if (choice == 1) {
             const std::size_t i = g() % A.rows;
             lx.remove_equation(i);
@@ -275,11 +275,11 @@ static void test_lx_long_sequence() {
 }
 
 static void test_lx_misuse() {
-    IncrementalLX plain(3);
+    IncrementalLx plain(3);
     plain.add_equation(unit(3, 0), 1.0);
     bool refused = false, sizes = false;
     try { plain.rank_one_update(Vector(1, 1.0), Vector(3, 1.0)); } catch (const std::logic_error&) { refused = true; }
-    IncrementalLX lx(3, 1e-10, 1e-8, true);
+    IncrementalLx lx(3, 1e-10, 1e-8, true);
     check(lx.rank_one_update({}, Vector(3, 1.0)).status == Update::Updated && lx.rank() == 0, "implicit LX: no equations yet, nothing to do");
     lx.add_equation(unit(3, 0), 1.0);
     try { lx.rank_one_update(Vector(2, 1.0), Vector(3, 1.0)); } catch (const std::invalid_argument&) { sizes = true; }
