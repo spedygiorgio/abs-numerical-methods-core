@@ -55,6 +55,7 @@
 //   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
 //   bigint.hpp         integers of arbitrary size (no external library), integer matrices
 //   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
+//   smith.hpp          Smith normal form V^T A U = S and the equation x^T B y = b (scaled extended integer ABS)
 //   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
 //   interlocking.hpp   generalized ABS: WZ, ZW and octant factorizations, real or integer
 //
@@ -83,6 +84,7 @@
 #include "block_huang.hpp"
 #include "implicit_qr.hpp"
 #include "diophantine.hpp"
+#include "smith.hpp"
 #include "incremental.hpp"
 #include "interlocking.hpp"
 #include "lattice_reduction.hpp"

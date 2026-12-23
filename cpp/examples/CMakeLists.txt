@@ -188,6 +188,17 @@ if(PARI_LIB)
   target_link_libraries(benchmark_exact_libraries ${PARI_LIB})
   target_compile_definitions(benchmark_exact_libraries PRIVATE HAVE_PARI)
 endif()
+# Smith normal form (smith.hpp) against FLINT and PARI, with the same optional libraries
+add_executable(benchmark_smith benchmark_smith.cpp)
+target_link_libraries(benchmark_smith absla)
+if(FLINT_LIB AND GMP_LIB)
+  target_link_libraries(benchmark_smith ${FLINT_LIB} ${GMP_LIB})
+  target_compile_definitions(benchmark_smith PRIVATE HAVE_FLINT)
+endif()
+if(PARI_LIB)
+  target_link_libraries(benchmark_smith ${PARI_LIB})
+  target_compile_definitions(benchmark_smith PRIVATE HAVE_PARI)
+endif()
 
 # Banded and tridiagonal systems (banded.hpp) against LAPACK dgbsv and dgtsv
 add_executable(benchmark_banded benchmark_banded.cpp)

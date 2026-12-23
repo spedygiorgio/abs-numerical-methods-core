@@ -33,6 +33,7 @@ foreach(name
     test_optimal_scaling
     test_stochastic
     test_diophantine
+    test_smith   # Smith normal form, Golpar-Raboky and Mahdavi-Amiri 2012
     test_xia
     test_qp
     test_feasible_direction
