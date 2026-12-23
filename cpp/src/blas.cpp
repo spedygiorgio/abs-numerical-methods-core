@@ -1,6 +1,8 @@
 // blas.cpp - see blas.hpp.
 #include "blas.hpp"
 
+#include "absla/level2.hpp"
+
 #include <algorithm>
 #include <climits>
 #include <cstddef>
@@ -12,6 +14,10 @@
 extern "C" void dgemm_(const char* transa, const char* transb, const int* m, const int* n, const int* k,
                        const double* alpha, const double* a, const int* lda, const double* b, const int* ldb,
                        const double* beta, double* c, const int* ldc, std::size_t, std::size_t);
+extern "C" void dgemv_(const char* trans, const int* m, const int* n, const double* alpha, const double* a, const int* lda,
+                       const double* x, const int* incx, const double* beta, double* y, const int* incy, std::size_t);
+extern "C" void dger_(const int* m, const int* n, const double* alpha, const double* x, const int* incx, const double* y,
+                      const int* incy, double* a, const int* lda);
 #endif
 
 namespace abspack {
@@ -78,3 +84,49 @@ const char* blas_name() {
 }
 
 }  // namespace abspack
+
+#ifdef ABSPACK_HAVE_BLAS
+// The operations of absla/level2.hpp.  A block stored by rows is, for the BLAS, its transpose stored by columns:
+// cols x rows with leading dimension stride.
+namespace absla {
+namespace external {
+namespace {
+bool fits(std::size_t rows, std::size_t cols, std::size_t stride) { return std::max({rows, cols, stride}) <= std::size_t(INT_MAX); }
+
+// OpenBLAS starts its threads for blocks of about 9000 numbers, where starting them costs more than they save (up to
+// twice the time for n = 100..400 on 4 threads).  Hence a block of medium size is passed in groups of rows that stay
+// below that limit; from kThreads numbers on it is passed whole, and the BLAS may use its threads.
+constexpr std::size_t kThreads = 300000, kPiece = 8000;
+template <class Call> void in_pieces(std::size_t rows, std::size_t cols, Call call) {
+    const std::size_t step = rows * cols >= kThreads ? rows : std::max<std::size_t>(1, kPiece / cols);
+    for (std::size_t i = 0; i < rows; i += step) call(i, int(std::min(step, rows - i)));
+}
+
+bool gemv(char trans, double f, const double* A, std::size_t rows, std::size_t cols, std::size_t stride, const double* x,
+          double* y) {
+    if (!fits(rows, cols, stride)) return false;
+    const int m = int(cols), ld = int(stride), one = 1;
+    const double keep = 1.0;
+    in_pieces(rows, cols, [&](std::size_t i, int n) {        // x or y, whichever has one entry per row, advances too
+        dgemv_(&trans, &m, &n, &f, A + i * stride, &ld, trans == 'N' ? x + i : x, &one, &keep, trans == 'N' ? y : y + i, &one, 1);
+    });
+    return true;
+}
+}  // namespace
+
+bool add_product(double f, const double* A, std::size_t rows, std::size_t cols, std::size_t stride, const double* x, double* y) {
+    return gemv('T', f, A, rows, cols, stride, x, y);
+}
+bool add_product_T(double f, const double* A, std::size_t rows, std::size_t cols, std::size_t stride, const double* x, double* y) {
+    return gemv('N', f, A, rows, cols, stride, x, y);
+}
+bool add_outer(double f, const double* x, const double* y, double* A, std::size_t rows, std::size_t cols, std::size_t stride) {
+    if (!fits(rows, cols, stride)) return false;
+    const int m = int(cols), ld = int(stride), one = 1;
+    in_pieces(rows, cols, [&](std::size_t i, int n) { dger_(&m, &n, &f, y, &one, x + i, &one, A + i * stride, &ld); });
+    return true;
+}
+
+}  // namespace external
+}  // namespace absla
+#endif

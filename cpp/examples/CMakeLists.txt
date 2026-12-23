@@ -171,6 +171,14 @@ if(PARI_LIB)
   target_compile_definitions(benchmark_exact_libraries PRIVATE HAVE_PARI)
 endif()
 
+# Banded and tridiagonal systems (banded.hpp) against LAPACK dgbsv and dgtsv
+add_executable(benchmark_banded benchmark_banded.cpp)
+target_link_libraries(benchmark_banded absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_banded ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_banded PRIVATE HAVE_LAPACKE)
+endif()
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)
@@ -179,3 +187,7 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_link_libraries(benchmark_refinement ${LAPACKE_LIB} ${LAPACK_LIB})
   target_compile_definitions(benchmark_refinement PRIVATE HAVE_LAPACKE)
 endif()
+
+# The functions that take one constraint or one equation at a time, through the C interface (level2.hpp)
+add_executable(benchmark_blas_level2 benchmark_blas_level2.cpp)
+target_link_libraries(benchmark_blas_level2 abspack)
