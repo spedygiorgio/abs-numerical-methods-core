@@ -173,6 +173,21 @@ void fill_nan(double* A, Int m, Int n, Int ld) {
     for (Int j = 0; j < n; ++j)
         for (Int i = 0; i < m; ++i) A[i + j * ld] = std::numeric_limits<double>::quiet_NaN();
 }
+// The factors A = L Q^T of absla/normal_equations.hpp, computed by the blocked kernel.  A stored by rows is A^T
+// stored by columns, which is what the kernel wants.
+absla::HuangFactors blocked_huang_factors(const absla::Matrix& A, double dep_tol) {
+    const Int m = Int(A.rows), n = Int(A.cols);
+    const abspack::Huang f = abspack::huang_factor(n, m, A.data.data(), n, absla::resolve_tol(dep_tol, A.rows, A.cols));
+    absla::HuangFactors out;
+    out.m = A.rows, out.n = A.cols;
+    out.rows.assign(f.columns.begin(), f.columns.end());
+    for (Int t = 0; t < f.rank; ++t) out.Q.emplace_back(f.Q.data() + t * n, f.Q.data() + (t + 1) * n);
+    out.L.resize(A.rows);
+    for (Int i = 0; i < m; ++i) out.L[i].assign(f.R.data() + i * f.ldr, f.R.data() + i * f.ldr + f.rank);
+    for (std::size_t i = 0; i < A.rows; ++i) out.row_norm.push_back(absla::norm(A.row(i), A.cols));
+    return out;
+}
+
 void to_columns(const absla::Matrix& R, double* A, Int ld) {
     if (A == nullptr) return;
     for (std::size_t i = 0; i < R.rows; ++i)
@@ -418,6 +433,7 @@ int absp_dlp(absp_int m, absp_int n, const double* A, absp_int lda, const double
         absla::LpOptions opt;
         if (tol > 0) opt.tol = tol;
         if (max_iter > 0) opt.max_iter = int(std::min<Int>(max_iter, 1000000));
+        opt.factorize = blocked_huang_factors;
         const absla::LpResult r = absla::solve_lp(lp, opt);
 
         const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -656,10 +672,10 @@ int absp_dstream_nullspace(const absp_dstream* stream, double* Z, absp_int ldz) 
                 for (Int i = 0; i < n; ++i) Z[i + j * ldz] = B(i, j);
         } else {                                       // the orthonormal vectors span the same rows
             const auto& Q = stream->min_norm->row_space_basis();
-            const Int r = Int(Q.size()), ldr = std::max<Int>(1, r);
+            const Int r = Int(Q.rows), ldr = std::max<Int>(1, r);
             Array R(static_cast<std::size_t>(r * n));
             for (Int i = 0; i < r; ++i)
-                for (Int j = 0; j < n; ++j) R[i + j * r] = Q[i][j];
+                for (Int j = 0; j < n; ++j) R[i + j * r] = Q(i, j);
             abspack::implicit_lx(r, n, 0, R.data(), ldr, nullptr, 1, 0.0).null_space(Z, ldz);
         }
         return ABSP_OK;

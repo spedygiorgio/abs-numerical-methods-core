@@ -47,6 +47,7 @@
 //        If so: Unbounded, because from any feasible x the objective decreases for ever along d.
 //   Otherwise an optimum exists and the answer is still Stalled.  Both answers are checked on the data.
 #pragma once
+#include <functional>
 #include <limits>
 
 #include "linear_inequalities.hpp"
@@ -70,6 +71,9 @@ struct LpOptions {
     double dep_tol = auto_tol;     // ABS: when a row of A D counts as redundant (see normal_equations.hpp)
     bool scale = true;             // equilibrate the rows and columns of A first
     bool diagnose = true;          // after a stall, look for a proof that no solution exists
+    // ABS solvers: who computes the factors of A D, nearly all the work.  Empty = huang_factor of
+    // normal_equations.hpp; the compiled library passes its blocked version.
+    std::function<HuangFactors(const Matrix& AD, double dep_tol)> factorize;
 };
 
 enum class LpStatus {
@@ -101,7 +105,8 @@ namespace detail {
 // One factorisation of A D and the two operations that the interior point method needs from it.
 class LpSystem {
 public:
-    LpSystem(const Matrix& A, LpLinearSolver kind, double dep_tol) : A_(A), kind_(kind), dep_tol_(dep_tol) {}
+    LpSystem(const Matrix& A, const LpOptions& opt)
+        : A_(A), kind_(opt.solver), dep_tol_(opt.dep_tol), factorize_(opt.factorize) {}
 
     // Factorise for the diagonal d (the entries of D, all positive).  False if Cholesky breaks down.
     bool factor(const Vector& d) {
@@ -110,7 +115,7 @@ public:
         for (std::size_t i = 0; i < AD.rows; ++i)
             for (std::size_t j = 0; j < AD.cols; ++j) AD(i, j) *= d[j];
         if (kind_ == LpLinearSolver::AbsNormal || kind_ == LpLinearSolver::AbsHuang) {
-            F_ = huang_factor(AD, dep_tol_);
+            F_ = factorize_ ? factorize_(AD, dep_tol_) : huang_factor(AD, dep_tol_);
             return true;
         }
         // Cholesky:  A D^2 A^T = C C^T, computed row by row in the lower triangle.
@@ -206,6 +211,7 @@ private:
     const Matrix& A_;
     LpLinearSolver kind_;
     double dep_tol_;
+    std::function<HuangFactors(const Matrix&, double)> factorize_;
     Vector d_;
     HuangFactors F_;     // ABS solvers:       A D = L Q^T
     Matrix C_;           // Cholesky solvers:  A D^2 A^T = C C^T
@@ -363,7 +369,7 @@ inline LpResult solve_lp(const StandardLp& lp, const LpOptions& opt = {}) {
 
     LpResult best;
     double best_error = std::numeric_limits<double>::infinity();
-    detail::LpSystem system(A, opt.solver, opt.dep_tol);
+    detail::LpSystem system(A, opt);
     Vector x(n), t(n, 1.0), y(m), z(n), w(n, 0.0);
     Vector dx, dy, dz(n), dt(n, 0.0), dw(n, 0.0), h(n), d(n, 1.0);
 

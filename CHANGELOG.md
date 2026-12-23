@@ -12,6 +12,12 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
   both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
 
+**Speed**
+
+* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the BLAS. For n = 400 on one thread they take from 30% to 60% of
+  the previous time; small problems take the same time as before (table in `docs/C_API.md`).
+* C++: `StreamingHuang::row_space_basis()` returns a `Matrix`, one vector per row.
+
 **Corrections**
 
 * `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10

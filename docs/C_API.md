@@ -189,9 +189,24 @@ squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
 error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
 for the numbers stored in `A` and `B`, which does not help when the data themselves have few correct digits.
 
+The functions that take one constraint or one equation at a time, and `absp_dlp`, use the BLAS since 2.2.0. Milliseconds before and after,
+OpenBLAS on one thread, `benchmark_blas_level2` (n unknowns; n/2 equations, or 2n inequalities for `absp_dqp` and `absp_dfeasible`):
+
+| n | `absp_dlp` | `absp_dqp` | `absp_dfeasible` | `absp_dstochastic` | stream, basic | stream, minimum norm | stream, editable |
+|---|---|---|---|---|---|---|---|
+| 10 | 0.012, 0.012 | 0.008, 0.008 | 0.008, 0.007 | 0.006, 0.006 | 0.001, 0.001 | 0.001, 0.001 | 0.001, 0.001 |
+| 30 | 0.107, 0.102 | 0.13, 0.11 | 0.12, 0.07 | 0.063, 0.052 | 0.004, 0.005 | 0.007, 0.005 | 0.005, 0.006 |
+| 100 | 2.6, 1.6 | 4.6, 2.7 | 6.4, 2.6 | 2.0, 0.83 | 0.080, 0.069 | 0.20, 0.07 | 0.11, 0.10 |
+| 400 | 245, 74 | 297, 180 | 437, 184 | 136, 51 | 4.8, 2.6 | 13, 4.5 | 6.6, 4.0 |
+| 800 | 2206, 496 | 3816, 2448 | 5270, 2811 | 1317, 891 | 41, 21 | 108, 56 | 71, 44 |
+
+On four threads, n = 800: `absp_dlp` 341, `absp_dqp` 1837, `absp_dfeasible` 1459, `absp_dstochastic` 565. Without an external BLAS the
+gain is smaller, from nothing to 2 times (for example `absp_dlp` 2219 to 1049 and `absp_dqp` 3861 to 3549).
+
 ## Known limits
 
 * Only double precision (and exact integers), dense matrices. The letter `d` in the names leaves room for `s`, `c`, `z`.
-* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the plain loops of the header-only core, not the BLAS.
+* `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams take one constraint or equation at a time, so they use matrix-vector operations of
+  the BLAS, not matrix products: for large problems the limit is the speed of the memory. The factorisation inside `absp_dlp` uses products.
 * The least-squares and minimum-norm functions examine columns (or equations) in the given order, without
   pivoting. On matrices whose rank is not clear-cut an SVD is a safer judge.
