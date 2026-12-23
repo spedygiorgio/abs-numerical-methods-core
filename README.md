@@ -26,7 +26,7 @@ in a few ill-conditioned cases.
 | Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
 | Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122) |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
-| Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
+| Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower on generated matrices, 1.5 to 78x (median 13) on the public Harwell-Boeing matrices (`docs/MEASUREMENTS.md`) |
 | Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`) |
 
 The details, with the measurements, are in the sections below and in `docs/`.
@@ -42,7 +42,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
-| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language; double and single precision, complex numbers (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language; double and single precision, complex numbers (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python), the R package in [abs-numerical-methods-rstat](https://github.com/spedygiorgio/abs-numerical-methods-rstat) |
 | `rust/` | Rust package `abspack`, a safe interface to the same library (`rust/README.md`) |
 
 ## The C++ library (`cpp/`)
@@ -528,10 +528,23 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 ## Next steps
 
-- Sparse: KKT systems with sparse constraints in limited memory (plan C3).
-- Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
-- Nonlinear least squares: a sparse version, constraints (see `docs/NONLINEAR_LEAST_SQUARES.md`).
-- Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
+The open work is tracked in the [GitHub issues](https://github.com/spedygiorgio/abs-numerical-methods-core/issues); each says
+whether it can be done with the material available or what is missing. The main ones:
+
+- GPU versions of the blocked implicit LX and of block Huang ([#41](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/41)): needs a machine with a GPU.
+- Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)), integer inequalities and integer linear
+  programming ([#56](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/56)), quasi-Newton updates with sparsity and symmetry ([#62](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/62)): need papers we do not have.
+- Nonlinear ABS: truncated methods and the published ordering rule ([#61](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/61)); nonlinear least squares checked
+  against the original papers ([#59](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/59)).
+- The original Fortran codes as a regression reference ([#58](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/58)): needs the permission of the authors.
+- Python and R: the methods added in 2.2 ([Python #6](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/6),
+  [R #3](https://github.com/spedygiorgio/abs-numerical-methods-rstat/issues/3)), more ready-made Python packages
+  ([Python #7](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/7)), CRAN
+  ([R #4](https://github.com/spedygiorgio/abs-numerical-methods-rstat/issues/4)).
+
+Without an issue yet: preconditioned ABS forms of the iterative methods (H_1 = M^-1) other than the one for sparse quadratic
+programming ([#52](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/52)), a sparse version of nonlinear least squares and constraints for it (`docs/NONLINEAR_LEAST_SQUARES.md`),
+the remaining tables of the papers (IR50, IR500, the KKT tables of math/0105076, tables 3, 4, 6 and 7 of Abspack1).
 
 ## Licence
 
