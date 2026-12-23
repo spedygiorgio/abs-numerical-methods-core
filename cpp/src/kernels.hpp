@@ -16,7 +16,7 @@ namespace abspack {
 using Array = std::vector<double>;
 
 // Replaces a negative dep_tol / res_tol by its default (see abspack.h).
-double default_dep_tol(double tol, Int m, Int n);
+double default_dep_tol(double tol);
 double default_res_tol(double tol);
 
 // ---------------------------------------------------------------------------------------------

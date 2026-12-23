@@ -79,6 +79,10 @@ target_link_libraries(benchmark_craig absla)
 add_executable(benchmark_nonlinear benchmark_nonlinear.cpp)
 target_link_libraries(benchmark_nonlinear absla)
 
+# Multistep and quasi-Newton nonlinear ABS (nonlinear_multistep.hpp)
+add_executable(benchmark_nonlinear_multistep benchmark_nonlinear_multistep.cpp)
+target_link_libraries(benchmark_nonlinear_multistep absla)
+
 # Nonlinear least squares: ABS sweeps against Gauss-Newton and Levenberg-Marquardt
 add_executable(benchmark_nonlinear_ls benchmark_nonlinear_ls.cpp)
 target_link_libraries(benchmark_nonlinear_ls absla)

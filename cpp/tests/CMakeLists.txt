@@ -14,6 +14,7 @@ foreach(name
     test_kkt_sparse
     test_craig
     test_nonlinear
+    test_nonlinear_multistep
     test_nonlinear_least_squares
     test_plss    # PLSS (Brust-Saunders 2023) = scaled ABS method, see notes/plss-abs
     test_normal_equations

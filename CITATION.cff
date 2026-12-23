@@ -1,17 +1,33 @@
+# Read by GitHub ("Cite this repository") and by Zenodo, which takes from here the metadata of the DOI.
+# Zenodo would ignore this file if a .zenodo.json existed.
 cff-version: 1.2.0
 message: "If you use this software in published work, please cite it as below."
 type: software
 title: "absla: ABS (Abaffy-Broyden-Spedicato) numerical methods in modern C++"
+abstract: >-
+  Modern implementation of the ABS (Abaffy-Broyden-Spedicato) class of projection methods: linear systems,
+  least squares, quadratic and linear programming, linear inequalities, nonlinear equations, nonlinear least
+  squares and integer (Diophantine) systems. It consists of absla, a header-only C++17 library, and of
+  abspack, a compiled library with a stable C interface that can be called from other languages. Tests check
+  the methods against the theory, and benchmarks compare them with standard solvers.
+version: 2.0.0
+date-released: 2026-12-23
 authors:
   - family-names: Spedicato
     given-names: Giorgio Alfredo
+    orcid: "https://orcid.org/0000-0002-0315-8888"
 repository-code: "https://github.com/spedygiorgio/abs-numerical-methods-core"
+url: "https://spedygiorgio.github.io/abs-numerical-methods-core/"
 license: Apache-2.0
 keywords:
   - ABS methods
+  - Abaffy-Broyden-Spedicato
   - numerical linear algebra
   - linear systems
   - least squares
+  - optimization
+  - Diophantine equations
+  - C++
 references:
   - type: article
     title: "A class of direct methods for linear systems"
@@ -27,3 +43,4 @@ references:
     start: 361
     end: 376
     year: 1984
+    doi: 10.1007/BF01391414
