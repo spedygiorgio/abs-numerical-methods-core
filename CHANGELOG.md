@@ -4,6 +4,13 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not released
+
+* `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
+  poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
+  (`docs/NONLINEAR_ROBUST.md`).
+* Nonlinear solvers of `absla`: a point where F is NaN is no longer returned as a solution.
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now

@@ -52,13 +52,16 @@ quello di Broyden.
 | | t = 1 | t = 3 |
 |---|---|---|
 | Broyden inverso / QR | 25 / 24 | 22 / 22 |
-| ABS N8 / N9 (N10 / N11) | 16 / 18 | 26 / 16 |
+| ABS N8 / N9 (N10 / N11) | 15 / 18 | 26 / 16 |
 
 - La rassegna riporta che N8/N9 sono "quasi buoni quanto Broyden". Nei nostri casi lo sono sui
   problemi regolari, ma risolvono meno problemi difficili (Powell singolare, Brown).
 - Riporta che il multistep QR è un po' meglio di Broyden multistep QR: qui no (16 contro 22).
 - Riporta che il multistep con l'inversa è circa pari: qui è un po' meglio (26 contro 22).
 - Con il restart N9 sale a 25 casi (Broyden QR: 27).
+
+Con smorzamento e Jacobiano ricalcolato quando serve (`solve_quasi_newton_robust`) i casi risolti crescono molto:
+vedi `NONLINEAR_ROBUST.md`, sez. 5.
 
 Le differenze possono dipendere dai problemi test (Jeney ne usava 100, da una raccolta che non
 abbiamo) e dalla line search, che nella rassegna non è specificata.
