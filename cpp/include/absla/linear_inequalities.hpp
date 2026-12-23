@@ -65,7 +65,7 @@ namespace absla {
 struct InequalityOptions {
     enum class StageTwo { ActiveSet, ParallelBlocks };
     StageTwo stage_two = StageTwo::ActiveSet;
-    // Violation accepted, for rows of norm 1, relative to 1 + |right-hand side| + |x|.
+    // Violation accepted, for rows of norm 1, relative to |right-hand side| + |x|.
     double tol = 1e-10;
     double dep_tol = 1e-10;             // dependence test of the ABS steps
     std::size_t max_steps = 0;          // active-set steps of one minimisation; 0 = 200 + 20 (rows + n)
@@ -260,7 +260,7 @@ inline MinimaxResult minimize_max(const Matrix& G, Vector value, std::size_t max
         }
         std::size_t next = m;
         if (step == inf) {
-            step = (out.value + 1) / speed;                  // f is unbounded below: go to f = -1
+            step = 2 * out.value / speed;                    // f is unbounded below: go as far below 0 as we are above
         } else {
             // Among the rows met (almost) first take the one with the largest gain: better conditioned.
             const double limit = step + 1e-13 * (out.value / speed);
@@ -383,19 +383,23 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
         for (double t : v) s = std::max(s, std::fabs(t));
         return s;
     };
+    const double x1max = largest(x1);
     // Violation of inequality i at x (rows of norm 1), and how much of it is accepted.
     auto violation = [&](std::size_t i, const Vector& x) {
         return (dot(C.row(i), x.data(), n) - d[i]) / (length[i] > 0 ? length[i] : 1.0);
     };
+    // Proportional to the data, as in quadratic_programming.hpp.  The second term is the rounding error of x, which
+    // is computed as x1 + Z q and may be much smaller than x1.
     auto accepted = [&](std::size_t i, double xmax) {
-        return opt.tol * (1 + std::fabs(d[i]) / (length[i] > 0 ? length[i] : 1.0) + xmax);
+        return opt.tol * (std::fabs(d[i]) / (length[i] > 0 ? length[i] : 1.0) + xmax) +
+               64 * std::numeric_limits<double>::epsilon() * std::max(xmax, x1max);
     };
 
     std::vector<std::size_t> rows;                           // the inequalities that depend on q
     Vector scale;                                            // norm of their reduced gradients
     Matrix G(k, free);
     Vector e;
-    const double x1max = largest(x1), zmax = largest(Z.data);
+    const double zmax = largest(Z.data);
     for (std::size_t i = 0; i < k; ++i) {
         double* g = free ? G.row(rows.size()) : nullptr;
         double terms = 0;                                    // size of what is summed in Z^T c_i
@@ -457,7 +461,7 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
                 std::vector<Vector> columns;
                 Vector v, coefficients;
                 for (std::size_t i : order) {
-                    const bool active = value[i] >= before - 1e-9 * (1 + before);
+                    const bool active = value[i] >= before - 1e-9 * before;
                     if ((columns.size() >= width && !active) || columns.size() == free) break;
                     v.assign(G.row(i), G.row(i) + free);
                     basis.project(v, coefficients);

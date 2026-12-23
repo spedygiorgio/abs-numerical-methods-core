@@ -4,6 +4,16 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## 2.2.0 (not released yet)
+
+**Corrections**
+
+* `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10
+  down): the violation accepted contained a constant. Now it is proportional to the data, so the units do not matter.
+* `absp_dqp` with an ill-conditioned `G` could declare compatible constraints impossible (up to one problem in five when all the
+  constraints pass through the same point and the condition number is 1e8). The multipliers of the inequalities are never negative, not even by a
+  rounding error.
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
