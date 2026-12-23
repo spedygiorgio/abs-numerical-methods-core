@@ -1,5 +1,7 @@
 # ABS numerical methods
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25554865.svg)](https://doi.org/10.5281/zenodo.25554865)
+
 Recovery and modern re-implementation of the **ABS (Abaffy-Broyden-Spedicato) algorithms**
 for linear and nonlinear systems of equations, developed from 1984 by J. Abaffy,
 C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran...).
@@ -478,5 +480,7 @@ Apache License 2.0, see `LICENSE`. If you redistribute the library or a work bas
 attribution in `NOTICE`. The licence covers the code and documents of this repository, not the papers
 they cite; the site typeface has its own licence (`site/fonts/OFL.txt`).
 
-If you use the library in published work, please cite it: see `CITATION.cff`. What each version contains is in
+If you use the library in published work, please cite it: DOI [10.5281/zenodo.25554865](https://doi.org/10.5281/zenodo.25554865),
+which always leads to the latest version (2.0.0 alone is [10.5281/zenodo.25554866](https://doi.org/10.5281/zenodo.25554866)).
+The full reference is in `CITATION.cff`. What each version contains is in
 `CHANGELOG.md`.
