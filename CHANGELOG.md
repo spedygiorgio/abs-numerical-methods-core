@@ -6,6 +6,12 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## 2.2.0 (not released yet)
 
+**Additions**
+
+* `absp_dlp` recognises problems without a solution. It returns `ABSP_INCOMPATIBLE` when no point satisfies the constraints and the
+  new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
+  both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
+
 **Corrections**
 
 * `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10

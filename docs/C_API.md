@@ -107,7 +107,7 @@ them directly.
 * **Inputs are never modified**, unlike in LAPACK, so a binding needs no defensive copies.
 * **Status codes.** `0` success; `-i` the i-th argument is invalid, as LAPACK's `INFO`; positive values describe
   the problem (`1` incompatible, `2` singular, `3` not converged, `4` not positive definite, `5` no integer
-  solution, `6` too large for 64 bits); `-1000` no memory, `-1001` internal error.
+  solution, `6` too large for 64 bits, `8` objective without a minimum); `-1000` no memory, `-1001` internal error.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.

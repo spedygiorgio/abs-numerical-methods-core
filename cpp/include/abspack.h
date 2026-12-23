@@ -72,6 +72,8 @@ enum {
     ABSP_NOT_POSITIVE_DEFINITE = 4,  /* the matrix G is not positive definite (absp_dqp) */
     ABSP_NO_INTEGER_SOLUTION = 5,    /* there are real solutions, but no integer one (absp_isolve) */
     ABSP_TOO_LARGE = 6,              /* a result does not fit in 64 bits (absp_integers_get) */
+    /* since 2.2.0; 7 is reserved */
+    ABSP_UNBOUNDED = 8,              /* the objective decreases without limit (absp_dlp) */
     ABSP_NO_MEMORY = -1000,
     ABSP_INTERNAL = -1001    /* unexpected failure, please report it */
 };
@@ -162,8 +164,14 @@ ABSP_API int absp_dkkt(absp_int n, absp_int k,
  *   u may be NULL (no upper bounds) and may contain +infinity; its values must be positive.
  *   tol <= 0 means 1e-8 (relative infeasibility and gap); max_iter <= 0 means 100.
  *   y (m multipliers), objective and iterations may be NULL.
- * ABSP_NOT_CONVERGED: x and y are the best point found.  Infeasible and unbounded problems end here
- *   too: they are not told apart. */
+ * ABSP_NOT_CONVERGED: x and y are the best point found.  Before 2.2.0 infeasible and unbounded problems
+ *   ended here too.
+ * ABSP_INCOMPATIBLE: no x satisfies the constraints.  y proves it: let g = A'y and s = sum of
+ *   u_j max(g_j, 0) over the finite u_j; then g_j <= 0 where there is no upper bound and b'y - s = 1,
+ *   while a solution x would give b'y = g'x <= s.  x is NaN, objective +infinity.
+ * ABSP_UNBOUNDED: the constraints have solutions, but the objective has no minimum.  x is NOT a solution: it
+ *   is the direction that proves it, with A x = 0, x >= 0, c'x = -1 and x_j = 0 where u_j is finite.
+ *   y is NaN, objective -infinity. */
 ABSP_API int absp_dlp(absp_int m, absp_int n,
                       const double *A, absp_int lda, const double *b,
                       const double *c, const double *u,
