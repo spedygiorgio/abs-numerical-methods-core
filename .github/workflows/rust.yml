@@ -1,0 +1,49 @@
+# Tests the Rust package (rust/), which compiles the C++ library by itself.
+name: rust
+on:
+  push:
+    branches: [main]
+    paths: ["rust/**", "cpp/src/**", "cpp/include/**", ".github/workflows/rust.yml"]
+  pull_request:
+    paths: ["rust/**", "cpp/src/**", "cpp/include/**", ".github/workflows/rust.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Rust, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test
+        run: cargo test
+      - name: Style, warnings, documentation
+        if: runner.os == 'Linux'
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+      - name: With OpenBLAS
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libopenblas-dev
+          cargo test --features blas
+      - name: The package compiles alone, with the oldest Rust supported
+        if: runner.os == 'Linux'
+        run: |
+          rustup toolchain install 1.70 --profile minimal
+          RUSTUP_TOOLCHAIN=1.70 ./package.sh

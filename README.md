@@ -43,6 +43,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
 | `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language; double and single precision, complex numbers (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
+| `rust/` | Rust package `abspack`, a safe interface to the same library (`rust/README.md`) |
 
 ## The C++ library (`cpp/`)
 
@@ -531,7 +532,6 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear least squares: a sparse version, constraints (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
-- Possible Rust port, or bindings on the C interface like those for [Python](https://github.com/spedygiorgio/abs-numerical-methods-python) and [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat).
 
 ## Licence
 

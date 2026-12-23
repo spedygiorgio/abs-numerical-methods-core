@@ -62,6 +62,8 @@ From Python use the package
 [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python). Its module `_capi.py` is also an example of a
 binding: it declares the functions with `ctypes` and translates the status codes into exceptions.
 
+The Rust package is in [`rust/`](../rust/README.md). It compiles the library by itself and translates the status codes into values of type `Error`.
+
 ### Constraints: `absp_dqp` and `absp_dfeasible`
 
 Both have the constraints in the form `A x = b`, `C x <= d`. For `a'x >= beta` give the row `-a` and `-beta`. As in
