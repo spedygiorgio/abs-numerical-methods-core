@@ -6,16 +6,23 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <exception>
 #include <limits>
 #include <memory>
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
+#include "absla/diophantine.hpp"
 #include "absla/incremental.hpp"
 #include "absla/limited_memory.hpp"
+#include "absla/linear_inequalities.hpp"
 #include "absla/linear_programming.hpp"
+#include "absla/quadratic_programming.hpp"
+#include "absla/stochastic.hpp"
+#include "absla/subclasses.hpp"
 #include "kernels.hpp"
 
 using abspack::Array;
@@ -25,6 +32,12 @@ struct absp_dstream {
     Int n = 0;
     std::unique_ptr<absla::IncrementalLX> basic;       // exactly one of the two is set
     std::unique_ptr<absla::StreamingHuang> min_norm;
+    bool editable = false;                             // `basic` was built with removable = true
+    absla::Vector rhs;                                 // if editable: b of the equations held
+};
+
+struct absp_integers {
+    absla::IntegerMatrix M;
 };
 
 namespace {
@@ -35,6 +48,12 @@ thread_local std::string last_error;
 struct BadArgument {
     int position;
     const char* what;
+};
+
+// A positive status with a message more precise than absp_status_string().
+struct Problem {
+    int status;
+    std::string message;
 };
 
 void require(bool ok, int position, const char* what) {
@@ -70,6 +89,9 @@ int guarded(Body&& body) noexcept {
         } catch (const BadArgument& e) {
             last_error = "argument " + std::to_string(e.position) + " is invalid: " + e.what;
             return -e.position;
+        } catch (const Problem& e) {
+            last_error = e.message;
+            return e.status;
         } catch (const std::bad_alloc&) {
             return report(ABSP_NO_MEMORY);
         } catch (const std::length_error&) {           // a std::vector longer than max_size()
@@ -104,6 +126,96 @@ absla::Matrix to_rows(Int m, Int n, const double* A, Int lda) {
     return R;
 }
 
+// ---- constraints A x = b, C x <= d, shared by absp_dqp and absp_dfeasible ----------------------------
+
+// `first` is the position of A in the argument list; b, C, ldc, d, tol, dep_tol, max_iter follow in this order.
+void check_constraints(Int n, Int m, Int k, const double* A, Int lda, const double* b, const double* C, Int ldc,
+                       const double* d, double tol, double dep_tol, int first) {
+    require(n >= 0, 1, "n must be >= 0");
+    require(m >= 0, 2, "m must be >= 0");
+    require(k >= 0, 3, "k must be >= 0");
+    check_ld(lda, m, first + 1, "lda must be >= max(1,m)");
+    check_ld(ldc, k, first + 4, "ldc must be >= max(1,k)");
+    check_input(A, m, n, lda, first, "A is NULL or contains NaN or infinity");
+    check_input(b, m, 1, m, first + 2, "b is NULL or contains NaN or infinity");
+    check_input(C, k, n, ldc, first + 3, "C is NULL or contains NaN or infinity");
+    check_input(d, k, 1, k, first + 5, "d is NULL or contains NaN or infinity");
+    require(!std::isnan(tol), first + 6, "tol is NaN");
+    require(!std::isnan(dep_tol), first + 7, "dep_tol is NaN");
+}
+// These two methods use a dependence test of their own, less strict than that of the linear systems: their
+// factors are updated many times, and rounding errors accumulate.
+double active_set_tol(double tol) { return tol < 0 ? 1e-10 : tol; }
+
+bool all_finite(const absla::Vector& v) {
+    return std::all_of(v.begin(), v.end(), [](double t) { return std::isfinite(t); });
+}
+
+// ---- random right-hand side ---------------------------------------------------------------------
+
+// Reads a covariance matrix (k x k) and checks it.  NULL means zero.
+absla::Matrix covariance(const double* C, Int k, Int ld, int position, const char* what) {
+    if (C == nullptr || k == 0) return {};
+    check_ld(ld, k, position + 1, "leading dimension must be >= its number of rows");
+    check_input(C, k, k, ld, position, what);
+    const absla::Matrix R = to_rows(k, k, C, ld);
+    try {
+        absla::detail::check_law({absla::Vector(static_cast<std::size_t>(k)), R}, static_cast<std::size_t>(k), what);
+    } catch (const std::invalid_argument&) {
+        throw BadArgument{position, what};
+    }
+    return R;
+}
+void fill_nan(double* A, Int m, Int n, Int ld) {
+    if (A == nullptr) return;
+    for (Int j = 0; j < n; ++j)
+        for (Int i = 0; i < m; ++i) A[i + j * ld] = std::numeric_limits<double>::quiet_NaN();
+}
+void to_columns(const absla::Matrix& R, double* A, Int ld) {
+    if (A == nullptr) return;
+    for (std::size_t i = 0; i < R.rows; ++i)
+        for (std::size_t j = 0; j < R.cols; ++j) A[static_cast<Int>(i) + static_cast<Int>(j) * ld] = R(i, j);
+}
+
+// ---- streams that can be changed -------------------------------------------------------------------
+
+absla::IncrementalLX& editable(absp_dstream* stream) {
+    require(stream != nullptr, 1, "stream is NULL");
+    require(stream->editable, 1, "the stream was not created with ABSP_STREAM_EDITABLE");
+    return *stream->basic;
+}
+
+// ---- integers ----------------------------------------------------------------------------------------
+
+absla::IntegerMatrix integer_rows(Int m, Int n, const int64_t* A, Int lda) {
+    absla::IntegerMatrix R(static_cast<std::size_t>(m), static_cast<std::size_t>(n));
+    for (Int j = 0; j < n; ++j)
+        for (Int i = 0; i < m; ++i) R(i, j) = absla::BigInt(static_cast<long long>(A[i + j * lda]));
+    return R;
+}
+// The checks common to the two integer functions, whose first four arguments are the same.
+void check_integer_matrix(Int m, Int n, const int64_t* A, Int lda) {
+    require(m >= 0, 1, "m must be >= 0");
+    require(n >= 0, 2, "n must be >= 0");
+    require(A != nullptr || m == 0 || n == 0, 3, "A is NULL");
+    check_ld(lda, m, 4, "lda must be >= max(1,m)");
+}
+absla::DiophantineOptions reduction_options(int reduction, int position) {
+    absla::DiophantineOptions opt;
+    switch (reduction) {
+        case ABSP_REDUCE_EACH_STEP: opt.reduction = absla::Reduction::EveryStep; break;
+        case ABSP_REDUCE_AT_END: opt.reduction = absla::Reduction::Final; break;
+        case ABSP_REDUCE_NEVER: opt.reduction = absla::Reduction::None; break;
+        default: throw BadArgument{position, "unknown reduction"};
+    }
+    return opt;
+}
+std::unique_ptr<absp_integers> make_integers(absla::IntegerMatrix M) {
+    auto p = std::make_unique<absp_integers>();
+    p->M = std::move(M);
+    return p;
+}
+
 }  // namespace
 
 extern "C" {
@@ -118,6 +230,9 @@ const char* absp_status_string(int status) {
         case ABSP_INCOMPATIBLE: return "the equations are incompatible";
         case ABSP_SINGULAR: return "the minimiser does not exist or is not unique";
         case ABSP_NOT_CONVERGED: return "the iteration did not converge";
+        case ABSP_NOT_POSITIVE_DEFINITE: return "the matrix G is not positive definite";
+        case ABSP_NO_INTEGER_SOLUTION: return "the equations have no integer solution";
+        case ABSP_TOO_LARGE: return "a result does not fit in 64 bits";
         case ABSP_NO_MEMORY: return "not enough memory";
         case ABSP_INTERNAL: return "internal error";
         default: return status < 0 && status > ABSP_NO_MEMORY ? "invalid argument" : "unknown status";
@@ -286,9 +401,147 @@ int absp_dlp(absp_int m, absp_int n, const double* A, absp_int lda, const double
     });
 }
 
+// The C++ solver has the problem in the form  1/2 x'G x + h'x,  a_i'x = b_i (first rows), a_i'x >= b_i.
+// So h = -g, and the rows C x <= d enter as -C x >= -d.  Its multipliers satisfy G x + h = (rows)' lambda,
+// that is  G x + A'(-lambda_A) + C' lambda_C = g:  only the sign of those of the equations changes.
+int absp_dqp(absp_int n, absp_int m, absp_int k, const double* G, absp_int ldg, const double* g, const double* A,
+             absp_int lda, const double* b, const double* C, absp_int ldc, const double* d, double tol,
+             double dep_tol, absp_int max_iter, double* x, double* y, double* z, absp_int* iterations) {
+    return guarded([&] {
+        check_constraints(n, m, k, A, lda, b, C, ldc, d, tol, dep_tol, 7);
+        check_ld(ldg, n, 5, "ldg must be >= max(1,n)");
+        check_input(G, n, n, ldg, 4, "G is NULL or contains NaN or infinity");
+        check_input(g, n, 1, n, 6, "g is NULL or contains NaN or infinity");
+        check_output(x, n, 1, 16, "x is NULL");
+
+        absla::LinearConstraints rows;
+        rows.A = absla::Matrix(static_cast<std::size_t>(m + k), static_cast<std::size_t>(n));
+        rows.b.resize(static_cast<std::size_t>(m + k));
+        rows.equalities = static_cast<std::size_t>(m);
+        for (Int j = 0; j < n; ++j) {
+            for (Int i = 0; i < m; ++i) rows.A(i, j) = A[i + j * lda];
+            for (Int i = 0; i < k; ++i) rows.A(m + i, j) = -C[i + j * ldc];
+        }
+        for (Int i = 0; i < m; ++i) rows.b[i] = b[i];
+        for (Int i = 0; i < k; ++i) rows.b[m + i] = -d[i];
+        absla::Vector h(static_cast<std::size_t>(n));
+        for (Int j = 0; j < n; ++j) h[j] = -g[j];
+        absla::QpOptions opt;
+        if (tol > 0) opt.tol = tol;
+        opt.dep_tol = active_set_tol(dep_tol);
+        if (max_iter > 0) opt.max_iter = static_cast<std::size_t>(max_iter);
+        const absla::QpResult r = absla::solve_qp(to_rows(n, n, G, ldg), h, rows, opt);
+
+        using Status = absla::QpResult::Status;
+        const bool usable = r.status == Status::Optimal || r.status == Status::IterationLimit;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        for (Int j = 0; j < n; ++j) x[j] = usable ? r.x[j] : nan;
+        if (y)
+            for (Int i = 0; i < m; ++i) y[i] = usable ? 0.0 - r.lambda[i] : nan;   // 0 - 0 is +0, -0 is not
+        if (z)
+            for (Int i = 0; i < k; ++i) z[i] = usable ? r.lambda[m + i] : nan;
+        if (iterations) *iterations = Int(r.iterations);
+        switch (r.status) {
+            case Status::Infeasible: return int(ABSP_INCOMPATIBLE);
+            case Status::NotPositiveDefinite: return int(ABSP_NOT_POSITIVE_DEFINITE);
+            case Status::IterationLimit: return int(ABSP_NOT_CONVERGED);
+            default: break;
+        }
+        // Data near the limits of double precision can overflow on the way: comparisons with NaN are
+        // false, and the solver would take that for "no constraint is violated".
+        return all_finite(r.x) && all_finite(r.lambda) ? int(ABSP_OK) : int(ABSP_NOT_CONVERGED);
+    });
+}
+
+int absp_dfeasible(absp_int n, absp_int m, absp_int k, const double* A, absp_int lda, const double* b,
+                   const double* C, absp_int ldc, const double* d, double tol, double dep_tol, absp_int max_iter,
+                   double* x, double* y, double* z, double* violation) {
+    return guarded([&] {
+        check_constraints(n, m, k, A, lda, b, C, ldc, d, tol, dep_tol, 4);
+        check_output(x, n, 1, 13, "x is NULL");
+        absla::InequalityOptions opt;
+        if (tol > 0) opt.tol = tol;
+        opt.dep_tol = active_set_tol(dep_tol);
+        if (max_iter > 0) opt.max_steps = static_cast<std::size_t>(max_iter);
+        const absla::InequalityResult r = absla::solve_linear_inequalities(
+            to_rows(m, n, A, lda), absla::Vector(b, b + m), to_rows(k, n, C, ldc), absla::Vector(d, d + k), opt);
+
+        using Status = absla::InequalityResult::Status;
+        const bool proof = r.status == Status::Infeasible;
+        std::copy(r.x.begin(), r.x.end(), x);
+        if (y)
+            for (Int i = 0; i < m; ++i) y[i] = proof ? r.y[i] : 0.0;
+        if (z)
+            for (Int i = 0; i < k; ++i) z[i] = proof ? r.lambda[i] : 0.0;
+        if (violation) *violation = r.violation;
+        if (proof) return int(ABSP_INCOMPATIBLE);
+        return r.status == Status::Feasible && all_finite(r.x) ? int(ABSP_OK) : int(ABSP_NOT_CONVERGED);
+    });
+}
+
+int absp_dstochastic(int kind, absp_int m, absp_int n, const double* A, absp_int lda, const double* b_mean,
+                     const double* b_cov, absp_int ldb_cov, const double* x1_mean, const double* x1_cov,
+                     absp_int ldx1_cov, double dep_tol, double res_tol, double sd_tol, double* x, double* x_cov,
+                     absp_int ldx_cov, double* G, absp_int ldg, absp_int* rank) {
+    return guarded([&]() -> int {
+        require(kind == ABSP_STOCH_MIN_VARIANCE || kind == ABSP_STOCH_CONDITIONAL, 1, "unknown kind");
+        require(m >= 0, 2, "m must be >= 0");
+        require(n >= 0, 3, "n must be >= 0");
+        check_ld(lda, m, 5, "lda must be >= max(1,m)");
+        check_input(A, m, n, lda, 4, "A is NULL or contains NaN or infinity");
+        check_input(b_mean, m, 1, m, 6, "b_mean is NULL or contains NaN or infinity");
+        const absla::Matrix S = covariance(b_cov, m, ldb_cov, 7, "b_cov is not a covariance matrix");
+        if (x1_mean != nullptr) check_input(x1_mean, n, 1, n, 9, "x1_mean contains NaN or infinity");
+        absla::Matrix C1 = covariance(x1_cov, n, ldx1_cov, 10, "x1_cov is not a covariance matrix");
+        require(kind != ABSP_STOCH_CONDITIONAL || x1_cov != nullptr || n == 0, 10, "x1_cov is required here");
+        require(!std::isnan(dep_tol), 12, "dep_tol is NaN");
+        require(!std::isnan(res_tol), 13, "res_tol is NaN");
+        require(!std::isnan(sd_tol), 14, "sd_tol is NaN");
+        check_output(x, n, 1, 15, "x is NULL");
+        if (x_cov != nullptr) check_ld(ldx_cov, n, 17, "ldx_cov must be >= max(1,n)");
+        if (G != nullptr) check_ld(ldg, n, 19, "ldg must be >= max(1,n)");
+
+        absla::StochasticOptions opt;
+        opt.abs.dep_tol = dep_tol < 0 ? 1e-11 : dep_tol;
+        if (res_tol >= 0) opt.abs.res_tol = res_tol;
+        if (sd_tol >= 0) opt.sd_tol = sd_tol;
+        absla::Parameters method = absla::params::huang();
+        if (kind == ABSP_STOCH_CONDITIONAL && n > 0) {
+            // Weighted Huang with H_1 = x1_cov.  The iterates do not change when H_1 is multiplied by a
+            // number: scale it to 1, so that the dependence test does not depend on the units of x.
+            double largest = 0;
+            for (double t : C1.data) largest = std::max(largest, std::fabs(t));
+            absla::Matrix H1 = C1;
+            if (largest > 0)
+                for (double& t : H1.data) t /= largest;
+            method = absla::params::weighted_huang(H1);
+        } else {
+            opt.abs.reprojections = 1;       // modified Huang
+        }
+        absla::NormalLaw eta{absla::Vector(b_mean, b_mean + m), S};
+        absla::NormalLaw start{x1_mean ? absla::Vector(x1_mean, x1_mean + n) : absla::Vector(static_cast<std::size_t>(n)), C1};
+        const absla::StochasticResult r =
+            absla::solve_stochastic(to_rows(m, n, A, lda), eta, method, opt, std::move(start));
+
+        if (rank != nullptr) *rank = static_cast<Int>(r.rank);
+        if (!r.compatible || r.breakdown) {
+            fill_nan(x, n, 1, n);
+            fill_nan(x_cov, n, n, ldx_cov);
+            fill_nan(G, n, m, ldg);
+            if (!r.compatible) throw Problem{ABSP_INCOMPATIBLE, r.message};
+            if (kind == ABSP_STOCH_CONDITIONAL) return ABSP_NOT_POSITIVE_DEFINITE;
+            throw std::runtime_error(r.message);
+        }
+        std::copy(r.law.mean.begin(), r.law.mean.end(), x);
+        to_columns(r.law.cov, x_cov, ldx_cov);
+        to_columns(r.G, G, ldg);
+        return ABSP_OK;
+    });
+}
+
 int absp_dstream_create(int kind, absp_int n, double dep_tol, double res_tol, absp_dstream** stream) {
     return guarded([&] {
-        require(kind == ABSP_STREAM_BASIC || kind == ABSP_STREAM_MINNORM, 1, "unknown kind of stream");
+        require(kind >= ABSP_STREAM_BASIC && kind <= ABSP_STREAM_EDITABLE, 1, "unknown kind of stream");
         require(n >= 1, 2, "n must be >= 1");
         require(!std::isnan(dep_tol), 3, "dep_tol is NaN");
         require(!std::isnan(res_tol), 4, "res_tol is NaN");
@@ -298,8 +551,10 @@ int absp_dstream_create(int kind, absp_int n, double dep_tol, double res_tol, ab
         const double dep = abspack::default_dep_tol(dep_tol), res = abspack::default_res_tol(res_tol);
         auto s = std::make_unique<absp_dstream>();
         s->n = n;
-        if (kind == ABSP_STREAM_BASIC) s->basic = std::make_unique<absla::IncrementalLX>(std::size_t(n), dep, res);
-        else s->min_norm = std::make_unique<absla::StreamingHuang>(std::size_t(n), dep, res);
+        s->editable = kind == ABSP_STREAM_EDITABLE;
+        if (kind == ABSP_STREAM_MINNORM) s->min_norm = std::make_unique<absla::StreamingHuang>(std::size_t(n), dep, res);
+        else s->basic = std::make_unique<absla::IncrementalLX>(std::size_t(n), dep, res, s->editable);
+        if (s->editable) s->rhs.reserve(std::size_t(n));   // so that push_back in absp_dstream_add cannot fail
         *stream = s.release();
         return ABSP_OK;
     });
@@ -323,6 +578,7 @@ int absp_dstream_add(absp_dstream* stream, const double* a, absp_int inca, doubl
             is_new = s == absla::StreamingHuang::Status::Added;
             contradiction = s == absla::StreamingHuang::Status::Incompatible;
         }
+        if (stream->editable && is_new) stream->rhs.push_back(beta);
         if (added) *added = is_new ? 1 : 0;
         return contradiction ? ABSP_INCOMPATIBLE : ABSP_OK;
     });
@@ -361,6 +617,137 @@ int absp_dstream_nullspace(const absp_dstream* stream, double* Z, absp_int ldz) 
     });
 }
 
+// After a removal or a change IncrementalLX moves x as little as it can, and in a long sequence x would
+// grow without limit in the null space (see "long sequences of changes" in incremental.hpp).  Computing the
+// basic solution again from the table costs O(k^2), less than the change itself, and removes the problem.
+int absp_dstream_remove(absp_dstream* stream, absp_int i) {
+    return guarded([&] {
+        absla::IncrementalLX& lx = editable(stream);
+        require(i >= 0 && i < Int(lx.rank()), 2, "there is no equation with this number");
+        lx.remove_equation(static_cast<std::size_t>(i));
+        stream->rhs.erase(stream->rhs.begin() + static_cast<std::ptrdiff_t>(i));
+        lx.solve(stream->rhs);
+        return ABSP_OK;
+    });
+}
+
+int absp_dstream_rank_one(absp_dstream* stream, const double* u, const double* v, absp_int* removed) {
+    return guarded([&] {
+        absla::IncrementalLX& lx = editable(stream);
+        const Int k = Int(lx.rank()), n = stream->n;
+        check_input(u, k, 1, k, 2, "u is NULL or contains NaN or infinity");
+        check_input(v, n, 1, n, 3, "v is NULL or contains NaN or infinity");
+        if (removed) *removed = -1;
+        const auto r = lx.rank_one_update(absla::Vector(u, u + k), absla::Vector(v, v + n));
+        if (r.status == absla::IncrementalLX::UpdateStatus::Incompatible) return ABSP_INCOMPATIBLE;
+        if (r.status == absla::IncrementalLX::UpdateStatus::RankReduced) {
+            stream->rhs.erase(stream->rhs.begin() + static_cast<std::ptrdiff_t>(r.equation));
+            if (removed) *removed = Int(r.equation);
+        }
+        lx.solve(stream->rhs);
+        return ABSP_OK;
+    });
+}
+
+int absp_dstream_set_rhs(absp_dstream* stream, const double* b) {
+    return guarded([&] {
+        absla::IncrementalLX& lx = editable(stream);
+        const Int k = Int(lx.rank());
+        check_input(b, k, 1, k, 2, "b is NULL or contains NaN or infinity");
+        stream->rhs.assign(b, b + k);
+        lx.solve(stream->rhs);
+        return ABSP_OK;
+    });
+}
+
 void absp_dstream_free(absp_dstream* stream) { delete stream; }
+
+int absp_isolve(absp_int m, absp_int n, const int64_t* A, absp_int lda, const int64_t* b, int reduction,
+                absp_integers** x, absp_integers** N, absp_int* rank, absp_int* equation) {
+    return guarded([&] {
+        check_integer_matrix(m, n, A, lda);
+        require(b != nullptr || m == 0, 5, "b is NULL");
+        const absla::DiophantineOptions opt = reduction_options(reduction, 6);
+        absla::IntegerVector rhs;
+        for (Int i = 0; i < m; ++i) rhs.push_back(absla::BigInt(static_cast<long long>(b[i])));
+        absla::DiophantineResult r = absla::solve_diophantine(integer_rows(m, n, A, lda), rhs, opt);
+
+        using Status = absla::DiophantineStatus;
+        const bool solved = r.status == Status::Solved;
+        // Both objects are built before either is handed over: if memory runs out, nothing is lost.
+        std::unique_ptr<absp_integers> solution, basis;
+        if (solved && x) {
+            solution = make_integers(absla::IntegerMatrix(std::size_t(n), 1));
+            solution->M.data = std::move(r.x);
+        }
+        if (solved && N) basis = make_integers(absla::transpose(r.null_space));
+        if (x) *x = solution.release();
+        if (N) *N = basis.release();
+        if (rank) *rank = Int(r.rank);
+        if (equation) *equation = solved ? -1 : Int(r.failed_equation);
+        if (solved) return ABSP_OK;
+        const std::string row = "row " + std::to_string(r.failed_equation) + " (counted from 0) ";
+        if (r.status == Status::Inconsistent)
+            throw Problem{ABSP_INCOMPATIBLE, "the equations are incompatible: " + row + "contradicts the previous ones"};
+        throw Problem{ABSP_NO_INTEGER_SOLUTION,
+                      "the equations have no integer solution: " + row + "excludes those of the previous ones"};
+    });
+}
+
+int absp_ihermite(absp_int m, absp_int n, const int64_t* A, absp_int lda, int reduction, absp_integers** L,
+                  absp_integers** U, absp_int* rank, absp_int* pivot_rows) {
+    return guarded([&] {
+        check_integer_matrix(m, n, A, lda);
+        absla::HermiteForm f = absla::hermite_normal_form(integer_rows(m, n, A, lda), reduction_options(reduction, 5));
+        std::unique_ptr<absp_integers> l, u;
+        if (L) l = make_integers(std::move(f.L));
+        if (U) u = make_integers(std::move(f.U));
+        if (L) *L = l.release();
+        if (U) *U = u.release();
+        if (rank) *rank = Int(f.rank);
+        if (pivot_rows) std::copy(f.pivot_rows.begin(), f.pivot_rows.end(), pivot_rows);
+        return ABSP_OK;
+    });
+}
+
+int absp_integers_size(const absp_integers* M, absp_int* rows, absp_int* columns) {
+    return guarded([&] {
+        require(M != nullptr, 1, "M is NULL");
+        if (rows) *rows = Int(M->M.rows);
+        if (columns) *columns = Int(M->M.cols);
+        return ABSP_OK;
+    });
+}
+
+int absp_integers_get(const absp_integers* M, int64_t* V, absp_int ldv) {
+    return guarded([&] {
+        require(M != nullptr, 1, "M is NULL");
+        const Int m = Int(M->M.rows), n = Int(M->M.cols);
+        require(V != nullptr || m == 0 || n == 0, 2, "V is NULL");
+        check_ld(ldv, m, 3, "ldv must be >= max(1,rows)");
+        for (const absla::BigInt& t : M->M.data)
+            if (!t.fits_int64()) return ABSP_TOO_LARGE;
+        for (Int j = 0; j < n; ++j)
+            for (Int i = 0; i < m; ++i) V[i + j * ldv] = static_cast<int64_t>(M->M(i, j).to_int64());
+        return ABSP_OK;
+    });
+}
+
+int absp_integers_text(const absp_integers* M, absp_int i, absp_int j, char* text, absp_int size, absp_int* length) {
+    return guarded([&] {
+        require(M != nullptr, 1, "M is NULL");
+        require(i >= 0 && i < Int(M->M.rows), 2, "there is no such row");
+        require(j >= 0 && j < Int(M->M.cols), 3, "there is no such column");
+        const std::string digits = M->M(i, j).to_string();
+        if (length) *length = Int(digits.size());
+        if (text) {
+            require(size > Int(digits.size()), 5, "size must be at least the length of the number plus 1");
+            std::memcpy(text, digits.c_str(), digits.size() + 1);
+        }
+        return ABSP_OK;
+    });
+}
+
+void absp_integers_free(absp_integers* M) { delete M; }
 
 }  // extern "C"

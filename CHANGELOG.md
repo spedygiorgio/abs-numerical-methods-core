@@ -4,6 +4,30 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## 2.1.0 (not released yet)
+
+Everything that existed in 2.0.0 is unchanged: programs compiled with it run with this version.
+
+**C interface**, 12 new functions
+
+* `absp_dqp`: convex quadratic programming with equations and inequalities.
+* `absp_dfeasible`: a point that satisfies equations and inequalities, or a proof that none exists.
+* Streams of the new kind `ABSP_STREAM_EDITABLE`: `absp_dstream_remove`, `absp_dstream_rank_one` and
+  `absp_dstream_set_rhs` remove an equation, change the matrix by a rank-one term and replace the right-hand sides.
+* `absp_isolve`, `absp_ihermite`: integer solutions and Hermite normal form, exact. The results are objects of the new
+  type `absp_integers`, which holds numbers of any size.
+* `absp_dstochastic`: mean and covariance of the solution of a system with a random right-hand side.
+* New status codes 4, 5 and 6.
+
+**Python package**
+
+* `qp`, `feasible`, `isolve`, `hermite`, and `Stream(n, "editable")` with `remove`, `rank_one` and `set_rhs`.
+* `stochastic`.
+
+**`absla`, header-only C++17 library**
+
+* Linear systems with a random right-hand side: law of the solution for any ABS method (`stochastic.hpp`).
+
 ## 2.0.0
 
 First release. The number 2 marks a new library: ABSPACK was the name of the Fortran codes of the ABS group

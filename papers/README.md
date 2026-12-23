@@ -11,7 +11,7 @@ the arXiv non-exclusive licence, which lets arXiv distribute them but does not e
 | [math/0105076](https://arxiv.org/abs/math/0105076) | Computational Experiments with ABS Algorithms for KKT Linear Systems | Bodon, Del Popolo, Luksan, Spedicato | No (results tables: mod. Huang, implicit LU8/LU9 vs LAPACK) |
 | [math/0105167](https://arxiv.org/abs/math/0105167) | C++ Codes of Implicit LU Algorithms for ABSDLL01 | Li, Liu, Del Popolo | **Yes**: `iLUa`, `iLUaPivotC`, `iLUaPivotR`, test `main` |
 | [math/0106029](https://arxiv.org/abs/math/0106029) | Numerical Performance of ABS Codes for Nonlinear Systems of Equations | Bodon, Del Popolo, Luksan, Spedicato | No (describes Fortran 77 codes, sources not included) |
-| [math/0105168](https://arxiv.org/abs/math/0105168) | An ABS Algorithm for a Class of Systems of Stochastic Linear Equations | Han, Xia, Del Popolo | No (algorithm only) |
+| [math/0105168](https://arxiv.org/abs/math/0105168) | An ABS Algorithm for a Class of Systems of Stochastic Linear Equations | Han, Xia, Del Popolo | No (algorithm only; implemented in `stochastic.hpp`, see `docs/STOCHASTIC.md`) |
 | [astro-ph/0209241](https://arxiv.org/abs/astro-ph/0209241) | ABS Methods and ABSPACK for Linear Systems and Optimization, a Review | Spedicato, Bodon, Del Popolo, Mahdavi-Amiri | No (results tables) |
 
 The results tables in math/0105056, 0105074, 0105075, 0105076 and astro-ph/0209241 (test
