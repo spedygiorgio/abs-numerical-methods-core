@@ -33,9 +33,9 @@ The details, with the measurements, are in the sections below and in `docs/`.
 |---|---|
 | `papers/` | index of the arXiv papers on ABS methods and ABSPACK, with links; `LITERATURE.md` lists the journal papers. The papers themselves are not redistributed |
 | `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
-| `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code |
+| `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code. Not included in the release archives |
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
-| `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv) |
+| `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv). Not included in the release archives |
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
@@ -471,4 +471,5 @@ Apache License 2.0, see `LICENSE`. If you redistribute the library or a work bas
 attribution in `NOTICE`. The licence covers the code and documents of this repository, not the papers
 they cite; the site typeface has its own licence (`site/fonts/OFL.txt`).
 
-If you use the library in published work, please cite it: see `CITATION.cff`.
+If you use the library in published work, please cite it: see `CITATION.cff`. What each version contains is in
+`CHANGELOG.md`.

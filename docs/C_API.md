@@ -77,7 +77,7 @@ From the release of 2.0.0 (git tag) on, for every version 2.x:
 3. a program compiled against 2.x runs with every later 2.y library (`SOVERSION 2`, `libabspack.so.2`);
 4. an incompatible change requires version 3.
 
-Until that tag the interface may still be corrected. The list of exported functions is kept in
+Nothing was promised before that tag. The list of exported functions is kept in
 `cpp/abi/abspack-2.symbols` and the test `abi_symbols` fails if the library differs from it.
 
 ## Building
