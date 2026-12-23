@@ -78,6 +78,12 @@ returned "not converged" (see "Additions").
 * `solve_nonlinear_least_squares`: option `second_order`, which learns the second-order term that Gauss-Newton neglects. With a
   large residual at the minimum the work falls by a factor 2 to 5 (`docs/NONLINEAR_LEAST_SQUARES.md`).
 
+**Documentation**
+
+* The documents in `docs/` on the single methods, on robustness and on the measurements are now in English (they were in
+  Italian). The Italian text stays in the git history. Only `docs/ANALISI_VANTAGGI_E_EREDITA.md`, which is not in the release
+  archives, is still in Italian.
+
 ## 2.1.0
 
 The C interface of 2.0.0 is unchanged: programs compiled with it run with this version. Some of its functions now
