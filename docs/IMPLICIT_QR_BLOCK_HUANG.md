@@ -35,6 +35,10 @@ nell'intestazione del file:
   `v_i` con `v_i^T A p_i != 0`, e il nuovo `v_i` resta in `Range(A)`, quindi dopo n passi si
   ottiene ancora la soluzione ai minimi quadrati.
 
+**Conferma del 2026-12-23.** Il codice originale di Bodon (report DMSIA 24/2000, scansione della biblioteca
+di Bergamo) ha un'opzione di riproiezione che dà errori dello stesso ordine del nostro default: 1e-11, 3e-7 e 1e-5
+contro 1e-11, 2e-7 e 7e-6 a cond 1e6, 1e10 e 1e12 circa. Il confronto è in `docs/ROADMAP.md`, sezione 6.
+
 La forma compatta memorizza solo il triangolo superiore dell'Abaffiana, come l'implicit LU
 (math/0105075, Algorithm 3). Senza riproiezione riproduce passo per passo
 `solve_generic(params::implicit_qr())` (controllato nei test).
@@ -148,5 +152,6 @@ danno per MHUANGBLOCK errori simili e residui più piccoli: in singola precision
 ## Prossimi passi possibili
 
 - Versione a blocchi dell'implicit QR (stessa tecnica del punto 2, applicata alle colonne).
-- Recuperare Spedicato-Bodon 1992 (Ricerca Operativa 22) per confrontare le formule di
-  riproiezione con quelle originali.
+- Recuperare Spedicato-Bodon 1992 (Ricerca Operativa 22), o il report DMSIA 89/13 con lo stesso titolo, per
+  gli esperimenti. I codici originali (DMSIA 89/14 e 24/2000) sono stati trovati e confrontati.
+- Variante del 1989 (DMSIA 89/14): 3-6 volte più accurata della nostra a cond 1e12.

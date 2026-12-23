@@ -23,6 +23,19 @@ is in `.gitignore`). The arXiv preprints are linked from `papers/README.md`.
 
 `DSP_MaMIMO_Trans_published.pdf` (Massive MIMO, IEEE TSP 2018) does not mention ABS methods.
 
+## Reports of the University of Bergamo with code listings (scans, 2026-12-23)
+
+Scans sent by the university library, kept outside the repository together with our transcriptions: the
+listings need permission before they can be published. Findings and plan: `docs/ROADMAP.md`, section 6.
+
+| Key | Reference | Use |
+|---|---|---|
+| BOD89 | Bodon, *A code for linear full rank least square problems based upon an implicit QR ABS algorithm*, DMSIA 89/14 | complete implicit QR code |
+| BOD00a | Bodon, *ABS codes for linear determined, underdetermined and overdetermined systems*, DMSIA 24/2000 | seven codes (Huang, implicit LU, implicit QR, least squares) |
+| BOD00b | Bodon, *ABS codes for linear KKT systems*, DMSIA 25/2000 | three codes |
+| BOD02 | Bodon, *ABS codes for linear least squares*, DMSIA 3/2002 | refinement, minimum-norm solutions |
+| SB04 | Spedicato, Bodon, *Abspack1: a package of ABS algorithms for solving linear determined, underdetermined and overdetermined systems*, DMSIA 10/2004, 153 pp. | whole package: theory, 25 codes, tables, stopping rules; the listings are printed twice in the scan (PDF pages 17-85 and 86-153) |
+
 ## Academia.edu download (2026-12-21)
 
 Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also
