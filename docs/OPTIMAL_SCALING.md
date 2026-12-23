@@ -75,7 +75,7 @@ Errore relativo su x, n = 100, mediana di 11 sistemi con condizionamento assegna
 | Huang obliquo, cos = 0.9 | 1.3e+10 | 2.4e+15 | 7.3e+12 | 6.5e+12 | 3.9e+05 |
 
 - **Huang ordinario** guadagna sei cifre, ma le stesse le dà già la riproiezione, che è 2-3 volte più accurata.
-- **Implicit LX e implicit QR** sono già accurati. L'implicit QR ha `cond(B)` pari a 1e18 e perde meno di tutti:
+- **Implicit LX e implicit QR** sono già accurati. L'implicit QR ha `cond(B)` pari a 1e18 ed è il più accurato nella forma ordinaria:
   `cond(B)` non predice l'errore.
 - **Parametri casuali**: 35 volte meglio della forma ordinaria, 230 volte meglio della riproiezione. Restano 50
   volte peggio di Huang con riproiezione.
