@@ -6,13 +6,14 @@
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
 3. **`CHANGELOG.md`**: add the section of the new version.
-4. **Checks.** The workflow `library` must be green on `main` for all the systems.
+4. **Checks.** The workflow `library` must be green on `main` for all the systems. The C test of the previous version,
+   compiled with its own header, must pass with the new library, except for the check of the version number:
+   `git archive 2.0.0 cpp/include cpp/tests | tar -x -C <folder>`.
 5. **Zenodo, only the first time, before the release.** Sign in to <https://zenodo.org> with GitHub, open
    <https://zenodo.org/account/settings/github/>, press "Sync now" and switch this repository on. Zenodo archives
    only the releases made after this.
 6. **Release.** On GitHub: Releases, "Draft a new release", new tag `X.Y.Z` (without "v") on `main`, the
    section of `CHANGELOG.md` as text, "Publish release". Zenodo then archives it and assigns the DOI.
-   With 2.1.0, change `IncrementalLX` to `IncrementalLx` in `site/guide.html`, which describes the published version.
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.

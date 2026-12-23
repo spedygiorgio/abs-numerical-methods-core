@@ -39,7 +39,7 @@ int main() {
     std::printf("rank %zu, x = %.3f %.3f %.3f\n", r.rank, r.x[0], r.x[1], r.x[2]);
 
     // The same system one equation at a time.  After each call x() satisfies all equations so far.
-    absla::IncrementalLX lx(3);
+    absla::IncrementalLx lx(3);
     lx.add_equation({1, 2, 2}, 9);
     lx.add_equation({2, 1, -2}, 9);
     lx.add_equation({0, 0, 1}, 1);    // a new equation arrives: one more step, nothing is redone
@@ -60,7 +60,7 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>The same, larger and with threads</th><td><code>solve_implicit_blocked</code></td><td><code>blocked_lx.hpp</code></td></tr>
       <tr><th>One dense system, with all digits correct (from 2.1.0)</th><td><code>solve_refined</code></td><td><code>iterative_refinement.hpp</code></td></tr>
       <tr><th>Minimum-norm solution</th><td><code>solve(…, Method::ModifiedHuang)</code></td><td><code>classic.hpp</code></td></tr>
-      <tr><th>Add equations one at a time</th><td><code>IncrementalLX</code></td><td><code>incremental.hpp</code></td></tr>
+      <tr><th>Add equations one at a time</th><td><code>IncrementalLx</code></td><td><code>incremental.hpp</code></td></tr>
       <tr><th>Few equations, very many unknowns</th><td><code>StreamingHuang</code></td><td><code>limited_memory.hpp</code></td></tr>
       <tr><th>Two equations per step</th><td><code>solve_two_step</code></td><td><code>two_step.hpp</code></td></tr>
       <tr><th>All integer solutions</th><td><code>solve_diophantine</code></td><td><code>diophantine.hpp</code></td></tr>
@@ -71,7 +71,7 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>Quadratic problems with equality constraints</th><td>see the header</td><td><code>kkt.hpp, kkt_sparse.hpp</code></td></tr>
       <tr><th>Quadratic programming with inequalities</th><td><code>solve_qp</code></td><td><code>quadratic_programming.hpp</code></td></tr>
       <tr><th>Smooth function, linear constraints</th><td><code>minimize_linear_constraints</code></td><td><code>feasible_direction.hpp</code></td></tr>
-      <tr><th>The matrix changes by u vᵀ</th><td><code>IncrementalLX::rank_one_update</code></td><td><code>incremental.hpp</code></td></tr>
+      <tr><th>The matrix changes by u vᵀ</th><td><code>IncrementalLx::rank_one_update</code></td><td><code>incremental.hpp</code></td></tr>
       <tr><th>Linear programming, small and dense</th><td><code>solve_lp</code></td><td><code>linear_programming.hpp</code></td></tr>
       <tr><th>Nonlinear equations F(x) = 0</th><td><code>solve_nonlinear</code></td><td><code>nonlinear.hpp</code></td></tr>
       <tr><th>The same, from a poor starting point</th><td><code>solve_nonlinear_robust</code></td><td><code>nonlinear_robust.hpp</code></td></tr>
