@@ -14,7 +14,7 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   constraints pass through the same point and the condition number is 1e8). The multipliers of the inequalities are never negative, not even by a
   rounding error.
 * `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
-  depends on the equations.
+  depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
 
 ## 2.1.0
 

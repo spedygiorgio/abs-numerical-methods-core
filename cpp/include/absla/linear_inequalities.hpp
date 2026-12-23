@@ -334,11 +334,15 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
     // Is v a combination of the executed rows?  Judged on each unknown separately, on the original data.
     auto in_row_space = [&](const Vector& v) {
         const Vector y = solve_transposed(v);
-        Vector sum = v, terms(n);
+        // The entries of y that should be zero are rounding errors of the largest one (for rows of norm 1).  An
+        // unknown that appears only in those rows must be compared with the largest one, not with the errors.
+        Vector sum = v, terms(n), row(m);
+        double most = 0;
+        for (std::size_t i = 0; i < m; ++i) row[i] = norm(Aw.row(i), n), most = std::max(most, std::fabs(y[i]) * row[i]);
         for (std::size_t j = 0; j < n; ++j) terms[j] = std::fabs(v[j]);
         for (std::size_t i = 0; i < m; ++i)
-            for (std::size_t j = 0; j < n && y[i] != 0; ++j)
-                sum[j] -= y[i] * Aw(i, j), terms[j] += std::fabs(y[i] * Aw(i, j));
+            for (std::size_t j = 0; j < n && row[i] > 0; ++j)
+                sum[j] -= y[i] * Aw(i, j), terms[j] += most / row[i] * std::fabs(Aw(i, j));
         for (std::size_t j = 0; j < n; ++j)
             if (!(std::fabs(sum[j]) <= opt.dep_tol * terms[j])) return false;
         return true;
@@ -357,7 +361,9 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
         for (std::size_t i = 0; i < m; ++i) take(Aw.row(i), out.y[i]);
         for (std::size_t i = 0; i < k; ++i) take(C.row(i), out.lambda[i]);
         out.certificate_error = norm(sum);
-        if (out.certificate_error <= 1e-9 * norm(terms)) out.status = Status::Infeasible;
+        // An error e leaves room for solutions of norm 1/e: they must be far larger than the points met here.
+        const double size = std::max(norm(lx.x), norm(out.x));
+        if (out.certificate_error <= 1e-9 * norm(terms) && out.certificate_error * size <= 1e-6) out.status = Status::Infeasible;
     };
     out.lambda.assign(k, 0.0);
     if (!lx.compatible) {

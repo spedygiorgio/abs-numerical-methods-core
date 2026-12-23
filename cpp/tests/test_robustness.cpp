@@ -571,6 +571,23 @@ void test_zero_row_after_a_dependent_one() {
     check(status == ABSP_INCOMPATIBLE, "dfeasible: zero row after a dependent one");
 }
 
+// A x = b, x >= 0 has the solution below.  The equations fix x_3 = 0, but the test for this compared one rounding error
+// with another; the answer was "impossible", with a proof made of numbers of the order of 1e15.
+void test_false_proof() {
+    Matrix A(4, 6);
+    A.data = {-0.68658904796903919, 1.4564753151219703, 1, 0, 0, -1.189207115002721,
+              0.97098354341464699, 0.6865890479690393, 0, 1, -1.0000000000000002, -0.84089641525371472,
+              1.4564753151219703, 0, 0, 0, 0, 0,
+              0, 0, 0, 0, -0.59171024792863769, 0};
+    const Vector b{0, 0, 0, -1}, none(6), a = columns(A), c = times(columns(Matrix::identity(6)), -1);
+    Vector x(6);
+    const int status = absp_dfeasible(6, 4, 6, a.data(), 4, b.data(), c.data(), 6, none.data(), -1, -1, 0, x.data(), nullptr,
+                                      nullptr, nullptr);
+    const Vector Ax = absla::matvec(A, x);
+    check(status == ABSP_OK && max_abs_diff(Ax, b) < 1e-12 && *std::min_element(x.begin(), x.end()) > -1e-9,
+          "dfeasible: solvable system declared impossible (status " + std::to_string(status) + ")");
+}
+
 // atan(x) = 0 from x = 5: Newton's steps grow without limit unless they are halved.  With one unknown every
 // nonlinear ABS method is Newton's.
 void test_step_halving() {
@@ -624,6 +641,7 @@ int main() {
     test_very_small_constraints();
     test_ill_conditioned_objective();
     test_zero_row_after_a_dependent_one();
+    test_false_proof();
     test_step_halving();
     test_sizes();
     // Implicit LX with column pivoting: the new part of row 2 is just above the tolerance as a whole, but each of its
