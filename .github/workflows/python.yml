@@ -32,7 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { python: "3.10", numpy: "numpy==1.23.0" }   # the oldest versions accepted by pyproject.toml
+          - { python: "3.10", numpy: "numpy==1.24.0" }   # the oldest versions accepted by pyproject.toml
           - { python: "3.14", numpy: "numpy" }
     steps:
       - uses: actions/checkout@v6
