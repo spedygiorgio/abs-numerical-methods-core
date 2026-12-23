@@ -167,6 +167,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `truncated.hpp` | ABS methods that keep only the last K directions (`solve_truncated`): K = 1 gives Kaczmarz, Gauss-Seidel and De la Garza, K = n the direct methods. Results in `docs/TRUNCATED.md` |
 | `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
+| `randomised.hpp` | scaled Huang with random scaling vectors and limited memory (`solve_randomised`), from randomised Kaczmarz to finite termination, for compatible systems. Comparison with LSQR in `docs/RANDOMISED.md` |
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
 | `nonlinear_multistep.hpp` | multistep block ABS (order t+2 with one Jacobian per iteration) and quasi-Newton ABS (one Jacobian in total, O(n^2) per iteration), from the Galántai-Spedicato 2007 survey. Results in `docs/NONLINEAR_MULTISTEP.md` |
@@ -219,6 +220,8 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
 * `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
+* `test_randomised`: randomised ABS methods against the ABS engine with the same scaling vectors, textbook randomised Kaczmarz and Craig; finite termination for any shape and rank.
+* `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_plss`: PLSS equals a scaled ABS method.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.

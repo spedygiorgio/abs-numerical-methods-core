@@ -68,6 +68,8 @@ returned "not converged" (see "Additions").
   bands (README, "Banded systems").
 * `absla::solve_truncated` (`truncated.hpp`): ABS methods with limited memory used as iterative methods, from Kaczmarz, Gauss-Seidel
   and De la Garza to the direct ones (`docs/TRUNCATED.md`).
+* `solve_randomised` (`randomised.hpp`): scaled Huang with random scaling vectors and limited memory, from randomised Kaczmarz to finite
+  termination (`docs/RANDOMISED.md`).
 
 ## 2.1.0
 

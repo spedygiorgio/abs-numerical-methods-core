@@ -17,6 +17,7 @@ foreach(name
     test_nonlinear_multistep
     test_nonlinear_difference
     test_nonlinear_robust
+    test_randomised
     test_truncated
     test_banded
     test_nonlinear_quasi_newton
