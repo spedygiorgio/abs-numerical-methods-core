@@ -532,6 +532,79 @@ void test_very_small_constraints() {
     }
 }
 
+// ---- 5. linear programs: optimum, no feasible point, no minimum ----------------------------------------------
+// Small random programs, often infeasible or unbounded.  Each of the three answers is checked by its own proof.
+void test_linear_programs(double unit, unsigned seed, int trials) {
+    Dice dice(seed);
+    int optimal = 0, infeasible = 0, unbounded = 0, undecided = 0, wrong = 0;
+    for (int trial = 0; trial < trials; ++trial) {
+        const std::size_t n = 2 + std::size_t(dice.below(8)), m = 1 + std::size_t(dice.below(int(n)));
+        const Matrix A = dice.matrix(m, n, 3);
+        Vector b = dice.vector(m, 4), c = dice.vector(n, 4), u(n, std::numeric_limits<double>::infinity());
+        if (dice.below(3)) {                                      // feasible: b = A x0 with x0 >= 0
+            Vector x0 = dice.vector(n, 3);
+            for (double& t : x0) t = std::fabs(t);
+            b = absla::matvec(A, x0);
+        }
+        for (double& t : u)
+            if (dice.below(4) == 0) t = 3 + dice.below(3);
+        for (double& t : b) t *= unit;
+        for (double& t : u) t *= unit;
+        // A program with b = 0 and no upper bounds contains no number that gives the size of x.
+        bool sized = largest(b) > 0;
+        for (double t : u) sized = sized || std::isfinite(t);
+        const double size = sized ? unit : 1.0;
+        const Vector a = columns(A);
+        Vector x(n), y(m);
+        double value = 0;
+        const int status = absp_dlp(absp_int(m), absp_int(n), a.data(), absp_int(m), b.data(), c.data(), u.data(), 0, 0, x.data(),
+                                    y.data(), &value, nullptr);
+        const Vector g = absla::matTvec(A, y), Ax = absla::matvec(A, x);
+        bool ok = true;
+        if (status == ABSP_OK) {                                  // feasible, and no gap with the dual objective
+            ++optimal;
+            double dual = absla::dot(b, y);
+            for (std::size_t i = 0; i < m; ++i) ok = ok && std::fabs(Ax[i] - b[i]) < 1e-5 * (size + largest(x));
+            for (std::size_t j = 0; j < n; ++j) {
+                ok = ok && x[j] >= 0 && x[j] <= u[j] * (1 + 1e-6);
+                if (std::isfinite(u[j])) dual -= u[j] * std::max(g[j] - c[j], 0.0);
+                else ok = ok && g[j] - c[j] < 1e-5 * (1 + largest(y));
+            }
+            ok = ok && std::fabs(dual - value) < 1e-4 * (size + std::fabs(value) + largest(x));
+        } else if (status == ABSP_INCOMPATIBLE) {
+            ++infeasible;
+            double proof = absla::dot(b, y);
+            for (std::size_t j = 0; j < n; ++j) {
+                if (std::isfinite(u[j])) proof -= u[j] * std::max(g[j], 0.0);
+                else ok = ok && g[j] < 1e-9 * largest(y);
+            }
+            ok = ok && std::fabs(proof - 1) < 1e-8;
+        } else if (status == ABSP_UNBOUNDED) {
+            ++unbounded;
+            for (std::size_t j = 0; j < n; ++j) ok = ok && x[j] >= 0 && (x[j] == 0 || !std::isfinite(u[j]));
+            ok = ok && largest(Ax) < 1e-9 * largest(x) && std::fabs(absla::dot(c, x) + 1) < 1e-9;
+            // and the constraints have a solution
+            Matrix C(2 * n, n);
+            Vector d(2 * n), p(n);
+            for (std::size_t j = 0; j < n; ++j) {
+                C(j, j) = -1, C(n + j, j) = std::isfinite(u[j]) ? 1 : 0;
+                if (std::isfinite(u[j])) d[n + j] = u[j];
+            }
+            const Vector cc = columns(C);
+            ok = ok && absp_dfeasible(absp_int(n), absp_int(m), absp_int(2 * n), a.data(), absp_int(m), b.data(), cc.data(),
+                                      absp_int(2 * n), d.data(), -1, -1, 0, p.data(), nullptr, nullptr, nullptr) == ABSP_OK;
+        } else {
+            ++undecided;
+        }
+        wrong += !ok;
+    }
+    char text[160];
+    std::snprintf(text, sizeof text, "unit %g: %d linear programs (%d optimal, %d infeasible, %d unbounded), ", unit, trials, optimal,
+                  infeasible, unbounded);
+    check(wrong == 0, std::string(text) + "wrong answers: " + std::to_string(wrong));
+    check(undecided == 0, std::string(text) + "undecided: " + std::to_string(undecided));
+}
+
 // Constraints that all pass through the origin, so x = 0 always satisfies them, and G with condition number about
 // 1e8.  The unconstrained minimum is far away; its rounding errors must not make the constraints look impossible.
 void test_ill_conditioned_objective() {
@@ -641,6 +714,9 @@ int main() {
     test_very_small_constraints();
     test_ill_conditioned_objective();
     test_zero_row_after_a_dependent_one();
+    test_linear_programs(1, 21, 2000);
+    test_linear_programs(1e-12, 22, 1000);
+    test_linear_programs(1e100, 23, 1000);
     test_false_proof();
     test_step_halving();
     test_sizes();

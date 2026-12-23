@@ -235,6 +235,7 @@ const char* absp_status_string(int status) {
         case ABSP_NOT_POSITIVE_DEFINITE: return "the matrix G is not positive definite";
         case ABSP_NO_INTEGER_SOLUTION: return "the equations have no integer solution";
         case ABSP_TOO_LARGE: return "a result does not fit in 64 bits";
+        case ABSP_UNBOUNDED: return "the objective has no minimum";
         case ABSP_NO_MEMORY: return "not enough memory";
         case ABSP_INTERNAL: return "internal error";
         default: return status < 0 && status > ABSP_NO_MEMORY ? "invalid argument" : "unknown status";
@@ -420,13 +421,19 @@ int absp_dlp(absp_int m, absp_int n, const double* A, absp_int lda, const double
         const absla::LpResult r = absla::solve_lp(lp, opt);
 
         const double nan = std::numeric_limits<double>::quiet_NaN();
-        const bool found = !r.x.empty();               // false only if the very first point overflowed
-        for (Int j = 0; j < n; ++j) x[j] = found ? r.x[j] : nan;
+        const bool found = !r.x.empty();               // false if infeasible, or if the very first point overflowed
+        const bool unbounded = r.status == absla::LpStatus::Unbounded;
+        for (Int j = 0; j < n; ++j) x[j] = unbounded ? r.ray[j] : found ? r.x[j] : nan;
         if (y)
-            for (Int i = 0; i < m; ++i) y[i] = found ? r.y[i] : nan;
-        if (objective) *objective = found ? r.objective : nan;
+            for (Int i = 0; i < m; ++i) y[i] = r.y.empty() ? nan : r.y[i];
+        if (objective) *objective = found || r.status == absla::LpStatus::Infeasible ? r.objective : nan;
         if (iterations) *iterations = r.iterations;
-        return r.status == absla::LpStatus::Optimal ? ABSP_OK : ABSP_NOT_CONVERGED;
+        switch (r.status) {
+            case absla::LpStatus::Optimal: return int(ABSP_OK);
+            case absla::LpStatus::Infeasible: return int(ABSP_INCOMPATIBLE);
+            case absla::LpStatus::Unbounded: return int(ABSP_UNBOUNDED);
+            default: return int(ABSP_NOT_CONVERGED);
+        }
     });
 }
 

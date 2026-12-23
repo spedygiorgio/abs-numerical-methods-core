@@ -249,6 +249,20 @@ static void test_lp(void) {
     check(st == 0 && fabs(x[1] - 5) < 1e-5 && fabs(x[0] - 8.0 / 3) < 1e-5, "dlp: upper bound");
     check(absp_dlp(3, 5, A, 3, b, c, zero, 0, 0, x, NULL, NULL, NULL) == -7, "dlp: invalid bound");
     check(absp_dlp(3, 5, A, 3, b, c, NULL, 0, 1, x, NULL, NULL, NULL) == ABSP_NOT_CONVERGED, "dlp: iteration limit");
+    {
+        /* x + y + z = -1 has no solution with x, y, z >= 0.  Proof: A'y <= 0 and b'y = 1 */
+        const double B[] = {1, 1, 1}, r[] = {-1}, k[] = {1, 1, 1};
+        st = absp_dlp(1, 3, B, 1, r, k, NULL, 0, 0, x, y, &value, NULL);
+        check(st == ABSP_INCOMPATIBLE && isnan(x[0]) && value > 0 && isinf(value) && fabs(y[0] + 1) < 1e-9, "dlp: infeasible");
+    }
+    {
+        /* min -x with x - y = 1: the direction (1, 1) */
+        const double B[] = {1, -1}, r[] = {1}, k[] = {-1, 0};
+        st = absp_dlp(1, 2, B, 1, r, k, NULL, 0, 0, x, y, &value, NULL);
+        check(st == ABSP_UNBOUNDED && fabs(x[0] - 1) < 1e-9 && fabs(x[1] - 1) < 1e-9 && isnan(y[0]) && value < 0 && isinf(value),
+              "dlp: unbounded");
+        check(strcmp(absp_status_string(st), "the objective has no minimum") == 0, "dlp: name of the status");
+    }
 }
 
 static void test_stream(int kind) {
