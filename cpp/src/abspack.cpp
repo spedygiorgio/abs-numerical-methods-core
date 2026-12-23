@@ -289,6 +289,27 @@ int absp_dlstsq(absp_int m, absp_int n, absp_int nrhs, const double* A, absp_int
     });
 }
 
+int absp_dlstsq_refined(absp_int m, absp_int n, absp_int nrhs, const double* A, absp_int lda, const double* B,
+                        absp_int ldb, double dep_tol, double* X, absp_int ldx, absp_int* rank, double* change) {
+    return guarded([&]() -> int {
+        check_system(m, n, nrhs, A, lda, B, ldb, dep_tol);
+        check_output(X, n, nrhs, 9, "X is NULL");
+        check_ld(ldx, n, 10, "ldx must be >= max(1,n)");
+        const abspack::Refined f = abspack::least_squares_refined(m, n, nrhs, A, lda, B, ldb, dep_tol, X, ldx);
+        if (f.rank < std::min(m, n)) {                 // not of full rank: the ordinary solution
+            const Int r = abspack::least_squares(m, n, nrhs, A, lda, B, ldb, abspack::default_dep_tol(dep_tol), X, ldx);
+            if (rank) *rank = r;
+            if (change) std::fill_n(change, nrhs, std::numeric_limits<double>::quiet_NaN());
+            throw Problem{ABSP_NOT_CONVERGED, "A has not full rank: X is the solution of absp_dlstsq, not refined"};
+        }
+        if (rank) *rank = f.rank;
+        if (change) std::copy(f.change.begin(), f.change.end(), change);
+        for (char ok : f.converged)
+            if (!ok) throw Problem{ABSP_NOT_CONVERGED, "the refinement did not converge: A is too ill conditioned"};
+        return ABSP_OK;
+    });
+}
+
 int absp_dnullspace(absp_int m, absp_int n, const double* A, absp_int lda, double dep_tol, double* Z,
                     absp_int ldz, absp_int* rank) {
     return guarded([&] {

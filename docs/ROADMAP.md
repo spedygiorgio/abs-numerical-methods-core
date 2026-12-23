@@ -129,17 +129,76 @@ Later extensions:
    next: R package, documentation, possible Rust port, then contact with open-source projects depending on where
    ABS shows an advantage.
 
+8. **Original Bergamo codes** (proposed 2026-12-23): refinement, minimum-norm least squares and
+   comparison with the original Fortran; details and order in section 6.
+
 ## 5. Literature still missing (most useful first)
 
 1. Abaffy, Spedicato (1989) *ABS Projection Algorithms*, Ellis Horwood: the nine subclasses,
    alternative formulations, block methods. Essential.
 2. Bodon E. (1987) PhD dissertation, Univ. of Genoa, *Algoritmi ABS per minimi quadrati ed
-   equazioni nonlineari*: contains the **list of the FORTRAN codes** of MP93.
+   equazioni nonlineari*: contains the **list of the FORTRAN codes** of MP93. Less urgent now that
+   later versions of the linear codes are available (section 6); still needed for the nonlinear ones.
 3. Spedicato, Xia, Zhang (1997) *The implicit LX method of the ABS class*, OMS 8, 99-110.
 4. ~~Broyden (1985)~~ found (local copy, BROY85).
 5. Spedicato, Bodon (1992) *Numerical behaviour of the implicit QR algorithm in the ABS class
-   for linear least squares*, Ricerca Operativa 22, 43-55.
+   for linear least squares*, Ricerca Operativa 22, 43-55. The report DMSIA 89/13 has the same title
+   and would do as well: it should hold the experiments, while the code is in DMSIA 89/14 (found, BOD89).
 6. ~~Galántai, Spedicato (2007)~~ found (GS07); still missing: Galántai (2003) *Projectors and
    projection methods* (book).
 7. Abaffy, Spedicato (1988) *Orthogonally scaled and optimally stable algorithms in the scaled
    ABS class*, Report DMSIA 88/8, Bergamo.
+8. Reports cited by DMSIA 10/2004 for its tables: 5/2001 (block implicit LU), 7/2002 (iterative refinement
+   for least squares), 26/2001 (conjugate-type methods), and the undated Spedicato-Bodon preprints on
+   refinement for linear systems and on block Huang, implicit LU and implicit QR. Reports 19/2000 and 20/2000
+   have the same titles as the arXiv papers math/0105075 and math/0105076, so they are not needed.
+
+## 6. The original Bergamo codes (2026-12-23)
+
+The library of the University of Bergamo sent scans of five DMSIA reports with complete Fortran 77 listings
+(keys in `papers/LITERATURE.md`). They are the codes behind the published ABSPACK tables. The scans and our
+transcriptions are **not in this repository**: they need the permission of the authors and of the
+University first. The library must stay an independent implementation, written from the formulas.
+
+| Report | Contents | What was checked |
+|---|---|---|
+| BOD89 (89/14) | implicit QR code for full-rank least squares | transcribed, compiled, compared with `implicit_qr.hpp` |
+| BOD00a (24/2000) | seven codes: Huang, implicit LU, implicit QR, least squares | all transcribed, compiled, compared with the library and LAPACK |
+| BOD00b (25/2000) | three codes for KKT systems | all transcribed, compiled, compared with `kkt.hpp` |
+| BOD02 (3/2002) | least squares with iterative refinement and minimum norm | read, not run |
+| SB04 (10/2004) | *Abspack1*: the whole package, theory, tables, stopping rules, conjugate-type codes | read; the implicit LU code with refinement transcribed and run |
+
+### What the comparison showed
+
+- **Our implementations agree with the originals** on square systems, underdetermined systems and KKT systems:
+  the median errors are of the same size for every condition number tried (up to 1e13).
+- **Implicit QR**: the reprojected variant of the original gives the same errors as our default. The 1989 code is a
+  different arrangement of the same method and is 3-6 times more accurate than ours at cond 1e12 (60 x 20,
+  15 matrices), level with Householder QR.
+- **Refinement was the main thing we lacked** (now added, see below). The original factorises in single precision and computes only the
+  residual in double precision. With integer data (n = 50, 200, 500) the error goes from 3e-6...1e-4 to
+  3e-15 or less in 2-3 iterations. With real data and n = 100 it reaches single-precision accuracy (3e-8) up to
+  cond 1e7 and fails at 1e8, as the theory of refinement predicts.
+- **A weak point of ours** (now corrected): `least_squares_min_norm` used MP93 Algorithm 1, which loses accuracy like cond^2: error 5e-7
+  at cond 1e6 and no correct digit at 1e10, where `implicit_qr_least_squares`, `absp_dlstsq` and LAPACK stay
+  near 1e-7. This comes from the extended system, not from the tolerance.
+- **The originals are not free of defects**, so they are a reference to compare with, not an oracle. In the
+  transcriptions, two least-squares codes of 24/2000 and one KKT code of 25/2000 write past the declared size of
+  a work array. The two least-squares codes also return a basic solution, not the minimum-norm one, when the rank
+  is deficient. The implicit QR code misses the dependent columns with its relative tolerance.
+
+### Work done after the comparison (2026-12-23)
+
+Results and tables are in `docs/ITERATIVE_REFINEMENT.md`.
+
+| # | Item | Status | Outcome |
+|---|---|---|---|
+| 1 | Mixed-precision iterative refinement for systems | done: `solve_refined` | error below 1e-15 up to cond 1e14; `float` factors suffice up to about 1e6 |
+| 2 | Refinement for least squares and minimum norm, full rank | done: `least_squares_refined`, `absp_dlstsq_refined` | same; with deficient rank refinement does not apply |
+| 3 | Minimum norm for deficient rank; stable `least_squares_min_norm` | done, also from implicit QR and implicit LX | level with `dgelsd`; implicit LX loses about one digit |
+| 4 | 1989 form of implicit QR | done: option `gram_schmidt` | 2-8 times more accurate when the residual is small, no difference otherwise |
+| 5 | CG and Craig with limited reorthogonalisation | done: `reorth_vectors`, `reorth_first` | keeping the first vectors beats keeping the last ones |
+| 6 | KKT variants | done: `solve_kkt_one_sided`, `solve_kkt_huang` | no gain in accuracy; Huang is much worse when G is ill conditioned |
+| 7 | Original Fortran as a regression reference | **waiting for permission** | until then the comparison stays outside the repository |
+
+Not done: tables 3, 4, 6 and 7 of SB04 with their own data. The Harwell-Boeing matrices of tables 6 and 7 could not be downloaded.

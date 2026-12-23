@@ -8,6 +8,8 @@
 #include <numeric>
 #include <stdexcept>
 
+#include "absla/iterative_refinement.hpp"
+
 namespace abspack {
 namespace {
 
@@ -322,6 +324,81 @@ Int least_squares(Int m, Int n, Int nrhs, const double* A, Int lda, const double
     const Array Rt = transposed(r, n, f.R.data(), f.ldr);
     huang_min_norm(huang_factor(n, r, Rt.data(), std::max<Int>(1, n), 0.0), nrhs, c.data(), ldc, X, ldx);
     return r;
+}
+
+// With M = A (m >= n) or M = A^T (m < n), M = Q R, both problems are the square system
+//        r + M x = b ,   M^T r = c            (m >= n: c = 0, x is wanted;  m < n: b = 0, r is wanted)
+// and its corrections, for the residuals f and g of the two equations, are
+//        h = R^{-T} g ,  y = Q^T f - h ,  dx = R^{-1} y ,  dr = f - Q y .
+Refined least_squares_refined(Int m, Int n, Int nrhs, const double* A, Int lda, const double* B, Int ldb,
+                              double dep_tol, double* X, Int ldx) {
+    const bool tall = m >= n;
+    const Int p = std::max(m, n), q = std::min(m, n);
+    Array M = tall ? Array(count(m, n)) : transposed(m, n, A, lda);
+    if (tall)
+        for (Int j = 0; j < n; ++j) std::copy_n(A + j * lda, m, M.data() + j * m);
+    // The columns of M (unknowns if m >= n, equations otherwise) are multiplied by powers of 2.
+    Array scale(static_cast<std::size_t>(q));
+    for (Int j = 0; j < q; ++j) {
+        scale[j] = absla::detail::scale_to_one(norm(M.data() + j * p, p));
+        for (Int i = 0; i < p; ++i) M[i + j * p] *= scale[j];
+    }
+    const double tol = dep_tol >= 0 ? dep_tol : absla::resolve_tol(absla::auto_tol, p, q);
+    const Huang F = huang_factor(p, q, M.data(), std::max<Int>(1, p), tol);
+    Refined out;
+    out.rank = F.rank;
+    if (F.rank < q) return out;
+    out.converged.assign(static_cast<std::size_t>(nrhs), 1);
+    out.change.assign(static_cast<std::size_t>(nrhs), 0.0);
+
+    const auto column = [&](Int t) { return F.R.data() + F.columns[t] * F.ldr; };   // t-th column of the triangle
+    absla::Vector b(p), c(q), x(q), r(p), f(p), g(q), dx(q), dr(p), h(q), y(q);
+    const auto solve = [&](const absla::Vector& f0, const absla::Vector& g0) {
+        for (Int t = 0; t < q; ++t) h[t] = (g0[F.columns[t]] - dot(column(t), h.data(), t)) / column(t)[t];
+        dr = f0;
+        gemm(true, q, 1, p, 1.0, F.Q.data(), std::max<Int>(1, p), dr.data(), std::max<Int>(1, p), 0.0, y.data(),
+             std::max<Int>(1, q));
+        for (Int t = 0; t < q; ++t) y[t] -= h[t];
+        gemm(false, p, 1, q, -1.0, F.Q.data(), std::max<Int>(1, p), y.data(), std::max<Int>(1, q), 1.0, dr.data(),
+             std::max<Int>(1, p));
+        for (Int t = q; t-- > 0;) {
+            const double d = y[t] / column(t)[t];
+            for (Int i = 0; i < t; ++i) y[i] -= column(t)[i] * d;
+            dx[F.columns[t]] = d;
+        }
+    };
+    std::vector<absla::detail::TwofoldSum> s(static_cast<std::size_t>(p));
+    const absla::RefinedOptions opt;
+    for (Int k = 0; k < nrhs; ++k) {
+        const double* bk = B + k * ldb;
+        const double unit = tall ? absla::detail::scale_to_one(norm(bk, m)) : 1.0;
+        if (tall) for (Int i = 0; i < p; ++i) b[i] = bk[i] * unit;
+        else for (Int j = 0; j < q; ++j) c[j] = bk[j] * scale[j];
+        solve(b, c);
+        x = dx, r = dr;
+        const absla::Vector& wanted = tall ? x : r;
+        absla::Vector changes;
+        std::size_t iterations = 0;
+        out.converged[k] = absla::detail::refine_loop(opt, wanted, changes, iterations, [&] {
+            for (Int i = 0; i < p; ++i) s[i] = {}, s[i].add(b[i]), s[i].add(-r[i]);
+            for (Int j = 0; j < q; ++j) {
+                absla::detail::TwofoldSum t;
+                t.add(c[j]);
+                const double* a = M.data() + j * p;
+                for (Int i = 0; i < p; ++i) s[i].add_product(-a[i], x[j]), t.add_product(-a[i], r[i]);
+                g[j] = t.result();
+            }
+            for (Int i = 0; i < p; ++i) f[i] = s[i].result();
+            solve(f, g);
+            return absla::norm(tall ? dx : dr);
+        }, [&] {
+            for (Int j = 0; j < q; ++j) x[j] += dx[j];
+            for (Int i = 0; i < p; ++i) r[i] += dr[i];
+        });
+        out.change[k] = changes.empty() ? 1.0 : changes[0];
+        for (Int j = 0; j < n; ++j) X[j + k * ldx] = tall ? x[j] * scale[j] / unit : r[j];
+    }
+    return out;
 }
 
 bool compatible(const std::vector<Int>& rows, Int n, Int nrhs, const double* A, Int lda, const double* B,

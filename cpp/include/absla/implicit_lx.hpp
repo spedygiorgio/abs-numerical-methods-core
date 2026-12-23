@@ -139,7 +139,9 @@ inline ImplicitResult solve_implicit(const Matrix& A, const Vector& b, ImplicitO
         }                                           // Pivoting::None keeps kpos = 0 (first free column)
         const std::size_t k = free_cols[kpos];
         const double sk = s[k];
-        if (std::fabs(sk) <= opt.dep_tol * na) {    // only possible without pivoting
+        // Without pivoting s_k can vanish although s does not.  With pivoting s_k is the largest entry of s: it may
+        // be below dep_tol ||a|| when ||s|| is just above it, but it is a valid pivot.
+        if (opt.pivoting == Pivoting::None && std::fabs(sk) <= opt.dep_tol * na) {
             res.breakdown = true;
             res.failed_row = i;
             res.message = "zero pivot in implicit LU: use Pivoting::Column (implicit LX)";

@@ -22,6 +22,7 @@ foreach(name
     test_normal_equations
     test_lp
     test_implicit_qr
+    test_iterative_refinement
     test_block_huang
     test_two_step
     test_optimal_scaling

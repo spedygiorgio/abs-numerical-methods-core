@@ -154,3 +154,12 @@ target_link_libraries(benchmark_active_set absla)
 # Change of rank one of the matrix (rank_one.hpp, incremental.hpp)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
+
+# From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
+# deficient rank, KKT variants, limited re-orthogonalisation
+add_executable(benchmark_refinement benchmark_refinement.cpp)
+target_link_libraries(benchmark_refinement absla abspack)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_refinement ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_refinement PRIVATE HAVE_LAPACKE)
+endif()

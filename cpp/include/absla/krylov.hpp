@@ -72,11 +72,19 @@ struct IterativeOptions {
     // vanish: the short recurrence of CG appears by itself).  The same holds for ABS-GMRES on a
     // SYMMETRIC matrix (conjugate residual method).  Larger windows add re-orthogonalisation.
     std::size_t window = 0;
-    // CG only: FULL RE-ORTHOGONALISATION of every new residual against all previous ones
+    // CG and Craig only: FULL RE-ORTHOGONALISATION of every new residual against all previous ones
     // (modified Gram-Schmidt, n k extra memory, 4 n k extra work per step).  The textbook cure for
     // the loss of orthogonality; included as the FAIR competitor of the full ABS-CG, which gets the
     // same effect through its Abaffian.
     bool reorthogonalize = false;
+    // CG and Craig only: the same for the DIRECTIONS p, made A-conjugate (CG) or orthogonal (Craig) to the
+    // previous ones.  Can be used together with reorthogonalize.
+    bool reorthogonalize_directions = false;
+    // LIMITED re-orthogonalisation: how many previous vectors are stored for each of the two options above
+    // (0 = all of them), and which ones: the latest, or the FIRST, as in the conjugate-type codes of the
+    // Bergamo package Abspack1 (Spedicato-Bodon, report DMSIA 10/2004).
+    std::size_t reorth_vectors = 0;
+    bool reorth_first = false;
     // ABS forms only: extra applications of H (reprojection, see core.hpp Options).
     int reprojections = 0;
     // ABS forms only: the iteration stops (Krylov space exhausted) when ||s|| <= dep_tol ||u||.
@@ -103,6 +111,46 @@ namespace detail_krylov {
 inline void axpy(double a, const Vector& x, Vector& y) {   // y += a x
     for (std::size_t k = 0; k < y.size(); ++k) y[k] += a * x[k];
 }
+// The previous vectors kept for re-orthogonalisation.  remove(y) does  y <- y - sum_j u_j (d_j^T y), one
+// vector at a time (modified Gram-Schmidt).  For orthogonal vectors d_j = u_j / ||u_j||^2; for A-conjugate
+// ones d_j = A u_j / (u_j^T A u_j).
+struct PreviousVectors {
+    std::size_t limit = 0;                     // 0 = no limit
+    bool first = false;                        // when full: keep the first ones, or the latest ones
+    std::vector<Vector> U, D;                  // D is empty when d_j = u_j (unit vectors)
+    std::size_t oldest = 0;
+
+    PreviousVectors(const IterativeOptions& opt) : limit(opt.reorth_vectors), first(opt.reorth_first) {}
+    void remove(Vector& y) const {
+        for (std::size_t j = 0; j < U.size(); ++j) axpy(-dot(D.empty() ? U[j] : D[j], y), U[j], y);
+    }
+    void keep(Vector u) { store(U, std::move(u)); advance(); }
+    void keep(Vector u, Vector d) { store(U, std::move(u)); store(D, std::move(d)); advance(); }
+    std::size_t memory_doubles() const { return (U.empty() ? 0 : U[0].size() * U.size()) * (D.empty() ? 1 : 2); }
+
+private:
+    bool full_ = false;
+    void store(std::vector<Vector>& where, Vector v) {
+        if (!full_) where.push_back(std::move(v));
+        else if (!first) where[oldest] = std::move(v);
+    }
+    void advance() {
+        if (full_) oldest = (oldest + 1) % limit;
+        else full_ = limit > 0 && U.size() == limit;
+    }
+};
+inline Vector scaled(Vector v, double f) {
+    for (double& t : v) t *= f;
+    return v;
+}
+// Name of a method with its re-orthogonalisation, for the tables.
+inline std::string reorth_name(const std::string& name, const IterativeOptions& opt) {
+    if (!opt.reorthogonalize && !opt.reorthogonalize_directions) return name;
+    std::string s = name + (opt.reorth_vectors ? " + reorth. " : " + full reorth. ");
+    s += opt.reorthogonalize && opt.reorthogonalize_directions ? "r,p" : opt.reorthogonalize ? "r" : "p";
+    if (opt.reorth_vectors) s += (opt.reorth_first ? " first " : " last ") + std::to_string(opt.reorth_vectors);
+    return s;
+}
 using clock = std::chrono::steady_clock;
 inline double since(clock::time_point t0) {
     return std::chrono::duration<double>(clock::now() - t0).count();
@@ -120,13 +168,13 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
     const std::size_t n = A.cols;
     const std::size_t max_iter = opt.max_iter ? opt.max_iter : 2 * n;
     IterativeResult R;
-    R.method = opt.reorthogonalize ? "CG + full reorth." : "CG";
+    R.method = reorth_name("CG", opt);
     R.x.assign(n, 0.0);
     Vector r = b, p = b;                       // r = b - A x with x = 0 (classical sign)
     double rr = dot(r, r);
     const double nb = norm(b);
-    std::vector<Vector> Q;                     // normalised residuals (only with reorthogonalize)
-    if (opt.reorthogonalize && nb > 0.0) { Q.push_back(r); for (double& t : Q[0]) t /= nb; }
+    PreviousVectors residuals(opt), directions(opt);   // only for re-orthogonalisation
+    if (opt.reorthogonalize && nb > 0.0) residuals.keep(scaled(r, 1.0 / nb));
     R.history.push_back(1.0);
     R.memory_doubles = 3 * n;                  // r, p, A p
     if (nb == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
@@ -142,12 +190,12 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         const double alpha = rr / pAp;
         axpy(alpha, p, R.x);
         axpy(-alpha, Ap, r);
-        if (opt.reorthogonalize) {             // r <- (I - Q Q^T) r, modified Gram-Schmidt
-            for (const Vector& q : Q) axpy(-dot(q, r), q, r);
+        if (opt.reorthogonalize) {
+            residuals.remove(r);
             const double nr = norm(r);
-            if (nr > 0.0) { Q.push_back(r); for (double& t : Q.back()) t /= nr; }
-            R.memory_doubles = std::max(R.memory_doubles, (3 + Q.size()) * n);
+            if (nr > 0.0) residuals.keep(scaled(r, 1.0 / nr));
         }
+        if (opt.reorthogonalize_directions) directions.keep(p, scaled(Ap, 1.0 / pAp));
         const double rr_new = dot(r, r);
         R.iterations = it;
         R.history.push_back(std::sqrt(rr_new) / nb);
@@ -155,7 +203,9 @@ IterativeResult cg(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         if (std::sqrt(rr_new) <= opt.tol * nb) { R.converged = true; break; }
         const double beta = rr_new / rr;
         for (std::size_t k = 0; k < n; ++k) p[k] = r[k] + beta * p[k];
+        if (opt.reorthogonalize_directions) directions.remove(p);
         rr = rr_new;
+        R.memory_doubles = 3 * n + residuals.memory_doubles() + directions.memory_doubles();
     }
     R.seconds = since(t0);
     return R;
@@ -418,7 +468,8 @@ template <class Op> IterativeResult abs_lsqr(const Op& A, const Vector& b, Itera
 // 5. CRAIG's method (CGNE): minimum-norm solution of a CONSISTENT system A x = b (any shape),
 //    i.e. CG applied to A A^T y = b with x = A^T y, without forming A A^T.
 //    Textbook version: 2 products per iteration (A p and A^T r), 3 work vectors.
-//    opt.reorthogonalize: full re-orthogonalisation of the residuals (the fair competitor of ABS-Craig).
+//    opt.reorthogonalize, opt.reorthogonalize_directions: re-orthogonalisation of the residuals and of the
+//    directions, full (the fair competitor of ABS-Craig) or limited to opt.reorth_vectors vectors.
 // =============================================================================================
 template <class Op>
 IterativeResult craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
@@ -427,7 +478,7 @@ IterativeResult craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
     const std::size_t m = A.rows, n = A.cols;
     const std::size_t max_iter = opt.max_iter ? opt.max_iter : 2 * std::max(m, n);
     IterativeResult R;
-    R.method = "Craig";
+    R.method = reorth_name("Craig", opt);
     R.x.assign(n, 0.0);
     Vector r = b;                                  // r = b - A x  (x = 0)
     Vector p = matTvec(A, r);
@@ -437,8 +488,8 @@ IterativeResult craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
     if (scale == 0.0) { R.converged = true; R.seconds = since(t0); return R; }
     double rr = dot(r, r);
     R.memory_doubles = 2 * n + m;
-    std::vector<Vector> basis;                 // normalised previous residuals (reorthogonalize only)
-    if (opt.reorthogonalize) { R.method = "Craig+reorth"; basis.push_back(r); for (double& v : basis.back()) v /= std::sqrt(rr); }
+    PreviousVectors residuals(opt), directions(opt);   // only for re-orthogonalisation
+    if (opt.reorthogonalize) residuals.keep(scaled(r, 1.0 / std::sqrt(rr)));
     for (std::size_t it = 1; it <= max_iter; ++it) {
         const double pp = dot(p, p);
         if (pp == 0.0) { R.message = "breakdown: A^T r = 0 (inconsistent system?)"; break; }
@@ -446,22 +497,17 @@ IterativeResult craig(const Op& A, const Vector& b, IterativeOptions opt = {}) {
         axpy(alpha, p, R.x);
         const Vector Ap = matvec(A, p);
         axpy(-alpha, Ap, r);
-        if (opt.reorthogonalize) {             // FULL re-orthogonalisation: in exact arithmetic the
-            for (const Vector& q : basis) {    // residuals of Craig are mutually orthogonal
-                const double c = dot(q, r);
-                for (std::size_t k = 0; k < m; ++k) r[k] -= c * q[k];
-            }
-        }
+        // In exact arithmetic the residuals of Craig are mutually orthogonal, and so are the directions.
+        if (opt.reorthogonalize) residuals.remove(r);
+        if (opt.reorthogonalize_directions) directions.keep(scaled(p, 1.0 / std::sqrt(pp)));
         const double rr2 = dot(r, r);
         const Vector ATr = matTvec(A, r);
         R.matvecs += 2;
         for (std::size_t k = 0; k < n; ++k) p[k] = ATr[k] + (rr2 / rr) * p[k];
+        if (opt.reorthogonalize_directions) directions.remove(p);
         rr = rr2;
-        if (opt.reorthogonalize && rr > 0) {
-            basis.push_back(r);
-            for (double& v : basis.back()) v /= std::sqrt(rr);
-            R.memory_doubles = 2 * n + m * (basis.size() + 1);
-        }
+        if (opt.reorthogonalize && rr > 0) residuals.keep(scaled(r, 1.0 / std::sqrt(rr)));
+        R.memory_doubles = 2 * n + m + residuals.memory_doubles() + directions.memory_doubles();
         R.iterations = it;
         R.history.push_back(std::sqrt(rr) / scale);
         if (opt.observer) opt.observer(it, R.x, r);

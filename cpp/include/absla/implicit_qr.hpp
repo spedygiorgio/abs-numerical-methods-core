@@ -40,8 +40,8 @@
 // identity in exact arithmetic.  Spedicato-Xia (1994, sec. 5) report that "the best results have
 // been obtained using a version of the implicit QR algorithm where the reprojection technique is
 // applied both to the search and the scaling vectors" (Spedicato-Bodon 1992, Ricerca Operativa 22,
-// 43-55 -- that paper is not available to us, so the two operations below are OUR reading of it,
-// derived from the ABS identities, and documented so that they can be checked against it):
+// 43-55 -- that paper is not available to us; the two operations below are derived from the ABS
+// identities, and give the same errors as the original code with reprojection, DMSIA 24/2000):
 //
 //   * reprojection of the SEARCH vector:  p_i <- H_i^T p_i.
 //     With H_1 = I the Abaffian is idempotent, H_i^T H_i^T = H_i^T, so in exact arithmetic
@@ -71,10 +71,20 @@
 // right-hand sides as accurately as the original run; without it that formula loses everything
 // once cond(A) exceeds about 1e8.
 //
+// THE GRAM-SCHMIDT FORM (option gram_schmidt).  Bodon's first published code of this algorithm (report
+// DMSIA 89/14, Bergamo 1989) computes the same vectors with another arithmetic.  In exact arithmetic
+//        v_k = A p_k = a_k - sum_{j<k} v_j (v_j^T a_k) / (v_j^T v_j)        (a_k = column k of A),
+// so v_k can be obtained from the DATA by modified Gram-Schmidt instead of from the computed p_k.  Then
+// delta_k = v_k^T v_k, and the step length comes from x itself, (u_k^T x - v_k^T b) / delta_k, not from
+// an updated residual.  The product A p_k is saved.  The errors of p_k, which grow with cond(A), no
+// longer enter v_k.  Measures in docs/ITERATIVE_REFINEMENT.md.
+//
 // RANK-DEFICIENT A.  If A p_k is (numerically) zero, p_k is a null vector of A: column k depends on
 // the previous ones and the step is skipped (z = e_k cannot be used).  The result is then a
-// least-squares solution of "basic" type (the components of skipped columns are zero), not the one
-// of minimum norm -- use the Huang-based least_squares_abs() of least_squares.hpp for that.
+// least-squares solution of "basic" type (the components of skipped columns are zero).
+// With the option min_norm it becomes the one of MINIMUM NORM: the skipped vectors p_k are a basis of
+// Null(A), all the solutions are x + (combination of them), and the shortest is obtained by removing from
+// x its projection on the null space.  This costs O(n (n - rank)^2), nothing when A has full rank.
 // =============================================================================================
 #pragma once
 #include <algorithm>
@@ -86,11 +96,36 @@
 
 namespace absla {
 
+namespace detail {
+// Removes from x its orthogonal projection on the space spanned by `basis` (independent vectors).  If they
+// span Null(A), what remains is the shortest vector with the same A x.  Modified Gram-Schmidt, every
+// projection done twice.
+inline void remove_span(std::vector<Vector> basis, Vector& x) {
+    std::size_t done = 0;                       // basis[0 .. done-1] is already orthonormal
+    const auto project = [&](Vector& y) {
+        for (int pass = 0; pass < 2; ++pass)
+            for (std::size_t t = 0; t < done; ++t) {
+                const double c = dot(basis[t], y);
+                for (std::size_t j = 0; j < y.size(); ++j) y[j] -= c * basis[t][j];
+            }
+    };
+    for (Vector& z : basis) {
+        project(z);
+        const double size = norm(z);
+        for (double& t : z) t /= size;
+        ++done;
+    }
+    project(x);
+}
+}  // namespace detail
+
 struct ImplicitQrOptions {
     bool reproject_search = false;    // p_i <- H_i^T p_i            (see the header comment)
     bool reproject_scaling = false;   // v_i <- v_i - sum_j proj_{v_j}(v_i)
     // Column k is declared dependent when ||A p_k|| <= dep_tol * ||A e_k|| (numerical rank).
     double dep_tol = 1e-12;
+    bool gram_schmidt = false;        // v_k from the column a_k and not from A p_k (see the header comment)
+    bool min_norm = false;            // if rank < n, return the solution of minimum norm
 };
 
 struct ImplicitQrResult {
@@ -101,6 +136,7 @@ struct ImplicitQrResult {
     std::vector<Vector> P;                      // search vectors p_t (length n, p_t(columns[t]) = 1)
     std::vector<Vector> V;                      // scaling vectors v_t (length m), mutually orthogonal
     Vector delta;                               // delta_t = v_t^T A p_t
+    std::vector<Vector> null_vectors;           // the p_k of the skipped columns: a basis of Null(A)
 
     // Least-squares solution for ANOTHER right-hand side, reusing the factors (MP93 Algorithm 6):
     // because the v_t are orthogonal and v_t^T A p_s = 0 for s != t, the scaled equations
@@ -170,14 +206,23 @@ inline ImplicitQrResult implicit_qr_least_squares(const Matrix& A, const Vector&
             }
 
         // ---- y = A p  (p has nonzeros only at used columns and at k) ---------------------------
-        for (std::size_t i = 0; i < m; ++i) {
-            const double* a = A.row(i);
-            double s = a[k] * p[k];
-            for (std::size_t j : used) s += a[j] * p[j];
-            y[i] = s;
+        if (opt.gram_schmidt) {                  // the same vector, from column k by modified Gram-Schmidt
+            std::copy_n(columns.row(k), m, y.begin());
+            for (std::size_t t = 0; t < res.V.size(); ++t) {
+                const double c = dot(res.V[t], y) / vv[t];
+                for (std::size_t i = 0; i < m; ++i) y[i] -= c * res.V[t][i];
+            }
+        } else {
+            for (std::size_t i = 0; i < m; ++i) {
+                const double* a = A.row(i);
+                double s = a[k] * p[k];
+                for (std::size_t j : used) s += a[j] * p[j];
+                y[i] = s;
+            }
         }
         if (norm(y) <= opt.dep_tol * std::max(colnorm[k], 1e-300)) {
             res.dependent_columns.push_back(k);  // A p = 0: column k depends on the previous ones
+            res.null_vectors.push_back(std::move(p));
             continue;
         }
 
@@ -198,16 +243,17 @@ inline ImplicitQrResult implicit_qr_least_squares(const Matrix& A, const Vector&
             const double* a = A.row(i);
             for (std::size_t j = 0; j < n; ++j) u[j] += vi * a[j];
         }
-        const double d = dot(u, p);              // = v^T y
+        const double d = opt.gram_schmidt ? dot(v, v) : dot(u, p);   // = v^T y
         if (!detail::usable_denominator(d, 0.0) && (d != 0.0 || norm(v) * norm(y) < 1e-280))
             throw std::range_error("absla::implicit_qr_least_squares: squares of the data overflow or vanish, scale A");
         if (d == 0.0) { res.dependent_columns.push_back(k); continue; }
 
         // ---- step: satisfy the scaled equation v^T (A x - b) = 0 ------------------------------
-        const double alpha = dot(v, r) / d;
+        const double alpha = (opt.gram_schmidt ? dot(u, res.x) - dot(v, b) : dot(v, r)) / d;
         for (std::size_t j : used) res.x[j] -= alpha * p[j];
         res.x[k] -= alpha * p[k];
-        for (std::size_t i = 0; i < m; ++i) r[i] -= alpha * y[i];
+        if (!opt.gram_schmidt)
+            for (std::size_t i = 0; i < m; ++i) r[i] -= alpha * y[i];
 
         // ---- Abaffian update on the remaining columns: h_l <- h_l - (u^T h_l / d) p ------------
         used.push_back(k);
@@ -229,6 +275,7 @@ inline ImplicitQrResult implicit_qr_least_squares(const Matrix& A, const Vector&
         res.columns.push_back(k);
         ++res.rank;
     }
+    if (opt.min_norm && !res.null_vectors.empty()) detail::remove_span(res.null_vectors, res.x);
     return res;
 }
 

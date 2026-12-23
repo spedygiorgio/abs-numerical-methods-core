@@ -78,7 +78,7 @@ int main() {
                 for (std::size_t i = 0; i < n; ++i) v = std::max(v, std::fabs(x[i] - p.xplus[i]));
                 return v / testing::max_abs_diff(p.xplus, Vector(n, 0.0));
             };
-            try { e[0] = err(least_squares_min_norm(p.A, p.rhs).x); } catch (...) { e[0] = 1e300; }
+            try { e[0] = err(least_squares_extended_system(p.A, p.rhs).x); } catch (...) { e[0] = 1e300; }
             try { e[1] = err(least_squares_abs(p.A, p.rhs, LsMethod::StewartHuang).x); } catch (...) { e[1] = 1e300; }
             try { e[2] = err(least_squares_abs(p.A, p.rhs, LsMethod::StewartCholesky).x); } catch (...) { e[2] = 1e300; }
             try { e[3] = err(least_squares_abs(p.A, p.rhs, LsMethod::ImplicitQR).x); } catch (...) { e[3] = 1e300; }

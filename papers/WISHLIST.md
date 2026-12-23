@@ -17,7 +17,7 @@ Priority order. Items marked CODE probably contain source listings.
 7. Spedicato E., Vespucci M.T. (1993), *Variations on the Gram-Schmidt and the Huang
    algorithms for linear systems: a numerical study*, Applications of Mathematics 2, 81-100.
 8. Spedicato E., Xia Z., Zhang L. (1997), *The implicit LX method of the ABS class*, OMS 8, 99-110.
-9. CODE? - Spedicato E., Bodon E., Luksan L. (2000), *ABSPACK: computational performance of ABS
+9. CODE FOUND (scans, not in the repository; see LITERATURE.md SB04, BOD00a, BOD00b, BOD02, BOD89) - Spedicato E., Bodon E., Luksan L. (2000), *ABSPACK: computational performance of ABS
    methods for linear general systems and KT systems* (and Bodon's listing of the ABS codes
    cited in math/0105075).
 10. Abaffy J. (1987), *The description of a package for sparse linear systems using six
@@ -28,3 +28,6 @@ Priority order. Items marked CODE probably contain source listings.
     Huang Z. (1992), *A class of ABS methods for nonlinear least squares problems*, report DMSIA 3/92.
     Needed to check `nonlinear_least_squares.hpp`, which was rebuilt from the definition.
 13. CODE? - Giudici S. (1993), *ABS algorithms for nonlinear least squares*, dissertation, Bergamo.
+14. Spedicato E., Bodon E. (1989), *Numerical behaviour of the implicit QR algorithm in the ABS class for linear
+    least squares*, report DMSIA 89/13 (same title as the 1992 paper in Ricerca Operativa 22).
+15. Reports DMSIA 5/2001, 7/2002 and 26/2001 (Bodon, Luksan, Spedicato), cited by SB04 as the source of its tables.

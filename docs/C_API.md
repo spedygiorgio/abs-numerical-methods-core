@@ -21,6 +21,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dsolve` | `A X = B`, any shape and rank, a basic solution | implicit LX, blocked |
 | `absp_dminnorm` | `A X = B`, the solution of minimum norm | modified Huang, blocked |
 | `absp_dlstsq` | least squares, any shape and rank, minimum norm | Gram-Schmidt form (Spedicato-Bodon 1993, Algorithm 5), blocked |
+| `absp_dlstsq_refined` (2.1) | the same for full rank, correct to about 15 digits | as above, plus iterative refinement; see `ITERATIVE_REFINEMENT.md` |
 | `absp_dnullspace` | rank and null space | implicit LX, blocked |
 | `absp_dkkt` | quadratic programming with equality constraints | ABS null-space method |
 | `absp_dlp` | linear programming | interior point method with Huang's factors |
@@ -183,6 +184,10 @@ Since 2.1.0 the equations whose new part is small are examined last, which makes
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
 squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
+
+`absp_dlstsq_refined` takes 25 to 40% more time than `absp_dlstsq` (n = 500 and 1000, one thread) and removes the growth of the
+error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
+for the numbers stored in `A` and `B`, which does not help when the data themselves have few correct digits.
 
 ## Known limits
 

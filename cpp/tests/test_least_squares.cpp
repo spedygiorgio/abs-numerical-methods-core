@@ -1,6 +1,8 @@
 // test_least_squares.cpp - Phase 3a: the least-squares algorithms of Spedicato-Bodon (MP93).
 // Every algorithm is compared with an independent Householder-QR solution (ref::qr_least_squares)
 // or, for rank-deficient problems, with the defining properties of the minimum-norm solution.
+#include <array>
+
 #include "testing.hpp"
 using namespace absla;
 using namespace testing;
@@ -18,7 +20,7 @@ int main() {
         Matrix A = random_matrix(25, 7, 1);
         Vector b = random_vector(25, 2);
         Vector xref = ref::qr_least_squares(A, b);
-        check(max_abs_diff(least_squares_min_norm(A, b).x, xref) < 1e-9, "Alg 1 (extended system) matches Householder QR");
+        check(max_abs_diff(least_squares_extended_system(A, b).x, xref) < 1e-9, "Alg 1 (extended system) matches Householder QR");
         check(max_abs_diff(least_squares_abs(A, b, LsMethod::StewartHuang).x, xref) < 1e-8, "Alg 2 (Stewart-Huang) matches QR");
         check(max_abs_diff(least_squares_abs(A, b, LsMethod::StewartCholesky).x, xref) < 1e-8, "Alg 3 (Stewart-Cholesky) matches QR");
         check(max_abs_diff(least_squares_abs(A, b, LsMethod::ImplicitQR).x, xref) < 1e-9, "Alg 4 (implicit QR) matches QR");
@@ -69,7 +71,7 @@ int main() {
         for (std::size_t i = 0; i < 15; ++i) A(i, 3) = A(i, 0) + A(i, 1);   // column 3 = column 0 + column 1
         Vector n0 = {1, 1, 0, -1, 0, 0};                                      // spans Null(A)
         Vector b = random_vector(15, 6);
-        LeastSquaresResult r1 = least_squares_min_norm(A, b);
+        LeastSquaresResult r1 = least_squares_extended_system(A, b);
         MgsFactorization F(A);
         Vector x5 = F.solve(b);
         check(r1.rank == 5 && F.rank == 5, "both algorithms find rank 5");
@@ -96,8 +98,62 @@ int main() {
         Vector b = random_vector(4, 9);
         Vector y = ref::lu_solve(matmul(A, transpose(A)), b);
         Vector xmin = matTvec(A, y);
-        check(max_abs_diff(least_squares_min_norm(A, b).x, xmin) < 1e-9, "Alg 1 on an underdetermined system gives A^T (A A^T)^-1 b");
+        check(max_abs_diff(least_squares_extended_system(A, b).x, xmin) < 1e-9, "Alg 1 on an underdetermined system gives A^T (A A^T)^-1 b");
         check(max_abs_diff(MgsFactorization(A).solve(b), xmin) < 1e-9, "Alg 5 on an underdetermined system gives the same");
+    }
+    // ---- the general functions: any shape and rank, up to cond 1e10 --------------------------------
+    // Data known by construction: A = U_r diag(sigma) W_r^T, b = A z, minimum-norm solution W_r W_r^T z.
+    for (auto [m, n, r] : {std::array<std::size_t, 3>{40, 15, 15}, {40, 15, 9}, {40, 36, 36}, {40, 36, 30}, {15, 40, 15}, {15, 40, 9}}) {
+        const std::size_t k = std::min(m, n);
+        const Matrix U = MgsFactorization(random_matrix(m, k, 41)).Q, W = MgsFactorization(random_matrix(n, k, 42)).Q;
+        for (double cond : {1e2, 1e10}) {
+            Matrix A(m, n);
+            const Vector z = random_vector(n, 43);
+            Vector xs(n, 0.0);
+            for (std::size_t t = 0; t < r; ++t) {
+                const double s = std::pow(cond, -(double)t / (r - 1));
+                double c = 0;
+                for (std::size_t j = 0; j < n; ++j) c += W(j, t) * z[j];
+                for (std::size_t j = 0; j < n; ++j) xs[j] += c * W(j, t);
+                for (std::size_t i = 0; i < m; ++i)
+                    for (std::size_t j = 0; j < n; ++j) A(i, j) += U(i, t) * s * W(j, t);
+            }
+            const Vector b = matvec(A, z);
+            const auto error = [&](const Vector& x) { return max_abs_diff(x, xs) / norm(xs); };
+            const double bound = 1e-14 * cond;       // about 50 eps cond(A): no cond(A)^2
+            const std::string what = std::to_string(m) + "x" + std::to_string(n) + " rank " + std::to_string(r) + ", cond " + num(cond) + ", ";
+            const LeastSquaresResult a = least_squares_min_norm(A, b, 1e-12);
+            check(a.rank == r && error(a.x) < bound, what + "least_squares_min_norm: error " + num(error(a.x)));
+            const ImplicitLxLeastSquaresResult e = implicit_lx_least_squares(A, b, 1e-12);
+            check(e.rank == r && e.dependent_rows.size() == m - r && error(e.x) < bound, what + "implicit_lx_least_squares: error " + num(error(e.x)));
+            check(e.growth <= 2.1 * std::sqrt((double)(m - r) * r), what + "multipliers of the dependent rows bounded (" + num(e.growth) + ")");
+            for (bool gs : {false, true}) {
+                ImplicitQrOptions o;
+                o.min_norm = o.reproject_scaling = true;
+                o.gram_schmidt = gs;
+                const ImplicitQrResult q = implicit_qr_least_squares(A, b, o);
+                check(q.rank == r && q.null_vectors.size() == n - r && error(q.x) < bound,
+                      what + (gs ? "implicit QR, Gram-Schmidt form: error " : "implicit QR, min_norm: error ") + num(error(q.x)));
+            }
+        }
+    }
+    // A right-hand side out of the range, deficient rank: normal equations and orthogonality to Null(A).
+    {
+        Matrix A = random_matrix(20, 8, 51);
+        for (std::size_t i = 0; i < 20; ++i) A(i, 6) = A(i, 2) - 2 * A(i, 4);
+        const Vector b = random_vector(20, 52), x = least_squares_min_norm(A, b).x;
+        const Vector y = implicit_lx_least_squares(A, b).x;
+        check(norm(matTvec(A, residual_vec(A, x, b))) < 1e-13 && std::fabs(x[2] - 2 * x[4] - x[6]) < 1e-13, "least_squares_min_norm: A^T r = 0, minimum norm");
+        check(max_abs_diff(x, y) < 1e-12, "implicit_lx_least_squares: the same solution");
+    }
+    // Entries of the order of 1e200: the squares overflow.
+    {
+        Matrix A = random_matrix(12, 5, 53);
+        const Vector z = random_vector(5, 54), b = matvec(A, z);
+        for (double& t : A.data) t *= 1e200;
+        Vector x = least_squares_min_norm(A, b).x;
+        for (double& t : x) t *= 1e200;
+        check(max_abs_diff(x, z) < 1e-13, "least_squares_min_norm with entries of the order of 1e200");
     }
     return finish();
 }
