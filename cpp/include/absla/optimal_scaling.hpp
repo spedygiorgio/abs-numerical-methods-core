@@ -6,8 +6,8 @@
 //   [SY90] E. Spedicato, Z. Yang, "Optimally conditioned scaled ABS algorithms for linear systems",
 //          J. Optim. Theory Appl. 67 (1990) 141-150.
 //
-// The formulas were read from the text extracted from the article, not from its page images.  Those
-// used here are proved again below or checked by the tests.
+// The article allows any nonsingular H_1 in the algorithm, but its proofs use H_i^2 = H_i, which needs
+// H_1 = I.  Misprints and remarks on the text: docs/OPTIMAL_SCALING.md, section 1.
 //
 // =============================================================================================
 // THE PROBLEM
@@ -27,7 +27,8 @@
 // THE ANSWER OF THE PAPER, AND THE FORM USED HERE
 // =============================================================================================
 //   [SY90], m = n, A nonsingular:   v_i = A^{-T} H_i s     (s arbitrary),   w_i = H_i^T t,
-//   with w_i^T H_i s = 1.  Used at every step it gives B_i = I, cond(B_i) = 1.
+//   with w_i^T H_i s = 1.  Used at every step it gives B_i = I, cond(B_i) = 1.  The projection of w_i
+//   matters for B_i (without it B_i is only triangular), not for H_{i+1}.
 //
 // The formula contains A^{-T}.  It is not needed (derived here).  Write s = A^T v, i.e. start from
 // ANY scaling vector v.  Since H_i = I - sum_{j<i} (A^T v_j) w_j^T when B_{i-1} = I,
@@ -52,7 +53,8 @@
 //     for oblique methods (w_i far from s_i), where the plain form fails; for Huang and implicit LX
 //     with their usual safeguards there is nothing left to gain.
 // (b) IT IS CLOSELY RELATED TO REPROJECTION.  The new A^T v_i is H_i A^T v_i, therefore the step
-//     computes H_i (H_i A^T v_i): the double product of modified Huang.
+//     computes H_i (H_i A^T v_i): the double product of modified Huang (for Huang's own parameters
+//     [SY90] says so; here it holds for every method).
 // (c) cond(B_i) = 1 DOES NOT IMPLY STABILITY.  H_{i+1} is an oblique projector whose norm can be
 //     as large as one likes while B_i = I: the condition number of B_i does not see the angle
 //     between s_i = H_i A^T v_i and w_i.  One step multiplies by I - s w^T / (w^T s), whose norm is

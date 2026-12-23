@@ -3,9 +3,7 @@
 Fonte: **SY90**, E. Spedicato, Z. Yang, *Optimally conditioned scaled ABS algorithms for linear systems*,
 J. Optim. Theory Appl. 67 (1990) 141-150.
 
-**Da verificare.** Le formule vengono dal testo estratto dall'articolo, in parte rovinato, non dalle immagini
-delle pagine. Quelle che usiamo sono ridimostrate qui o controllate dai test. Prima di citare l'articolo,
-confrontare la sezione 1 con il PDF.
+Formule confrontate con le pagine dell'articolo il 23 dicembre 2026.
 
 | file | contenuto |
 |---|---|
@@ -36,8 +34,25 @@ L'ultimo fattore è minimo quando `d = 0`. Con `m = n` e A non singolare questo 
 v_i = A^{-T} H_i s        (s arbitrario),        w_i = H_i^T t,   w_i^T H_i s = 1
 ```
 
-Usata a ogni passo, la scelta dà `B_i = I`. La classe contiene gli algoritmi ottimamente stabili di Broyden.
+Usata a ogni passo, la scelta dà `B_i = I` (Teorema 3.6). La classe contiene gli algoritmi ottimamente stabili di
+Broyden (Teorema 3.5). Con `s = a_i`, `z_i = H_i a_i` e `w_i = z_i / z_i^T z_i` si ottiene Huang modificato.
 L'articolo non riporta esperimenti numerici.
+
+**Ipotesi implicita.** Il passo 1 ammette `H_1` qualsiasi, ma la (9), la (10) e la proprietà `H_i^2 = H_i`, su cui
+poggiano le dimostrazioni, richiedono `H_1 = I`. Il nostro codice lo impone.
+
+**Una precisazione.** Dopo la (54) l'articolo dice che ogni `w_i` con `w_i^T H_i s = 1` va bene. È vero per `H_{i+1}`,
+che non cambia se si sostituisce `w_i` con `H_i^T w_i`. Ma `B_i = I` vale solo con il vettore proiettato, la (50):
+altrimenti `B_i` è triangolare. Il nostro codice proietta sempre.
+
+**Refusi** (non toccano i risultati):
+
+| dove | stampato | corretto |
+|---|---|---|
+| (12) | `z_i = A u_i` | `z_i = A^T u_i` (con `u_i = e_i` deve dare `a_i`, cioè Huang) |
+| (48) | `H_i v_j` | `H_i A^T v_j` |
+| dopo la (36) | `u^T u + mu_1 = mu` | `u^T u + mu_1^2 = mu` |
+| prima della (55) | condizione (5) su `z_i` | condizione (7) |
 
 ## 2. Che cosa abbiamo ricavato noi
 
@@ -50,7 +65,7 @@ Questi punti **non** sono nell'articolo.
    dei precedenti, quindi le iterate e le Abaffiane non cambiano. In termini di matrici, se `B = L U`, si
    sostituisce `V` con `V U^{-1}` e `W` con `W L^{-T}`. In aritmetica esatta x è la stessa; possono cambiare solo
    gli errori di arrotondamento. Verificato su otto metodi.
-3. **È vicina alla riproiezione.** Il nuovo `A^T v_i` è `H_i A^T v_i`, quindi il passo calcola `H_i (H_i A^T v_i)`,
+3. **È vicina alla riproiezione**, per ogni metodo e non solo per Huang (caso già notato nell'articolo). Il nuovo `A^T v_i` è `H_i A^T v_i`, quindi il passo calcola `H_i (H_i A^T v_i)`,
    il doppio prodotto di Huang modificato.
 4. **`cond(B) = 1` non garantisce la stabilità.** `H_i` è un proiettore obliquo, e il condizionamento di `B` non vede
    l'angolo fra `w_i` e `s_i = H_i A^T v_i`. La norma di `H_i` è 1 solo con la scelta di norma minima dell'articolo,
