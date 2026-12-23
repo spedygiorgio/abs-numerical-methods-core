@@ -141,11 +141,54 @@ Le derivate sono automatiche. In alternativa si forniscono `f` e `jvp` a mano. S
 differenze finite, e allora `Predicted` si comporta come `Columns`: costa circa il doppio di
 Levenberg-Marquardt per iterazione, e conviene `LsSweep::Frozen`.
 
+## Imparare il termine trascurato S
+
+Con residuo grande la lentezza viene da S, che nessuna delle varianti considera. Con `opt.second_order = true` una matrice
+simmetrica B che approssima S viene imparata dalle colonne di J in due sweep successivi, come nei metodi quasi-Newton
+strutturati (Dennis-Gay-Welsch 1981). Vale per `Predicted` e per `Frozen` (cioè Levenberg-Marquardt).
+
+Nell'ABS ogni colonna ha il suo punto, quindi c'è una condizione per ogni riga di B (costruzione nostra):
+
+    e_k^T B d_k = (a_k(punto nuovo) - a_k(punto vecchio))^T f
+
+I vettori `p_i` diventano coniugati rispetto a `V^T V + B`. Se B = S, il termine lineare dell'errore sparisce: i test lo
+verificano. B si usa solo finché prevede la variazione di F meglio del modello senza B.
+
+| problemi | Levenberg-Marquardt | con S | ABS predicted | con S |
+|---|---|---|---|---|
+| casuali, n = 5, S 0.1 (lavoro mediano) | 115 | 55 | 85 | 55 |
+| casuali, n = 5, S 0.3 | 302 | 80 | 223 | 85 |
+| casuali, n = 10, S 0.1 | 287 | 122 | 188 | 122 |
+| casuali, n = 10, S 0.3 | 1331 | 249 | 760 | 243 |
+| Moré-Garbow-Hillstrom, 44 partenze: iterazioni | 1 | 0.89 | 0.88 | 0.83 |
+| gli stessi: lavoro | 1 | 0.86 | 1.10 | 1.06 |
+
+Senza residuo (S = 0) non cambia nulla. Su singoli problemi può andare peggio: Freudenstein-Roth passa da 17 a 30
+iterazioni, Osborne 1 da 26 a 38. Per questo l'opzione è spenta se non la si chiede.
+
+Con S imparato, **il vantaggio dell'ABS su Levenberg-Marquardt con residuo grande scompare**: i due metodi costano lo
+stesso. L'ABS predicted attenua l'effetto di S senza conoscerlo; chi lo impara non ha più bisogno di quell'aiuto.
+
+## L'ordine delle variabili
+
+La colonna 1 usa il punto vecchio e la n quello più nuovo, quindi l'ordine cambia la velocità locale. Mediane del fattore di
+errore per sweep (60 minimi casuali, S 0.1; "scale diverse": colonne di J di grandezza molto diversa):
+
+| n, colonne di J, variante | dato | J piccole prima | J grandi prima | a caso | migliore | peggiore |
+|---|---|---|---|---|---|---|
+| 5, simili, predicted | 0.30 | 0.31 | 0.30 | 0.29 | 0.22 | 0.37 |
+| 5, scale diverse, predicted | 0.69 | 0.72 | 0.64 | 0.70 | 0.57 | 0.87 |
+| 10, scale diverse, predicted | 0.99 | 1.28 | 1.00 | 1.03 | 0.71 | 1.98 |
+| 10, scale diverse, refreshed | 0.90 | 0.78 | 0.92 | 0.89 | 0.67 | 1.33 |
+
+Tra l'ordine migliore e il peggiore c'è un fattore da 1.4 a 3, ma nessuna regola semplice trova quello buono: ordinare per
+grandezza delle colonne di J aiuta poco, e in versi opposti per `Predicted` e `Refreshed`. Sui problemi di Moré-Garbow-Hillstrom
+"J grandi prima" fa il 10% di lavoro in più. Non c'è quindi un'opzione: chi conosce un ordine migliore può permutare
+le variabili. Le tabelle vengono dalle parti 6 e 7 di `benchmark_nonlinear_ls`.
+
 ## Limiti e cose aperte
 
-- L'ordine delle variabili conta, perché la colonna 1 usa il punto vecchio e la n quello più nuovo. Non
-  è stato studiato.
 - Se J perde rango la direzione dipendente viene saltata: la soluzione non è di norma minima.
-- Possibili sviluppi: correzioni quasi-Newton del termine S (Luksan-Spedicato 2000), versione sparsa,
-  vincoli.
+- Possibili sviluppi: versione sparsa, vincoli.
+- `second_order` conserva una matrice n x n e le colonne di due sweep: memoria circa doppia.
 - Da recuperare: Spedicato-Huang 1992 e Huang 1992, per confrontare le formule.

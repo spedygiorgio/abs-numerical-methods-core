@@ -165,6 +165,23 @@ int main() {
             wrong += solve_refined(A, matvec(A, integers(n, 1, (unsigned)g(), 9).data), o).rank != r;
         }
         check(wrong == 0, "rank n-1 found in " + std::to_string(runs - wrong) + " singular matrices out of " + std::to_string(runs));
+        // Of rank 8, but the first random vector used by the check is almost in its range: a second one is needed.
+        const double entries[9][9] = {
+            {4, 19, -9, -25, -31, -8, 13, -1, 2},
+            {4, -21, 3, -16, 7, -14, -7, -13, -20},
+            {-7, -4, 7, -29, -11, -15, -7, 5, 1},
+            {-7, 20, -21, 8, -17, 15, 5, 2, -4},
+            {-21, 17, -27, -4, -42, 17, 6, 7, 18},
+            {7, 15, -30, -15, -8, -22, -6, 20, 24},
+            {-11, 32, -26, -10, -61, 25, 29, -11, -11},
+            {-1, -17, 20, -9, 7, -4, 3, -14, -26},
+            {6, 13, 3, 6, 26, -5, -32, 3, 7},
+        };
+        Matrix A(9, 9);
+        for (std::size_t i = 0; i < 9; ++i) std::copy(entries[i], entries[i] + 9, A.row(i));
+        RefinedOptions o;
+        o.gmres_iterations = 50;
+        check(solve_refined(A, matvec(A, Vector(9, 1.0)), o).rank == 8, "rank 8 found although one random vector is not enough");
     }
     // The sum in twice the working precision: 1e16 + 1 - 1e16 = 1.
     {

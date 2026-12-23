@@ -34,13 +34,15 @@ inline void require(bool ok, int position, const char* what) {
 }
 
 // Checks an input matrix: not NULL unless empty, finite entries.
-inline void check_input(const double* A, Int m, Int n, Int lda, int position, const char* what) {
+template <class T>
+void check_input(const T* A, Int m, Int n, Int lda, int position, const char* what) {
     if (m == 0 || n == 0) return;
     require(A != nullptr, position, what);
     for (Int j = 0; j < n; ++j)
-        for (Int i = 0; i < m; ++i) require(std::isfinite(A[i + j * lda]), position, what);
+        for (Int i = 0; i < m; ++i) require(finite(A[i + j * lda]), position, what);
 }
-inline void check_output(const double* A, Int m, Int n, int position, const char* what) {
+template <class T>
+void check_output(const T* A, Int m, Int n, int position, const char* what) {
     require(A != nullptr || m == 0 || n == 0, position, what);
 }
 inline void check_ld(Int ld, Int rows, int position, const char* what) {

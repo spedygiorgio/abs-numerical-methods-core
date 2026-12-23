@@ -369,8 +369,8 @@ bool preconditioned_gmres(const Matrix& A, const LxFactors<Real>& f, const Vecto
 
 // True if A seems to be far from singular: cond(A) < 1e12, estimated from the solution of A y = v with v random.
 // Needed because GMRES also solves compatible singular systems, and gives no sign that the solution is not unique.
-inline Vector random_vector(std::size_t n) {       // always the same one: the results can be repeated
-    std::mt19937 gen(20261223);
+inline Vector random_vector(std::size_t n, unsigned which = 0) {       // always the same ones: the results can be repeated
+    std::mt19937 gen(20261223 + which);
     std::normal_distribution<double> normal;
     Vector v(n);
     for (double& t : v) t = normal(gen);
@@ -379,11 +379,17 @@ inline Vector random_vector(std::size_t n) {       // always the same one: the r
 inline double condition_estimate(const Matrix& A, const Vector& y, const Vector& v) {   // A y = v
     return norm(A.data) * norm(y) / norm(v);
 }
+//   One random v can be almost in the range of a singular A by chance (about 1 matrix out of 30000): hence two of them.  The
+// iterations for the second are not taken from the limit, which is meant to stop the hopeless cases.
 template <class Real>
 bool safely_regular(const Matrix& A, const LxFactors<Real>& f, std::size_t& left) {
-    const Vector v = random_vector(A.rows);
-    Vector y;
-    return preconditioned_gmres(A, f, v, 1e-4, left, y) && condition_estimate(A, y, v) < 1e12;
+    for (unsigned which = 0; which < 2; ++which) {
+        const Vector v = random_vector(A.rows, which);
+        Vector y;
+        std::size_t own = A.rows;
+        if (!preconditioned_gmres(A, f, v, 1e-4, which == 0 ? left : own, y) || !(condition_estimate(A, y, v) < 1e12)) return false;
+    }
+    return true;
 }
 
 template <class Real>
@@ -415,19 +421,26 @@ RefinedResult solve_refined_with(const Matrix& A, const Vector& b, const Refined
         // Rounding errors can make a dependent equation look independent, and if the system is compatible the iteration
         // converges all the same.  With a random right-hand side the equations are not compatible, and it cannot
         // converge.  The test is needed only if the factors do not show clearly that the equations are independent.
-        const Vector v = random_vector(A.rows);
-        Vector y = f.solve(v), history;
+        //   One random v can be almost compatible by chance: it happened in about 1 singular matrix out of 30000.  Three
+        // independent ones cost three solutions more, little compared with the factors.
         const double clearly = std::is_same<Real, double>::value ? 1e10 : 1e4;
-        std::size_t iterations = 0;
         RefinedOptions rough = opt;
         rough.tol = 1e-3;                                   // enough to see that the corrections decrease
-        if (!(condition_estimate(A, y, v) < clearly) && !refine(rough, v, y, history, iterations)) {
+        const auto passes = [&](unsigned which) {
+            const Vector v = random_vector(A.rows, which);
+            Vector y = f.solve(v), history;
+            std::size_t iterations = 0;
+            return condition_estimate(A, y, v) < clearly || refine(rough, v, y, history, iterations);
+        };
+        if (!passes(0) || !passes(1) || !passes(2)) {
             out.converged = false;
             if (std::is_same<Real, double>::value) {        // again, with the tolerance of the other methods
                 RefinedOptions wider = opt;
-                wider.dep_tol = 1e-11;
-                const RefinedResult again = solve_refined_with<Real>(A, b, wider);
-                if (again.rank < out.rank) out = again;
+                for (double tol : {1e-11, 1e-9}) {          // rarely the rounding errors are larger than 1e-11
+                    wider.dep_tol = tol;
+                    const RefinedResult again = solve_refined_with<Real>(A, b, wider);
+                    if (again.rank < out.rank) return again;
+                }
             }
             return out;
         }

@@ -326,5 +326,67 @@ int main() {
         try { solve_nonlinear_least_squares(U, {1.0}, o); } catch (const std::invalid_argument&) { thrown = true; }
         check(thrown, "wrong size of the starting point is refused");
     }
+
+    // ---- 10. the second-order term S (second_order) ------------------------------------------------
+    {
+        // The example of the header: J = I, all the elements of S 0.6; F = 1 at x = 0.
+        const std::size_t n = 3;
+        Matrix J(6, n), S(n, n, 0.6);
+        for (std::size_t i = 0; i < n; ++i) J(i, i) = 1.0;
+        const auto P = nlsproblems::quadratic_residual_problem(J, S);
+        const LsSweep both[] = {LsSweep::Frozen, LsSweep::Predicted};
+        for (LsSweep s : both) {
+            // With B = S one sweep from distance h must end at a distance of order h^2.
+            double after[2];
+            for (int k = 0; k < 2; ++k) {
+                const double h = k ? 1e-4 : 1e-3;
+                const Vector x = {h, -0.5 * h, 0.7 * h};
+                NonlinearLsStats st;
+                detail_nls::Evaluator ev{P, 0.0, st, {}, {}};
+                NonlinearLsOptions o = pure(s);
+                detail_nls::SecondOrder so;
+                so.B = S;
+                so.active = so.learnt = true;
+                Vector fx(P.m);
+                ev.f(x, fx);
+                std::vector<Vector> cache;
+                const auto r = detail_nls::sweep(ev, o, x, fx, 0.0, Vector(n, 0.0), cache, &so);
+                after[k] = r.corrected ? norm(r.y) : 1.0;
+            }
+            check(after[0] < 1e-5 && after[1] < 1e-7,
+                  std::string("exact S: no linear term in the error, ") + to_string(s) + " (" + std::to_string(after[1] / 1e-8) + " h^2)");
+            // S learnt during the iterations.
+            NonlinearLsOptions o;
+            o.sweep = s;
+            const auto plain = solve_nonlinear_least_squares(P, {0.1, -0.05, 0.07}, o);
+            o.second_order = true;
+            const auto r = solve_nonlinear_least_squares(P, {0.1, -0.05, 0.07}, o);
+            check(r.converged && std::fabs(r.F - 1.0) < 1e-10 && r.stats.corrected > 0 && 2 * r.stats.sweeps <= plain.stats.sweeps,
+                  std::string("S learnt, ") + to_string(s) + ": " + std::to_string(plain.stats.sweeps) + " -> " + std::to_string(r.stats.sweeps) + " sweeps");
+            // The published problems, all still solved.
+            int solved = 0, total = 0, brown = 0;
+            for (const auto& M : nlsproblems::more_garbow_hillstrom()) {
+                o.max_iter = 1000;
+                const auto q = solve_nonlinear_least_squares(M.prob, M.x0, o);
+                bool ok = false;
+                for (double Fs : M.minima) ok = ok || std::fabs(q.F - Fs) <= 1e-5 * Fs + 1e-16;
+                ++total;
+                solved += ok && q.converged;
+                if (M.name.find("Dennis") != std::string::npos) brown = q.stats.sweeps;
+            }
+            check(solved == total && brown > 0 && brown < 80, std::string("published minima with S, ") + to_string(s) + ": " + std::to_string(solved) + "/" +
+                                       std::to_string(total) + ", Brown-Dennis in " + std::to_string(brown) + " sweeps");
+        }
+        // The other sweeps ignore the option; without derivatives Frozen can still use it.
+        NonlinearLsOptions o;
+        o.second_order = true;
+        o.sweep = LsSweep::Refreshed;
+        check(solve_nonlinear_least_squares(P, {0.1, -0.05, 0.07}, o).stats.corrected == 0, "Refreshed ignores second_order");
+        auto Q = P;
+        Q.jvp = nullptr;
+        o.sweep = LsSweep::Frozen;
+        const auto r = solve_nonlinear_least_squares(Q, {0.1, -0.05, 0.07}, o);
+        check(std::fabs(r.F - 1.0) < 1e-10 && r.stats.corrected > 0, "S learnt from finite differences");
+    }
     return finish();
 }

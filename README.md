@@ -24,7 +24,7 @@ in a few ill-conditioned cases.
 | Optimally conditioned scaling (Spedicato-Yang 1990) | Huang with reprojection, implicit LX | No gain on the methods in use. It recovers many digits only with arbitrary parameters, which remain worse than Huang |
 | Random right-hand side | exact propagation of the covariance | A new capability more than a contest: the law of the solution for any ABS method. Huang gives the smallest total variance; implicit LX 1.3-9 times more (median, random matrices) |
 | Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
-| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems |
+| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122) |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
 | Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`) |
@@ -42,7 +42,7 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
-| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
+| `cpp/src/`, `cpp/include/abspack.h` | compiled library `abspack` with a stable C interface, for use from any language; double and single precision, complex numbers (`docs/C_API.md`). The Python package `abspack`, built on it, is in [abs-numerical-methods-python](https://github.com/spedygiorgio/abs-numerical-methods-python) |
 
 ## The C++ library (`cpp/`)
 
@@ -162,6 +162,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `explicit_inequalities.hpp` | **all** the solutions of `A x <= b` (m <= n, full rank) with a formula, and the LP `max c^T x` on that set without iterations (Esmaeili, Mahdavi-Amiri, Spedicato 2004) |
 | `linear_inequalities.hpp` | a point with `A x = b`, `C x <= d`, any size and rank, or a certificate that none exists (after Pang, Spedicato, Xia, Wang 2007). Results of the two headers in `docs/LINEAR_INEQUALITIES.md` |
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
+| `simplex_lx.hpp` | simplex method on the Abaffian of implicit LX (`solve_simplex`): upper bounds, proofs of infeasibility and unboundedness, restart after a change of the data (`SimplexLx`). Results in `docs/SIMPLEX_LX.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
 | `truncated.hpp` | ABS methods that keep only the last K directions (`solve_truncated`): K = 1 gives Kaczmarz, Gauss-Seidel and De la Garza, K = n the direct methods. Results in `docs/TRUNCATED.md` |
@@ -219,7 +220,9 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_quasi_newton`: same iterates as the plain methods near a solution, ||F|| never increases, singular Jacobian at the start, no solution, regions where F is not defined.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
-* `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
+* `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems, second-order term exact and learnt.
+* `test_number_types`: the C interface in single precision and with complex numbers, each result against the conditions that define it.
+* `test_simplex`: against the enumeration of all the vertices and the interior point method, proofs checked on the data, Abaffian after the updates = ABS engine, cycling and degenerate problems, sequences of problems.
 * `test_randomised`: randomised ABS methods against the ABS engine with the same scaling vectors, textbook randomised Kaczmarz and Craig; finite termination for any shape and rank.
 * `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_plss`: PLSS equals a scaled ABS method.
@@ -526,7 +529,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 - Sparse: KKT systems with sparse constraints in limited memory (plan C3).
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
-- Nonlinear least squares: quasi-Newton correction of the second-order term, variable ordering (see `docs/NONLINEAR_LEAST_SQUARES.md`).
+- Nonlinear least squares: a sparse version, constraints (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
 - Possible Rust port, or bindings on the C interface like those for [Python](https://github.com/spedygiorgio/abs-numerical-methods-python) and [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat).
 

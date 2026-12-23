@@ -1,4 +1,8 @@
 absp_blas
+absp_clstsq
+absp_cminnorm
+absp_cnullspace
+absp_csolve
 absp_dfeasible
 absp_dkkt
 absp_dkrylov
@@ -30,5 +34,13 @@ absp_integers_size
 absp_integers_text
 absp_isolve
 absp_last_error
+absp_slstsq
+absp_sminnorm
+absp_snullspace
+absp_ssolve
 absp_status_string
 absp_version
+absp_zlstsq
+absp_zminnorm
+absp_znullspace
+absp_zsolve

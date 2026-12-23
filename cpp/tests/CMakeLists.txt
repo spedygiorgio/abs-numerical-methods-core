@@ -17,6 +17,7 @@ foreach(name
     test_nonlinear_multistep
     test_nonlinear_difference
     test_nonlinear_robust
+    test_simplex
     test_randomised
     test_truncated
     test_banded
@@ -76,6 +77,11 @@ add_test(NAME test_c_api COMMAND test_c_api)
 add_executable(test_robustness test_robustness.cpp)
 target_link_libraries(test_robustness absla abspack)
 add_test(NAME test_robustness COMMAND test_robustness)
+
+# Single precision and complex numbers in the C interface.
+add_executable(test_number_types test_number_types.cpp)
+target_link_libraries(test_number_types absla abspack)
+add_test(NAME test_number_types COMMAND test_number_types)
 
 # The exported symbols must be exactly those listed in abi/abspack-2.symbols (ELF systems only).
 if(BUILD_SHARED_LIBS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_NM)

@@ -22,7 +22,7 @@ eps / 1e-5 = 2e-11 e supera la soglia di 1e-11: il rumore viene preso per un'equ
 
 Alzare la soglia sposta il problema sulle matrici mal condizionate. Il rimedio è l'**ordine**: una parte nuova
 piccola è spesso un caso dovuto all'ordine. L'equazione aspetta che siano elaborate tutte le altre, poi viene
-riesaminata con soglie via via minori (`kDeferLx` in `cpp/src/kernels.cpp`). Così le equazioni
+riesaminata con soglie via via minori (`defer_lx` in `cpp/src/scalar.hpp`). Così le equazioni
 con una parte nuova grande vengono prima, e il rumore che arriva a quelle dubbie resta piccolo.
 
 Per Huang la parte nuova può solo diminuire, perché la proiezione è ortogonale. Per l'implicit LX la proiezione è
@@ -58,6 +58,20 @@ millisecondi (mediana di 40):
 | 800 x 1600 | 4,5 | 5,7-6,0 |
 
 L'errore dei flussi diventa quindi raro, ma non impossibile. Chi ha già tutte le equazioni usi `absp_dsolve`.
+
+**Precisione singola** (dalla 2.2.0). L'eps è 5e8 volte più grande e le soglie sono state misurate di nuovo, su matrici casuali reali e
+complesse di rango ridotto e di rango pieno. Il rumore dell'implicit LX cresce con il numero dei passi, quello di Huang quasi
+no, perché ripete le proiezioni:
+
+| ranghi sbagliati, matrici reali di rango ridotto | LX, 1e-5 | 1e-4 | 3e-4 | 1e-3 | Huang, 1e-5 | 3e-5 |
+|---|---|---|---|---|---|---|
+| n = 30, 1000 matrici | 0 | 0 | 0 | 0 | 0 | 0 |
+| n = 100, 150 matrici | 4 | 0 | 0 | 0 | 0 | 0 |
+| n = 300, 12 matrici | 11 | 1 | 0 | 0 | 0 | 0 |
+
+Con n = 1200, due sole matrici per caso, l'LX sbaglia ancora qualche rango a 3e-4 e, su matrici complesse, a 1.2e-3. Da qui le soglie
+predefinite: 2e-6 min(m,n), almeno 2e-5, per l'LX; 3e-5 per Huang. Il prezzo è che una matrice di rango pieno con condizionamento sopra
+circa 1e4 può essere dichiarata di rango incompleto: per quelle serve la doppia precisione, o `dep_tol` più piccolo.
 
 ## 3. Gli altri difetti corretti
 
