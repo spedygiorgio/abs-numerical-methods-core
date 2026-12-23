@@ -40,6 +40,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang |
 | `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |
 | `absp_dnonlinear_lstsq` (2.2) | minimise `||f(x)||^2` | orthogonally scaled ABS, Levenberg-Marquardt; see `NONLINEAR_LEAST_SQUARES.md` |
+| `absp_dminimize` (2.2) | minimise a smooth `f(x)` with `A x = b`, `C x <= d` | active set, quasi-Newton on Xia's Abaffian; see `XIA_FEASIBLE_DIRECTIONS.md` |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
 Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, and those marked 2.2 from 2.2.0, `>= 20200`.
@@ -92,6 +93,28 @@ absp_dstream_solution(s, x, NULL);
 Only the equations accepted as new are held and numbered. A redundant one is forgotten: if it can become
 independent later, because another one is removed or changed, the caller must add it again.
 
+### A general function with linear constraints
+
+`absp_dminimize` minimises any smooth function under the constraints of `absp_dqp`. The gradient is optional:
+
+```c
+int f(const double *x, double *value, double *gradient, void *data) {   /* entropy; not defined for x_j <= 0 */
+    int j;
+    for (*value = 0, j = 0; j < 3; ++j) *value += x[j] > 0 ? x[j] * log(x[j]) : NAN;
+    return 0;                                                           /* gradient is NULL: derivatives = 0 */
+}
+double A[] = {1, 1, 1}, one = 1, x[] = {0.2, 0.3, 0.5};                 /* x_0 + x_1 + x_2 = 1;  the result is 1/3, 1/3, 1/3 */
+absp_dminimize(3, 1, 0, f, 0, NULL, A, 1, &one, NULL, 1, NULL, x, 0, 0, x, NULL, NULL, NULL, NULL, NULL);
+```
+
+### All the solutions of `A x <= b`
+
+If `A` is m x n with independent rows (so m <= n) every solution of `A x <= b` is `x = R (b - s) + Z q`, with any `s >= 0` and any `q`
+(Esmaeili, Mahdavi-Amiri and Spedicato 2004). `s` is the vector of the slacks `b - A x`. There is no special function, because two calls give `R` and `Z`:
+
+* `R`, a right inverse of `A`: `absp_dminnorm` (or `absp_dsolve`) with the identity matrix of order m as right-hand side;
+* `Z`, a basis of the null space: `absp_dnullspace`.
+
 ### Integers of any size
 
 `absp_isolve` and `absp_ihermite` take 64-bit integers, but their results may be larger, even for small data: the last
@@ -143,7 +166,7 @@ methods, 10 times the tolerance).
 
 ### Functions of the caller
 
-`absp_dkrylov`, `absp_dnonlinear` and `absp_dnonlinear_lstsq` call functions of the program that uses them. Each returns 0 to go on and
+`absp_dkrylov`, `absp_dnonlinear`, `absp_dnonlinear_lstsq` and `absp_dminimize` call functions of the program that uses them. Each returns 0 to go on and
 another number to stop, and receives an address `data` that the library does not touch:
 
 ```c

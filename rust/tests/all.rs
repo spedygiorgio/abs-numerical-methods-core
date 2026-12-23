@@ -244,3 +244,23 @@ fn integers() {
     assert_eq!(l.digits(0, 0), "1");
     assert_eq!(l.digits(1, 1), (4294967291i128 * 4294967279 - 1).to_string());
 }
+
+#[test]
+fn minimum_under_constraints() {
+    // Rosenbrock's valley with x_0 <= 0.5
+    let (none, c) = (Matrix::from_columns(0, 2, vec![]), Matrix::from_rows(&[[1.0, 0.0]]));
+    let s = Constraints { a: &none, b: &[], c: &c, d: &[0.5] };
+    let f = |x: &[f64]| 100.0 * (x[1] - x[0] * x[0]).powi(2) + (1.0 - x[0]).powi(2);
+    let r = minimize(f, s, &[-1.2, 1.0], 0.0, 0).unwrap();
+    assert!(distance(&r.x, &[0.5, 0.25]) < 1e-5 && (r.value - 0.25).abs() < 1e-9 && (r.z[0] - 1.0).abs() < 1e-3);
+    let with_gradient = |x: &[f64], g: &mut [f64]| {
+        let t = x[1] - x[0] * x[0];
+        g.copy_from_slice(&[-400.0 * t * x[0] - 2.0 * (1.0 - x[0]), 200.0 * t]);
+        f(x)
+    };
+    let exact = minimize_with_gradient(with_gradient, s, &[-1.2, 1.0], 0.0, 0).unwrap();
+    assert!(distance(&exact.x, &r.x) < 1e-5 && exact.evaluations < r.evaluations);
+    let e = minimize(|x| x[0], s, &[0.0, 0.0], 0.0, 0).unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unbounded);
+    assert!(std::panic::catch_unwind(|| minimize(|_| panic!("mine"), s, &[0.0, 0.0], 0.0, 0)).is_err());
+}

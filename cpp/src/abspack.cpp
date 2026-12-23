@@ -140,24 +140,6 @@ int nullspace(Int m, Int n, const T* A, Int lda, double dep_tol, T* Z,
     });
 }
 
-// ---- constraints A x = b, C x <= d, shared by absp_dqp and absp_dfeasible ----------------------------
-
-// `first` is the position of A in the argument list; b, C, ldc, d, tol, dep_tol, max_iter follow in this order.
-void check_constraints(Int n, Int m, Int k, const double* A, Int lda, const double* b, const double* C, Int ldc,
-                       const double* d, double tol, double dep_tol, int first) {
-    require(n >= 0, 1, "n must be >= 0");
-    require(m >= 0, 2, "m must be >= 0");
-    require(k >= 0, 3, "k must be >= 0");
-    check_ld(lda, m, first + 1, "lda must be >= max(1,m)");
-    check_ld(ldc, k, first + 4, "ldc must be >= max(1,k)");
-    check_input(A, m, n, lda, first, "A is NULL or contains NaN or infinity");
-    check_input(b, m, 1, m, first + 2, "b is NULL or contains NaN or infinity");
-    check_input(C, k, n, ldc, first + 3, "C is NULL or contains NaN or infinity");
-    check_input(d, k, 1, k, first + 5, "d is NULL or contains NaN or infinity");
-    require(!std::isnan(tol), first + 6, "tol is NaN");
-    require(!std::isnan(dep_tol), first + 7, "dep_tol is NaN");
-}
-
 // ---- random right-hand side ---------------------------------------------------------------------
 
 // Reads a covariance matrix (k x k) and checks it.  NULL means zero.
@@ -473,22 +455,15 @@ int absp_dqp(absp_int n, absp_int m, absp_int k, const double* G, absp_int ldg, 
              absp_int lda, const double* b, const double* C, absp_int ldc, const double* d, double tol,
              double dep_tol, absp_int max_iter, double* x, double* y, double* z, absp_int* iterations) {
     return guarded([&] {
-        check_constraints(n, m, k, A, lda, b, C, ldc, d, tol, dep_tol, 7);
+        check_constraints(n, m, k, A, lda, b, C, ldc, d, 7);
+        require(!std::isnan(tol), 13, "tol is NaN");
+        require(!std::isnan(dep_tol), 14, "dep_tol is NaN");
         check_ld(ldg, n, 5, "ldg must be >= max(1,n)");
         check_input(G, n, n, ldg, 4, "G is NULL or contains NaN or infinity");
         check_input(g, n, 1, n, 6, "g is NULL or contains NaN or infinity");
         check_output(x, n, 1, 16, "x is NULL");
 
-        absla::LinearConstraints rows;
-        rows.A = absla::Matrix(static_cast<std::size_t>(m + k), static_cast<std::size_t>(n));
-        rows.b.resize(static_cast<std::size_t>(m + k));
-        rows.equalities = static_cast<std::size_t>(m);
-        for (Int j = 0; j < n; ++j) {
-            for (Int i = 0; i < m; ++i) rows.A(i, j) = A[i + j * lda];
-            for (Int i = 0; i < k; ++i) rows.A(m + i, j) = -C[i + j * ldc];
-        }
-        for (Int i = 0; i < m; ++i) rows.b[i] = b[i];
-        for (Int i = 0; i < k; ++i) rows.b[m + i] = -d[i];
+        const absla::LinearConstraints rows = constraint_rows(n, m, k, A, lda, b, C, ldc, d);
         absla::Vector h(static_cast<std::size_t>(n));
         for (Int j = 0; j < n; ++j) h[j] = -g[j];
         absla::QpOptions opt;
@@ -522,7 +497,9 @@ int absp_dfeasible(absp_int n, absp_int m, absp_int k, const double* A, absp_int
                    const double* C, absp_int ldc, const double* d, double tol, double dep_tol, absp_int max_iter,
                    double* x, double* y, double* z, double* violation) {
     return guarded([&] {
-        check_constraints(n, m, k, A, lda, b, C, ldc, d, tol, dep_tol, 4);
+        check_constraints(n, m, k, A, lda, b, C, ldc, d, 4);
+        require(!std::isnan(tol), 10, "tol is NaN");
+        require(!std::isnan(dep_tol), 11, "dep_tol is NaN");
         check_output(x, n, 1, 13, "x is NULL");
         absla::InequalityOptions opt;
         if (tol > 0) opt.tol = tol;

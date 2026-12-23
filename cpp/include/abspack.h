@@ -485,10 +485,11 @@ typedef int (*absp_dequations)(absp_int i, const double *x, double *out, void *d
  *   whole      0: f and jacobian are called with i >= 0, one equation at a time.
  *              1: they are called with i = -1.  Simpler, but the whole F is computed even when one equation is
  *                 needed.  The latest values are remembered, so that no point is computed twice in a row.
+ *                 ABSP_NL_QUASI_NEWTON then takes all the equations at the same point (Broyden's method).
  *   jacobian   may be NULL: derivatives by differences.  ABSP_NL_IMPLICIT_LU and ABSP_NL_HUANG need half of
  *              the differences of Newton's method when f is called one equation at a time.
  *   safeguards 1 (recommended): the equations are ordered by nonlinearity and the steps are shortened so
- *              that ||F|| decreases; for ABSP_NL_QUASI_NEWTON, the Jacobian is computed again when ||F|| grows.
+ *              that ||F|| decreases; ABSP_NL_QUASI_NEWTON computes the Jacobian again when that is not enough.
  *              0: the method as published, fast near a solution and unpredictable far from it.
  *   tol        solved when max |f_i(x)| <= tol.  tol <= 0 means 1e-10.  It is an ABSOLUTE value: write the
  *              equations in units that make it sensible.
@@ -530,6 +531,38 @@ ABSP_API int absp_dnonlinear_lstsq(int method, absp_int m, absp_int n,
                                    absp_dresiduals f, int derivatives, void *data,
                                    const double *x0, double tol, absp_int max_iter,
                                    double *x, double *sum_squares, absp_int *iterations, absp_int *evaluations);
+
+/* f(x), and its gradient (n numbers) unless gradient is NULL.  Where f is not defined it can be answered with NaN: the step
+ * is then shortened. */
+typedef int (*absp_dobjective)(const double *x, double *f, double *gradient, void *data);
+
+/* Minimise a smooth function of n unknowns under linear constraints, starting from x0:
+ *        minimise f(x)   subject to   A x = b ,  C x <= d
+ * by an active-set method whose directions are given by Xia's form of the Abaffian, with quasi-Newton (BFGS)
+ * updates: about n^2 operations per iteration, besides the calls of f.
+ *   derivatives  1: the callback computes the gradient.  0: it is called with gradient = NULL only, 2 n + 1 times per point;
+ *                the differences leave the constraints by up to 1e-5 of the largest |x_j|.  Otherwise all the points at which f is
+ *                called satisfy the constraints, apart from rounding errors.
+ *   A, b, C, d   as in absp_dqp; m and k may be 0.  Redundant rows are accepted.
+ *   x0           needs not satisfy the constraints: the nearest point that does is used instead.
+ *   tol          (<= 0 means 1e-7) stationary when max |grad f + A'y + C'z| <= tol max |grad f|, or when the decrease of f still
+ *                expected is below tol^2 |f|.  So the answer does not depend on the units of f and x.
+ *   max_iter     <= 0 means 200 + 20 (n + k).
+ *   x            receives the last point, which satisfies the constraints.  x and x0 may be the same array.
+ *   y, z         (m and k elements, may be NULL) receive the multipliers: grad f + A'y + C'z = 0, z >= 0, z_i = 0 where
+ *                C x < d.
+ *   value        f(x);  value, iterations and evaluations (calls of f) may be NULL.
+ * The point found is stationary, usually a LOCAL minimum.
+ * ABSP_INCOMPATIBLE: no point satisfies the constraints (absp_dfeasible gives a proof); x, y, z, value are NaN.
+ * ABSP_UNBOUNDED: f decreases without limit starting from x.
+ * ABSP_NOT_CONVERGED: absp_last_error() says why.  ABSP_STOPPED: the callback asked to stop; nothing is written. */
+ABSP_API int absp_dminimize(absp_int n, absp_int m, absp_int k,
+                            absp_dobjective f, int derivatives, void *data,
+                            const double *A, absp_int lda, const double *b,
+                            const double *C, absp_int ldc, const double *d,
+                            const double *x0, double tol, absp_int max_iter,
+                            double *x, double *y, double *z, double *value,
+                            absp_int *iterations, absp_int *evaluations);
 
 /* ---- integer systems, exact ----------------------------------------------------------------- */
 

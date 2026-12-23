@@ -9,7 +9,7 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
 returned "not converged" (see "Additions").
 
-**C interface**, 18 new functions. Six give methods that so far existed only in C++, twelve other types of number
+**C interface**, 19 new functions. Seven give methods that so far existed only in C++, twelve other types of number
 
 * `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
   equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
@@ -18,6 +18,7 @@ returned "not converged" (see "Additions").
 * `absp_dsparse_kkt`: sparse quadratic programming with few equality constraints.
 * `absp_dnonlinear`: systems of nonlinear equations.
 * `absp_dnonlinear_lstsq`: nonlinear least squares.
+* `absp_dminimize`: minimum of a general smooth function under linear equations and inequalities.
 * `absp_ssolve`, `absp_sminnorm`, `absp_slstsq`, `absp_snullspace` in single precision, and the same with `c` (single complex) and `z`
   (double complex).
 * New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
@@ -58,6 +59,9 @@ returned "not converged" (see "Additions").
 * `gmres` returned NaN for some singular matrices.
 * The nonlinear solvers took a point where all the equations are NaN (for example the logarithm of a negative number)
   for a solution. Now it counts as a point to avoid.
+* `minimize_linear_constraints`, Xia's method: the stopping test no longer depends on the units. With gradients of about 1e-12 it accepted
+  the starting point, and with |x| of about 1e-9 it could hold constraints that were not active and return a wrong minimum as a success. Its
+  line search accepts points where the function is not defined. New results `Undefined` and `NoStart`.
 * New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
 * `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
   poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
