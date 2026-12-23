@@ -6,6 +6,20 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## 2.2.0 (not released yet)
 
+The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
+returned "not converged" (see "Additions").
+
+**C interface**, 6 new functions: methods that so far existed only in C++
+
+* `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
+  equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
+* `absp_dsparse_krylov`, `absp_dkrylov`: CG, GMRES, LSQR, Craig and their ABS forms, for a sparse matrix or for one known only through its
+  products with vectors. The residual is computed again from the solution before declaring success.
+* `absp_dsparse_kkt`: sparse quadratic programming with few equality constraints.
+* `absp_dnonlinear`: systems of nonlinear equations.
+* `absp_dnonlinear_lstsq`: nonlinear least squares.
+* New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
+
 **Additions**
 
 * `absp_dlp` recognises problems without a solution. It returns `ABSP_INCOMPATIBLE` when no point satisfies the constraints and the
@@ -29,6 +43,17 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   rounding error.
 * `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
   depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
+
+**`absla` headers**
+
+* `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`):
+  the residual was compared with the projection of `g` alone, which is then zero.
+* The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned
+  problems they could diverge until overflow and return NaN.
+* `gmres` returned NaN for some singular matrices.
+* The nonlinear solvers took a point where all the equations are NaN (for example the logarithm of a negative number)
+  for a solution. Now it counts as a point to avoid.
+* New fields `IterativeResult::indefinite` and `SparseKktResult::indefinite`.
 
 ## 2.1.0
 
