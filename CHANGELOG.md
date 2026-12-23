@@ -52,6 +52,9 @@ returned "not converged" (see "Additions").
 
 **`absla` headers**
 
+* `smith.hpp`: Smith normal form of an integer matrix by the scaled extended integer ABS algorithm (Golpar-Raboky and
+  Mahdavi-Amiri 2012), and integer solutions of x^T B y = b. The conjecture on which the paper's Algorithm 5 rests is false
+  in about 4 cases in 10,000: the result is checked and computed in another way when needed (`docs/SMITH_NORMAL_FORM.md`).
 * `solve_kkt_projected_cg` could go on until `max_iter` when `g` is a combination of the constraints (for example `g = 0`):
   the residual was compared with the projection of `g` alone, which is then zero.
 * The ABS forms of the iterative methods return the best point met when they do not converge. On very ill-conditioned

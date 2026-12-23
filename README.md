@@ -27,7 +27,7 @@ in a few ill-conditioned cases.
 | Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122) |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
-| Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`) |
+| Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`). Smith form: 350 times slower than PARI at n = 20 (`docs/SMITH_NORMAL_FORM.md`) |
 
 The details, with the measurements, are in the sections below and in `docs/`.
 
@@ -178,6 +178,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `nonlinear_difference.hpp` | nonlinear ABS **without derivatives** (`solve_difference_abs`): Schmidt-Hoyer and Jeney classes (N4-N6 of the 2007 survey), n(n+1)/2 differences per sweep, multistep form |
 | `nonlinear_least_squares.hpp` | **nonlinear least squares** min f^T f (`solve_nonlinear_least_squares`): orthogonally scaled ABS sweeps, with Gauss-Newton and Levenberg-Marquardt as the reference variant of the same code. Automatic derivatives in `forward_ad.hpp`, test problems in `nonlinear_ls_problems.hpp`. Results in `docs/NONLINEAR_LEAST_SQUARES.md` |
 | `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
+| `smith.hpp` | **Smith normal form** V^T A U = S of an integer matrix by the scaled extended integer ABS algorithm of Golpar-Raboky and Mahdavi-Amiri (2012), and the quadratic equation x^T B y = b. Results in `docs/SMITH_NORMAL_FORM.md` |
 | `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
 
 All code is commented for readers who do not know the ABS literature.
@@ -236,6 +237,7 @@ All code is commented for readers who do not know the ABS literature.
   non-normal right-hand side, redundant equations, minimum variance of Huang, conditional laws against the textbook formulas.
 * `test_two_step`: step i solves 2i equations, equality with the scaled ABS class and with block Huang (block 2), zero residuals, dependent rows, operation count.
 * `test_diophantine`: exact integer solutions against the classical criterion of the minors, integer bases, uniqueness of the Hermite form, the counterexample to Egerváry's claim, examples of the 2021 factorization paper.
+* `test_smith`: Smith normal form against the gcds of the minors, unimodular V and U by cofactors, example 7.1 of the 2012 paper, the quadratic equation x^T B y = b.
 * `test_robustness`: data in extreme units, hidden rank, singular and contradictory systems, sequences of changes, constraints; every
   answer is checked by itself, not against another program (`docs/ROBUSTNESS.md`).
 * `test_abs`, `test_generic`: earlier regression tests.
