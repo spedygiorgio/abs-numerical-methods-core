@@ -144,7 +144,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
-| `iterative_refinement.hpp` | **solutions correct to about 15 digits** for the numbers given, up to condition numbers of about 1e14: `solve_refined` (systems), `least_squares_refined` (least squares and minimum norm). Factors in `float` or `double`, residual in twice the working precision. Results in `docs/ITERATIVE_REFINEMENT.md` |
+| `iterative_refinement.hpp` | **solutions correct to about 15 digits** for the numbers given, up to condition numbers of about 1e14: `solve_refined` (systems), `least_squares_refined` (least squares and minimum norm). Factors in `float` or `double`, residual in twice the working precision, GMRES before new factors in `double`. Results in `docs/ITERATIVE_REFINEMENT.md` |
 | `implicit_qr.hpp` | compact implicit QR for least squares, with reprojection of search and scaling vectors, the Gram-Schmidt form of 1989 and minimum-norm solutions. Results in `docs/IMPLICIT_QR_BLOCK_HUANG.md` |
 | `block_huang.hpp` | block modified Huang, `double` or `float`, optional OpenMP. Results in the same document |
 | `two_step.hpp` | two equations per step (`solve_two_step`), after Amini et al. 2004 (rank-two update) and Asadbeigi et al. 2017, with a stable rotation in place of the residual scaling. Results in `docs/TWO_STEP.md` |

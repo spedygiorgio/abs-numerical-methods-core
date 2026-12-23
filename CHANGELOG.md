@@ -57,6 +57,11 @@ returned "not converged" (see "Additions").
 * `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
   poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
   (`docs/NONLINEAR_ROBUST.md`).
+* `absla::solve_refined`: a singular matrix could be taken for a regular one, with a wrong rank and `converged = true`
+  (189 cases in 4000 integer matrices of rank n-1).
+* `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before
+  factorising again in `double`. Up to about half the time if few singular values are small, about 10% more otherwise
+  (`docs/ITERATIVE_REFINEMENT.md`).
 
 ## 2.1.0
 
