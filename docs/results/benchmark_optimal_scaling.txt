@@ -1,0 +1,60 @@
+# benchmark_optimal_scaling (cmake -DABSLA_NATIVE=ON), OMP_NUM_THREADS=1, Intel(R) Xeon(R) Processor @ 2.30GHz
+
+Table 1. Relative error of x, n = 100, median of 11 systems
+  cond(B): update matrix of the plain form.  'old step': optimally conditioned, but with the
+  step length of the original equation
+
+  cond(A) = 1e+02, LU with partial pivoting 6.7e-15
+                                         cond(B)     plain   reproj.  old step   optimal cond(B) - 1
+  Huang                                  1.0e+04   2.0e-14   5.7e-15   5.2e-15   6.7e-15     8.7e-15
+  implicit LX (column pivoting)          1.0e+02   9.6e-15   9.6e-15   2.4e-14   1.5e-14     9.8e-14
+  implicit LU                            1.0e+02   2.5e-13   2.5e-13   5.6e-11   1.6e-11     3.5e-09
+  orthogonally scaled (implicit QR)      9.9e+02   5.6e-15   5.6e-15   4.8e-15   6.5e-15     1.4e-13
+  oblique Huang, cos = 0.9               1.3e+02   5.9e-13   1.9e-14   2.1e-14   1.1e-14     9.5e-15
+  oblique Huang, cos = 0.5               3.6e+02   5.2e-05   2.5e-06   3.0e-06   2.5e-06     2.4e-14
+  z = w random                           4.2e+04   1.1e-11   1.2e-10   6.2e-11   3.4e-11     8.3e-10
+
+  cond(A) = 1e+06, LU with partial pivoting 1.4e-11
+                                         cond(B)     plain   reproj.  old step   optimal cond(B) - 1
+  Huang                                  1.0e+12   2.4e-07   1.7e-11   1.9e-11   3.8e-11     4.1e-11
+  implicit LX (column pivoting)          1.0e+06   2.8e-11   2.8e-11   4.0e-11   5.2e-11     1.4e-10
+  implicit LU                            1.0e+06   6.8e-10   6.8e-10   1.0e-07   3.2e-09     6.1e-07
+  orthogonally scaled (implicit QR)      3.7e+10   1.8e-11   1.8e-11   1.4e-11   2.0e-11     2.3e-06
+  oblique Huang, cos = 0.9               1.3e+06   1.2e+08   2.0e+06   2.9e+06   7.7e+02     4.1e-11
+  oblique Huang, cos = 0.5               3.2e+06   4.1e+12   6.4e+10   7.0e+10   3.9e+07     5.7e-11
+  z = w random                           2.1e+08   3.3e-08   1.9e-07   4.7e-08   1.4e-09     1.9e-07
+
+  cond(A) = 1e+10, LU with partial pivoting 7.4e-08
+                                         cond(B)     plain   reproj.  old step   optimal cond(B) - 1
+  Huang                                  1.9e+18   6.9e-01   1.1e-07   1.2e-07   2.9e-07     2.9e-07
+  implicit LX (column pivoting)          1.0e+10   1.7e-07   1.7e-07   2.0e-07   4.1e-07     7.1e-07
+  implicit LU                            1.0e+10   5.6e-06   5.6e-06   6.4e-04   9.8e-06     9.0e-04
+  orthogonally scaled (implicit QR)      2.2e+18   1.4e-07   1.4e-07   1.1e-07   1.3e-07     1.5e+04
+  oblique Huang, cos = 0.9               1.3e+10   2.4e+15   7.3e+12   6.5e+12   3.9e+05     3.2e-07
+  oblique Huang, cos = 0.5               2.9e+10   6.6e+15   2.0e+14   4.0e+14   1.4e+07     4.1e-07
+  z = w random                           1.7e+12   2.0e-04   1.3e-03   1.9e-04   5.7e-06     3.2e-04
+
+  cond(A) = 1e+13, LU with partial pivoting 7.0e-05
+                                         cond(B)     plain   reproj.  old step   optimal cond(B) - 1
+  Huang                                  4.4e+18   5.3e+00   9.9e-05   8.3e-05   2.9e-04     3.1e-04
+  implicit LX (column pivoting)          1.0e+13   1.5e-04   1.5e-04   1.8e-04   3.6e-04     6.3e-04
+  implicit LU                            1.0e+13   3.6e-03   3.6e-03   1.7e-01   5.3e-03     7.8e-02
+  orthogonally scaled (implicit QR)      1.7e+24   9.1e-05   9.1e-05   8.3e-05   1.2e-04     9.7e+15
+  oblique Huang, cos = 0.9               1.3e+13   2.8e+18   1.9e+16   2.8e+16   1.0e+06     2.7e-04
+  oblique Huang, cos = 0.5               2.9e+13   4.5e+17   1.2e+16   7.0e+15   4.1e+05     3.4e-04
+  z = w random                           1.5e+15   1.4e-01   4.9e+00   2.4e-01   3.0e-03     1.3e-01
+
+Table 2. cond(B) = 1 does not bound the Abaffian: n = 100, cond(A) = 1e6
+  largest values over the steps n/2, 3n/4, 9n/10, n - 2, n - 1; ||x_i|| relative to the solution
+  cos(w, s)   cond(B) - 1    ||H_i||    ||x_i||    error x  error min. norm
+  1               3.8e-11    1.0e+00    1.0e+00    3.4e-11          3.4e-11
+  0.99            3.5e-11    1.0e+00    1.3e+15    1.4e+00          3.4e-11
+  0.9             3.6e-11    1.2e+00    8.6e+17    7.7e+02          3.4e-11
+  0.5             5.2e-11    3.5e+00    4.2e+22    3.9e+07          3.4e-11
+  0.1             8.9e-10    4.8e+01    7.0e+16    2.4e+03          3.4e-11
+
+Table 3. Seconds, Huang's parameters, n = 400 (best of 3)
+  solve_limited_memory, no reprojection           0.069
+  solve_limited_memory, reprojection              0.140
+  solve_optimally_conditioned                     0.149
+  solve_block_huang (modified Huang)              0.029
