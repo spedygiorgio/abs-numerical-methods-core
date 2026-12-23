@@ -1,106 +1,109 @@
-# Robustezza: che cosa è stato controllato, trovato e corretto
+# Robustness: what was checked, found and corrected
 
-Dicembre 2026, prima della versione 2.1.0. L'obiettivo era trovare le risposte sbagliate date come buone, l'errore
-peggiore per una libreria numerica. Il test permanente è `cpp/tests/test_robustness.cpp`: 175 controlli, 96 dei
-quali falliscono sul codice precedente.
+December 2026, before version 2.1.0. The goal was to find wrong answers returned as good ones, the worst error a
+numerical library can make. The permanent test is `cpp/tests/test_robustness.cpp`: 175 checks, 96 of which fail on
+the previous code.
 
-## 1. Come
+## 1. How
 
-- **Test casuali.** Matrici piccole a coefficienti interi, con equazioni ripetute, nulle o contraddittorie. Per gli
-  interi la risposta giusta è nota senza arrotondamenti, oppure la soluzione si verifica da sola: una soluzione
-  ottima ha i moltiplicatori, un sistema impossibile ha la sua prova.
-- **Unità di misura.** Moltiplicare i dati per 1e-300 ... 1e300 non deve cambiare la risposta.
-- **Matrici di rango noto**, prodotto di due matrici casuali, fino a 600 x 600.
-- **Analisi statica** (gcc, clang-tidy, cppcheck): nessun errore reale. **Sanitizer** di memoria e di comportamento
-  indefinito: nessun errore. **Copertura**: i test eseguono il 98% delle righe.
+- **Random tests.** Small matrices with integer entries, with repeated, zero or contradictory equations. For
+  integers the right answer is known without rounding, or the solution checks itself: an optimal solution comes
+  with its multipliers, an impossible system with its proof.
+- **Units of measure.** Multiplying the data by 1e-300 ... 1e300 must not change the answer.
+- **Matrices of known rank**, the product of two random matrices, up to 600 x 600.
+- **Static analysis** (gcc, clang-tidy, cppcheck): no real error. **Sanitizers** for memory and undefined behaviour:
+  no error. **Coverage**: the tests execute 98% of the lines.
 
-## 2. Il rango
+## 2. The rank
 
-Il difetto più importante. Un'equazione è dipendente quando la sua parte nuova è minore di `dep_tol` volte la sua
-norma. Se però una delle equazioni precedenti aveva una parte nuova di 1e-5, il rumore delle successive vale circa
-eps / 1e-5 = 2e-11 e supera la soglia di 1e-11: il rumore viene preso per un'equazione e la soluzione è sbagliata.
+The most important defect. An equation is dependent when its new part is smaller than `dep_tol` times its norm. But
+if one of the previous equations had a new part of 1e-5, the noise of the following ones is about
+eps / 1e-5 = 2e-11 and exceeds the threshold of 1e-11: the noise is taken for an equation and the solution is wrong.
 
-Alzare la soglia sposta il problema sulle matrici mal condizionate. Il rimedio è l'**ordine**: una parte nuova
-piccola è spesso un caso dovuto all'ordine. L'equazione aspetta che siano elaborate tutte le altre, poi viene
-riesaminata con soglie via via minori (`defer_lx` in `cpp/src/scalar.hpp`). Così le equazioni
-con una parte nuova grande vengono prima, e il rumore che arriva a quelle dubbie resta piccolo.
+Raising the threshold moves the problem to ill-conditioned matrices. The remedy is the **order**: a small new part
+is often an accident of the order. The equation waits until all the others have been processed, then it is examined
+again with smaller and smaller thresholds (`defer_lx` in `cpp/src/scalar.hpp`). In this way the equations with a
+large new part come first, and the noise that reaches the doubtful ones stays small.
 
-Per Huang la parte nuova può solo diminuire, perché la proiezione è ortogonale. Per l'implicit LX la proiezione è
-obliqua e la parte nuova può anche crescere. Il codice non presuppone che diminuisca: ogni equazione viene accettata
-o scartata secondo la parte nuova che ha in quel momento. Che questo basti è una misura (sotto), non un teorema.
+For Huang the new part can only decrease, because the projection is orthogonal. For the implicit LX the projection
+is oblique and the new part can also grow. The code does not assume that it decreases: every equation is accepted or
+discarded according to the new part it has at that moment. That this is enough is a measurement (below), not a
+theorem.
 
-Ranghi sbagliati su matrici casuali n x n di rango 2n/3, con la soglia predefinita:
+Wrong ranks on random n x n matrices of rank 2n/3, with the default threshold:
 
-| n | prima, `absp_dsolve` | ora: `dsolve`, `dminnorm`, `dlstsq`, `dnullspace` |
+| n | before, `absp_dsolve` | now: `dsolve`, `dminnorm`, `dlstsq`, `dnullspace` |
 |---|---|---|
-| 100 | 5 su 4000 | 0 su 20 000 |
-| 300 | 3 su 400 | 0 su 4000 |
-| 600 | 11 su 200 (misura di un altro esperimento) | 0 su 500 |
+| 100 | 5 of 4000 | 0 of 20,000 |
+| 300 | 3 of 400 | 0 of 4000 |
+| 600 | 11 of 200 (measured in another experiment) | 0 of 500 |
 
-Il tempo non cambia (n = 1500: 0,11 s contro 0,12 s) e neppure la precisione sulle matrici mal condizionate di rango
-pieno (Hilbert, Vandermonde, condizionamento da 1e6 a 1e12).
-Su alcune matrici vere, con molte equazioni dubbie, il tempo invece raddoppia (`docs/MEASUREMENTS.md`, sezione 3).
+The time does not change (n = 1500: 0.11 s against 0.12 s), nor does the accuracy on ill-conditioned matrices of
+full rank (Hilbert, Vandermonde, condition numbers from 1e6 to 1e12). On some real matrices with many doubtful
+equations, however, the time doubles (`docs/MEASUREMENTS.md`, section 3).
 
-I flussi di equazioni non possono riordinare. Lì la soglia predefinita passa a 1e-10:
+Streams of equations cannot reorder. There the default threshold becomes 1e-10:
 
-| ranghi sbagliati | soluzione di base, 1e-11 | 1e-10 | norma minima, 1e-11 | 1e-10 |
+| wrong ranks | basic solution, 1e-11 | 1e-10 | minimum norm, 1e-11 | 1e-10 |
 |---|---|---|---|---|
-| n = 100, 3000 matrici | 6 | 0 | 2 | 0 |
-| n = 200, 500 matrici | 3 | 1 | 1 | 1 |
+| n = 100, 3000 matrices | 6 | 0 | 2 | 0 |
+| n = 200, 500 matrices | 3 | 1 | 1 | 1 |
 
-Il controllo della tabella dei flussi modificabili dopo ogni modifica costa poco. Sostituire una riga, un thread,
-millisecondi (mediana di 40):
+Checking the table of editable streams after each change costs little. Replacing a row, one thread, milliseconds
+(median of 40):
 
-| m x n | senza controllo (prima) | con il controllo |
+| m x n | without the check (before) | with the check |
 |---|---|---|
-| 400 x 400 | 0,7 | 0,8-0,9 |
-| 800 x 800 | 2,9 | 3,0-3,4 |
-| 800 x 1600 | 4,5 | 5,7-6,0 |
+| 400 x 400 | 0.7 | 0.8-0.9 |
+| 800 x 800 | 2.9 | 3.0-3.4 |
+| 800 x 1600 | 4.5 | 5.7-6.0 |
 
-L'errore dei flussi diventa quindi raro, ma non impossibile. Chi ha già tutte le equazioni usi `absp_dsolve`.
+The error of the streams therefore becomes rare, but not impossible. If you already have all the equations, use
+`absp_dsolve`.
 
-**Precisione singola** (dalla 2.2.0). L'eps è 5e8 volte più grande e le soglie sono state misurate di nuovo, su matrici casuali reali e
-complesse di rango ridotto e di rango pieno. Il rumore dell'implicit LX cresce con il numero dei passi, quello di Huang quasi
-no, perché ripete le proiezioni:
+**Single precision** (from 2.2.0). The eps is 5e8 times larger and the thresholds were measured again, on real and
+complex random matrices of reduced and full rank. The noise of the implicit LX grows with the number of steps, that
+of Huang hardly at all, because it repeats the projections:
 
-| ranghi sbagliati, matrici reali di rango ridotto | LX, 1e-5 | 1e-4 | 3e-4 | 1e-3 | Huang, 1e-5 | 3e-5 |
+| wrong ranks, real matrices of reduced rank | LX, 1e-5 | 1e-4 | 3e-4 | 1e-3 | Huang, 1e-5 | 3e-5 |
 |---|---|---|---|---|---|---|
-| n = 30, 1000 matrici | 0 | 0 | 0 | 0 | 0 | 0 |
-| n = 100, 150 matrici | 4 | 0 | 0 | 0 | 0 | 0 |
-| n = 300, 12 matrici | 11 | 1 | 0 | 0 | 0 | 0 |
+| n = 30, 1000 matrices | 0 | 0 | 0 | 0 | 0 | 0 |
+| n = 100, 150 matrices | 4 | 0 | 0 | 0 | 0 | 0 |
+| n = 300, 12 matrices | 11 | 1 | 0 | 0 | 0 | 0 |
 
-Con n = 1200, due sole matrici per caso, l'LX sbaglia ancora qualche rango a 3e-4 e, su matrici complesse, a 1.2e-3. Da qui le soglie
-predefinite: 2e-6 min(m,n), almeno 2e-5, per l'LX; 3e-5 per Huang. Il prezzo è che una matrice di rango pieno con condizionamento sopra
-circa 1e4 può essere dichiarata di rango incompleto: per quelle serve la doppia precisione, o `dep_tol` più piccolo.
+With n = 1200, only two matrices per case, the LX still gets a few ranks wrong at 3e-4 and, on complex matrices, at
+1.2e-3. Hence the default thresholds: 2e-6 min(m,n), at least 2e-5, for the LX; 3e-5 for Huang. The price is that a
+full-rank matrix with condition number above about 1e4 may be declared rank-deficient: those need double precision,
+or a smaller `dep_tol`.
 
-## 3. Gli altri difetti corretti
+## 3. The other defects corrected
 
-| Dove | Che cosa succedeva |
+| Where | What happened |
 |---|---|
-| tutte le funzioni | con dati sopra 1e155 o sotto 1e-160 i quadrati uscivano dai limiti: rango 0, a volte con esito positivo |
-| `absp_dlp` | costi o termini noti molto piccoli: un punto lontano dall'ottimo dato come ottimo (costi per 1e-9: errore 0,3) |
-| `absp_dkkt` | `Z'GZ` singolare, ma calcolata come 1e-16: soluzione dell'ordine di 1e16 con esito positivo |
-| disuguaglianze | un'incognita fissata dalle equazioni: falsa prova che il sistema è impossibile |
-| flussi modificabili | dopo il passaggio per una matrice mal condizionata restavano errori di 1e-8, e due equazioni uguali sembravano indipendenti |
-| `absp_dstochastic`, metodi con punto iniziale | falsa incompatibilità con un punto iniziale lontano, o con un'equazione certa fra equazioni aleatorie |
-| motore generico | una contraddizione in un'equazione in unità piccole era nascosta dal termine noto grande di un'altra |
+| all the functions | with data above 1e155 or below 1e-160 the squares went out of range: rank 0, sometimes with a successful status |
+| `absp_dlp` | very small costs or right-hand sides: a point far from the optimum returned as optimal (costs times 1e-9: error 0.3) |
+| `absp_dkkt` | `Z'GZ` singular, but computed as 1e-16: a solution of the order of 1e16 with a successful status |
+| inequalities | an unknown fixed by the equations: false proof that the system is impossible |
+| editable streams | after passing through an ill-conditioned matrix, errors of 1e-8 remained, and two equal equations looked independent |
+| `absp_dstochastic`, methods with a starting point | false incompatibility with a distant starting point, or with a certain equation among random ones |
+| generic engine | a contradiction in an equation in small units was hidden by the large right-hand side of another one |
 
-Corretti dopo la 2.1.0 (issue #40), con prove in `test_robustness.cpp`:
+Corrected after 2.1.0 (issue #40), with tests in `test_robustness.cpp`:
 
-| Dove | Che cosa succedeva |
+| Where | What happened |
 |---|---|
-| `absp_dfeasible`, `absp_dqp` | la violazione accettata era relativa a 1 + \|b\| + \|x\|: con dati sotto circa 1e-10 una risposta sbagliata era data come buona |
-| `absp_dqp` con `G` mal condizionata | il percorso passa lontano dalla soluzione e i suoi errori facevano sembrare impossibili vincoli compatibili: 665 casi su 3000 con condizionamento 1e8 e tutti i vincoli per l'origine, ora 0 |
+| `absp_dfeasible`, `absp_dqp` | the accepted violation was relative to 1 + \|b\| + \|x\|: with data below about 1e-10 a wrong answer was returned as good |
+| `absp_dqp` with ill-conditioned `G` | the path passes far from the solution and its errors made compatible constraints look impossible: 665 cases of 3000 with condition number 1e8 and all the constraints through the origin, now 0 |
 
-Il tratto comune di quasi tutti: si confrontava un errore con la grandezza sbagliata. Un numero è "zero" rispetto
-alla grandezza dei **termini che si sono sommati** per ottenerlo, non rispetto al risultato né ad altre equazioni.
+What almost all of them have in common: an error was compared with the wrong quantity. A number is "zero" relative to
+the size of the **terms that were added** to obtain it, not relative to the result or to other equations.
 
-Dopo le correzioni, con numeri casuali nuovi: 8000 sistemi lineari, 16 000 problemi con vincoli (disuguaglianze,
-quadratici, KKT, lineari), 3000 sequenze di modifiche, 12 000 sistemi aleatori e 3000 sistemi interi, senza errori.
+After the corrections, with new random numbers: 8000 linear systems, 16,000 constrained problems (inequalities,
+quadratic, KKT, linear), 3000 sequences of changes, 12,000 random systems and 3000 integer systems, without errors.
 
-## 4. Limiti che restano
+## 4. Limits that remain
 
-- Un condizionamento sopra circa 1e12 può essere dichiarato rango incompleto: serve `dep_tol` più piccolo.
-- `absp_isolve` risponde "nessuna soluzione intera" appena un'equazione lo dimostra, anche se una successiva
-  contraddice le altre e non esiste neppure una soluzione reale.
-- I metodi delle sole intestazioni C++ mantengono l'ordine dato: per il rango vale quanto detto dei flussi.
+- A condition number above about 1e12 may be declared rank-deficient: a smaller `dep_tol` is needed.
+- `absp_isolve` answers "no integer solution" as soon as one equation proves it, even if a later one contradicts
+  the others and there is not even a real solution.
+- The methods of the C++ headers alone keep the given order: for the rank, what was said of the streams applies.

@@ -1,133 +1,125 @@
-# ABS a due equazioni per passo
+# ABS with two equations per step
 
-Fonti (`papers/LITERATURE.md`; i PDF restano solo in locale):
+Sources (`papers/LITERATURE.md`; the PDFs are kept locally only):
 
-- **AMP04**: Amini, Mahdavi-Amiri, Peyghami, *ABS-type methods for solving full row rank linear systems
-  using a new rank two update*, Bull. Austral. Math. Soc. 70 (2004) 17-34.
-- **ASA17**: Asadbeigi, Paripour, Babolian, Javadi, *General solution of full row rank linear systems of
-  equations using a new compression ABS model*, Math. Sci. 11 (2017) 333-343 (open access).
+- **AMP04**: Amini, Mahdavi-Amiri, Peyghami, *ABS-type methods for solving full row rank linear systems using a new rank
+  two update*, Bull. Austral. Math. Soc. 70 (2004) 17-34.
+- **ASA17**: Asadbeigi, Paripour, Babolian, Javadi, *General solution of full row rank linear systems of equations using a
+  new compression ABS model*, Math. Sci. 11 (2017) 333-343 (open access).
 
-| file | contenuto |
+| file | content |
 |---|---|
-| `cpp/include/absla/two_step.hpp` | `solve_two_step` (le due varianti, in forma compressa) e `params::two_step` per il motore generale |
-| `cpp/tests/test_two_step.cpp` | controlli delle proprietà e dei casi limite (in ctest) |
-| `cpp/examples/benchmark_two_step.cpp` | confronti; output in `docs/results/benchmark_two_step.txt` |
+| `cpp/include/absla/two_step.hpp` | `solve_two_step` (the two variants, in compressed form) and `params::two_step` for the general engine |
+| `cpp/tests/test_two_step.cpp` | checks of the properties and of the limit cases (in ctest) |
+| `cpp/examples/benchmark_two_step.cpp` | comparisons; output in `docs/results/benchmark_two_step.txt` |
 
-## 1. Il metodo
+## 1. The method
 
-Siano `r1`, `r2` i residui delle due equazioni nel punto corrente. Gli articoli le scalano,
-`a1 <- r2 a1` e `a2 <- r1 a2`, così i due residui diventano uguali e la differenza
-`c = r1 a2 - r2 a1` ha residuo zero. Tolta `c` dall'Abaffiana (`H c = 0`), ogni direzione `H^T z`
-cambia i due residui della stessa quantità: un solo passo li annulla entrambi. Dopo `i` passi
-valgono le prime `2i` equazioni, e la soluzione arriva in `ceil(m/2)` passi.
+Let `r1`, `r2` be the residuals of the two equations at the current point. The papers scale them, `a1 <- r2 a1` and
+`a2 <- r1 a2`, so that the two residuals become equal and the difference `c = r1 a2 - r2 a1` has zero residual. With `c`
+removed from the Abaffian (`H c = 0`), every direction `H^T z` changes the two residuals by the same amount: a single step
+annihilates both. After `i` steps the first `2i` equations hold, and the solution arrives in `ceil(m/2)` steps.
 
-- **ASA17** usa due aggiornamenti di rango uno per passo.
-- **AMP04** li raggruppa in un aggiornamento di rango due, sfasato di mezzo passo.
+- **ASA17** uses two rank-one updates per step.
+- **AMP04** groups them into a rank-two update, shifted by half a step.
 
-In entrambi l'Abaffiana perde due righe per passo.
+In both the Abaffian loses two rows per step.
 
-## 2. Che cosa abbiamo ricavato noi
+## 2. What we derived ourselves
 
-Questi punti **non** sono negli articoli.
+These points are **not** in the papers.
 
-1. **È un metodo ABS scalato con passi da un'equazione.** I vettori di scala sono
-   `v_{2i-1} = r1 e_{2i} - r2 e_{2i-1}` e `v_{2i} = r1 e_{2i}` (per AMP04, `r2 e_{2i-1}`). Nei passi
-   dispari il residuo scalato è zero, quindi cambia H ma non x. Le riduzioni di rango restano `m`:
-   "metà dei passi" è un modo diverso di contare, non meno lavoro. Verificato iterata per iterata
-   contro `solve_generic`.
-2. **AMP04 con pivot sequenziale coincide con ASA17**: stessi pivot, stesse iterate.
-3. **Con i parametri di Huang** (`z = w = A^T v`) si ottengono le iterate di Huang a blocchi con
-   `block = 2`, qualunque sia la scalatura. Huang a blocchi non ne ha bisogno, perché usa due
-   lunghezze di passo.
-4. **La scalatura con i residui è instabile.** In ASA17, se `|r2| << |r1|`, `c` e `a2` scalata sono
-   quasi parallele e si perde un fattore circa `|r1/r2|` di accuratezza (in AMP04 il contrario). Un
-   residuo nullo in teoria e pari a 1e-17 in pratica rovina il passo.
-5. **Rimedio: una rotazione di Givens.** Con `rho = hypot(r1, r2)`:
-   `c = (r1 a2 - r2 a1)/rho` (residuo 0) e `d = (r1 a1 + r2 a2)/rho` (residuo `rho`). I vettori di
-   scala sono ortonormali, il costo è lo stesso e il caso "un residuo nullo" non è più speciale. È la
-   scelta predefinita; `PairScaling::Residuals` riproduce gli articoli.
-6. **Il pivot a minore massimo di AMP04 è meno accurato di quello sequenziale.** x si muove lungo una
-   riga di H che la ricerca, fatta un passo dopo, spesso non elimina. Le iterate crescono con n e si
-   perdono cifre (tabella sotto).
+1. **It is a scaled ABS method with one-equation steps.** The scaling vectors are `v_{2i-1} = r1 e_{2i} - r2 e_{2i-1}` and
+   `v_{2i} = r1 e_{2i}` (for AMP04, `r2 e_{2i-1}`). In the odd steps the scaled residual is zero, so H changes but x does
+   not. The rank reductions remain `m`: "half the steps" is a different way of counting, not less work. Verified iterate by
+   iterate against `solve_generic`.
+2. **AMP04 with sequential pivoting coincides with ASA17**: same pivots, same iterates.
+3. **With Huang's parameters** (`z = w = A^T v`) one gets the iterates of block Huang with `block = 2`, whatever the
+   scaling. Block Huang does not need it, because it uses two step lengths.
+4. **Scaling with the residuals is unstable.** In ASA17, if `|r2| << |r1|`, `c` and the scaled `a2` are almost parallel and
+   a factor of about `|r1/r2|` of accuracy is lost (in AMP04 the reverse). A residual that is zero in theory and 1e-17 in
+   practice spoils the step.
+5. **Remedy: a Givens rotation.** With `rho = hypot(r1, r2)`: `c = (r1 a2 - r2 a1)/rho` (residual 0) and
+   `d = (r1 a1 + r2 a2)/rho` (residual `rho`). The scaling vectors are orthonormal, the cost is the same and the case "one
+   residual zero" is no longer special. It is the default; `PairScaling::Residuals` reproduces the papers.
+6. **The maximum-minor pivoting of AMP04 is less accurate than sequential pivoting.** x moves along a row of H that the
+   search, done one step later, often does not eliminate. The iterates grow with n and digits are lost (table below).
 
-## 3. Correzioni agli algoritmi stampati
+## 3. Corrections to the printed algorithms
 
-Le formule sono tutte leggibili nelle immagini delle pagine. Quattro però vanno corrette:
+The formulas are all readable in the page images. Four, however, must be corrected:
 
-| dove | stampato | corretto |
+| where | printed | correct |
 |---|---|---|
-| AMP04 (3.8)-(3.9) e passo 7 | `M` = valore assoluto del minore | minore **con segno**, altrimenti `w^T e = -1` |
-| AMP04 Alg. 2, passo 4 | `beta = r_{2i+1}(x_i)` | `beta = r_{2i+2}(x_i)`, come nell'Alg. 1 |
-| ASA17 Remark 2.9 e 3.2 | `w = 1/(sign(t) t)` | `w = 1/t`, altrimenti `w^T t = -1` se `t < 0` |
-| ASA17 passi 2(d) e 6(d) | se i due residui sono nulli, si salta alla coppia successiva | H va aggiornata comunque |
+| AMP04 (3.8)-(3.9) and step 7 | `M` = absolute value of the minor | minor **with its sign**, otherwise `w^T e = -1` |
+| AMP04 Alg. 2, step 4 | `beta = r_{2i+1}(x_i)` | `beta = r_{2i+2}(x_i)`, as in Alg. 1 |
+| ASA17 Remarks 2.9 and 3.2 | `w = 1/(sign(t) t)` | `w = 1/t`, otherwise `w^T t = -1` if `t < 0` |
+| ASA17 steps 2(d) and 6(d) | if both residuals are zero, skip to the next pair | H must be updated anyway |
 
-L'ultimo è un errore sostanziale: x è giusto che resti fermo, ma senza aggiornare H i passi seguenti
-violano le due equazioni. Basta `x0 = 0` con `b1 = b2 = 0`: in una prova 10 x 10 l'algoritmo
-stampato lascia un residuo di 0.38, quello corretto di 3e-16.
+The last one is a substantial error: it is right that x stays put, but without updating H the following steps violate the
+two equations. `x0 = 0` with `b1 = b2 = 0` is enough: in a 10 x 10 test the printed algorithm leaves a residual of 0.38,
+the corrected one 3e-16.
 
-Inoltre l'analisi di stabilità di ASA17 (sez. 4) assume `V = I`. I vettori di scala effettivi sono
-quelli del punto 1, che non sono ortogonali: la conclusione di "perturbazione minima del residuo" non
-vale per l'algoritmo com'è scritto. L'ipotesi di ortogonalità vale invece con la rotazione.
+Moreover the stability analysis of ASA17 (section 4) assumes `V = I`. The actual scaling vectors are those of point 1, which
+are not orthogonal: the conclusion of "minimal perturbation of the residual" does not hold for the algorithm as written.
+The orthogonality assumption does hold with the rotation.
 
-## 4. Risultati (un core)
+## 4. Results (one core)
 
-**Costo**, moltiplicazioni / n^3 con n = 400:
+**Cost**, multiplications / n^3 with n = 400:
 
-| m | ASA17 | AMP04 sequenziale | AMP04 minore massimo | formula ASA17 | formula AMP04 |
+| m | ASA17 | AMP04 sequential | AMP04 maximum minor | ASA17 formula | AMP04 formula |
 |---|---|---|---|---|---|
 | 200 | 0.171 | 0.172 | 0.315 | 0.167 | 1.083 |
 | 400 | 0.341 | 0.343 | 0.508 | 0.333 | 1.417 |
 
-La formula di ASA17, `n m^2 - 2/3 m^3`, è confermata: è il costo dell'implicit LX ordinario. I
-17/12 n^3 di AMP04 dipendono dalla memorizzazione densa di H, non dal metodo: con `H_1 = I` in forma
-compressa, e senza ricalcolare un prodotto già noto, anche AMP04 (pivot sequenziale) costa `n^3/3`.
+The formula of ASA17, `n m^2 - 2/3 m^3`, is confirmed: it is the cost of the ordinary implicit LX. The 17/12 n^3 of AMP04
+depend on the dense storage of H, not on the method: with `H_1 = I` in compressed form, and without recomputing a product
+already known, AMP04 (sequential pivoting) also costs `n^3/3`.
 
-**Sistemi casuali**, n = 1000 (mediana di 5):
+**Random systems**, n = 1000 (median of 5):
 
-| metodo | errore | secondi |
+| method | error | seconds |
 |---|---|---|
-| ASA17, scalatura dell'articolo | 2.3e-12 | 0.150 |
-| ASA17, rotazione | 5.1e-13 | 0.152 |
-| AMP04, scalatura e pivot dell'articolo | 6.7e-08 | 0.286 |
-| AMP04, rotazione e pivot sequenziale | 3.4e-13 | 0.146 |
-| implicit LX (un'equazione) | 3.2e-13 | 0.176 |
-| Huang modificato, blocco 2 | 1.5e-13 | 2.463 |
-| Huang modificato, blocco 64 | 1.4e-13 | 0.445 |
+| ASA17, scaling of the paper | 2.3e-12 | 0.150 |
+| ASA17, rotation | 5.1e-13 | 0.152 |
+| AMP04, scaling and pivoting of the paper | 6.7e-08 | 0.286 |
+| AMP04, rotation and sequential pivoting | 3.4e-13 | 0.146 |
+| implicit LX (one equation) | 3.2e-13 | 0.176 |
+| modified Huang, block 2 | 1.5e-13 | 2.463 |
+| modified Huang, block 64 | 1.4e-13 | 0.445 |
 | LAPACK dgesv | 9.1e-13 | 0.041 |
 
-**Un residuo piccolo** (`delta`, l'altro di ordine 1; A ben condizionata, n = 100): equazione 2 per
-ASA17, equazione 1 per AMP04.
+**One small residual** (`delta`, the other of order 1; well-conditioned A, n = 100): equation 2 for ASA17, equation 1 for
+AMP04.
 
 | delta | 1e-2 | 1e-4 | 1e-8 | 1e-12 | 1e-16 | 0 |
 |---|---|---|---|---|---|---|
-| ASA17, articolo | 2.5e-15 | 1.5e-13 | 1.9e-09 | 2.3e-05 | 1.2e-01 | 6.7e-16 |
-| AMP04, articolo | 2.9e-15 | 2.7e-13 | 1.1e-09 | 2.0e-05 | 1.3e-01 | 7.6e-16 |
-| entrambi, rotazione | 6e-16 | 6e-16 | 6e-16 | 6e-16 | 6e-16 | 6e-16 |
+| ASA17, paper | 2.5e-15 | 1.5e-13 | 1.9e-09 | 2.3e-05 | 1.2e-01 | 6.7e-16 |
+| AMP04, paper | 2.9e-15 | 2.7e-13 | 1.1e-09 | 2.0e-05 | 1.3e-01 | 7.6e-16 |
+| both, rotation | 6e-16 | 6e-16 | 6e-16 | 6e-16 | 6e-16 | 6e-16 |
 
-**Pivot nell'aggiornamento di rango due** (rotazione, mediana di 11 sistemi con soluzione in [-1, 1]);
-"max x" è la componente più grande di tutte le iterate:
+**Pivoting in the rank-two update** (rotation, median of 11 systems with solution in [-1, 1]); "max x" is the largest
+component of all the iterates:
 
-| n | sequenziale: max x | errore | minore massimo: max x | errore |
+| n | sequential: max x | error | maximum minor: max x | error |
 |---|---|---|---|---|
 | 100 | 6 | 1.6e-14 | 16 | 4.9e-14 |
 | 400 | 17 | 6.9e-14 | 2.0e+03 | 1.0e-11 |
 | 800 | 26 | 5.1e-13 | 9.8e+04 | 2.0e-09 |
 
-## 5. Conclusioni
+## 5. Conclusions
 
-- Con la rotazione e il pivot sequenziale il metodo è accurato quanto l'implicit LX e ha lo stesso
-  costo. L'aggiornamento di rango due è un po' più rapido in questa misura (0.146 s contro 0.176 s),
-  probabilmente perché attraversa la memoria la metà delle volte, come fa in grande `blocked_lx.hpp`.
-- **Non confermiamo** la maggiore accuratezza dichiarata da AMP04 rispetto a Huang, Huang modificato e
-  LX: nelle nostre prove l'algoritmo com'è scritto è il meno accurato. L'articolo non riporta tabelle,
-  quindi non possiamo ripetere i suoi esperimenti.
-- Huang modificato a blocchi è circa due volte più accurato sui sistemi casuali e dà la soluzione di
-  norma minima, ma con blocco 2 è molto più lento.
-- Interesse soprattutto teorico: per la velocità conviene `solve_implicit_blocked`, per l'accuratezza
-  Huang modificato.
+- With the rotation and sequential pivoting the method is as accurate as the implicit LX and has the same cost. The
+  rank-two update is a little faster in this measurement (0.146 s against 0.176 s), probably because it goes through the
+  memory half as many times, as `blocked_lx.hpp` does on a larger scale.
+- **We do not confirm** the higher accuracy claimed by AMP04 with respect to Huang, modified Huang and LX: in our tests the
+  algorithm as written is the least accurate. The paper reports no tables, so we cannot repeat its experiments.
+- Block modified Huang is about twice as accurate on random systems and gives the minimum-norm solution, but with block 2
+  it is much slower.
+- Mainly of theoretical interest: for speed `solve_implicit_blocked` is preferable, for accuracy modified Huang.
 
-**Nota su Huang a blocchi.** Nella tabella 3 del benchmark `solve_block_huang` con blocco 64 perde
-accuratezza sui sistemi mal condizionati (errore 1.2e-5 a cond 1e10, contro 1.4e-7 con blocco 1 o 2): dentro
-il blocco le righe non venivano riproiettate contro la base precedente. La misura è anteriore alla
-correzione, descritta in `docs/IMPLICIT_QR_BLOCK_HUANG.md` (PR 22), che riporta il blocco 64 all'accuratezza
-del blocco 1.
+**Note on block Huang.** In table 3 of the benchmark `solve_block_huang` with block 64 loses accuracy on ill-conditioned
+systems (error 1.2e-5 at cond 1e10, against 1.4e-7 with block 1 or 2): inside the block the rows were not reprojected
+against the previous basis. The measurement predates the correction, described in `docs/IMPLICIT_QR_BLOCK_HUANG.md`
+(PR 22), which brings block 64 back to the accuracy of block 1.

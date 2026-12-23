@@ -292,7 +292,7 @@ at n = 300); see the blocked LX below.
 
 All the 151 real Harwell-Boeing matrices of order up to 2500, treated as dense. The compiled implicit LX is as accurate as LAPACK's expert
 driver `dgesvx` and at least 10 times more accurate than `dgesv` on 33 of the 126 nonsingular matrices, because its pivots do not depend on the scale of the
-equations. The document (in Italian) also describes how times are now measured: alternating rounds, medians, and ranges over several runs.
+equations. The document also describes how times are now measured: alternating rounds, medians, and ranges over several runs.
 
 ## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)
 

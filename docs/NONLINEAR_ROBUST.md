@@ -1,180 +1,178 @@
-# ABS non lineari: passo smorzato, ordine delle equazioni, versioni alle differenze
+# Nonlinear ABS: damped step, order of the equations, difference versions
 
-Codice: `cpp/include/absla/nonlinear_robust.hpp` (smorzamento, riordino, passo di riserva),
-`nonlinear_quasi_newton.hpp` (le stesse protezioni per i quasi-Newton N7-N11 e Broyden),
-`nonlinear_difference.hpp` (algoritmi N4-N6), `nonlinear_hard_problems.hpp` (i 14 problemi di MINPACK).
-Test: `test_nonlinear_robust` (35 controlli), `test_nonlinear_difference` (35),
-`test_nonlinear_quasi_newton` (31). Benchmark:
+Code: `cpp/include/absla/nonlinear_robust.hpp` (damping, reordering, fallback step),
+`nonlinear_quasi_newton.hpp` (the same safeguards for the quasi-Newton methods N7-N11 and Broyden),
+`nonlinear_difference.hpp` (algorithms N4-N6), `nonlinear_hard_problems.hpp` (the 14 MINPACK problems).
+Tests: `test_nonlinear_robust` (35 checks), `test_nonlinear_difference` (35),
+`test_nonlinear_quasi_newton` (31). Benchmarks:
 `benchmark_nonlinear_robust`, `compare_minpack.py`; output in
 `docs/results/benchmark_nonlinear_robust.txt`.
 
-## In breve
+## In short
 
-- Da punti iniziali difficili il LU implicito (Brown) risolve **479 casi su 600** invece di 337, Huang
-  modificato 477 invece di 366. Newton, con le stesse protezioni, ne risolve 454; MINPACK (`hybrj`) 395.
-- Se l'utente scrive le equazioni in un ordine qualsiasi, il metodo puro scende a 245; con il
-  riordino automatico restano 478.
-- Non è un vantaggio uniforme: sui problemi di Watson, molto mal condizionati, Newton è nettamente
-  migliore (58 casi su 60 contro 11-14).
-- Le versioni alle differenze usano circa metà delle valutazioni di F di Newton; con il multistep, sui
-  problemi regolari, da un quarto a poco più di un terzo.
+- From difficult starting points the implicit LU (Brown) solves **479 cases out of 600** instead of 337, modified
+  Huang 477 instead of 366. Newton, with the same safeguards, solves 454; MINPACK (`hybrj`) 395.
+- If the user writes the equations in an arbitrary order, the pure method falls to 245; with the automatic
+  reordering 478 remain.
+- It is not a uniform advantage: on the Watson problems, which are very ill-conditioned, Newton is clearly better
+  (58 cases out of 60 against 11-14).
+- The difference versions use about half the evaluations of F of Newton; with the multistep form, on regular
+  problems, from a quarter to a little over a third.
+- The quasi-Newton ABS methods with the safeguards solve 442 to 507 cases out of 600, against 90-122 without. The
+  best, N11, beats safeguarded Broyden (447) and MINPACK (395), and in the median computes a single Jacobian.
 
-- I quasi-Newton ABS con le protezioni risolvono da 442 a 507 casi su 600, contro 90-122 senza. Il migliore, N11,
-  supera Broyden protetto (447) e MINPACK (395), e nella mediana calcola un solo Jacobiano.
+## What comes from the sources and what is ours
 
-## Cosa viene dalle fonti e cosa è nostro
+- N4, N5, N6: from the survey of Galántai and Spedicato (2007, <https://hdl.handle.net/10446/329>, section 5.2).
+  We do not have the original papers of Schmidt-Hoyer and of Jeney.
+- Reordering: the survey cites Li, Deng, Wang (DMSIA report 96/12, Bergamo 1996) without describing the algorithm.
+  **We do not have that report**: the measure and the rules here are ours and may differ from theirs.
+- Damping: the survey does not discuss it. The construction is ours, with classical tools (Armijo rule, Newton path,
+  Levenberg-Marquardt). It has not been checked by an expert.
 
-- N4, N5, N6: dalla rassegna di Galántai e Spedicato (2007, <https://hdl.handle.net/10446/329>, sez. 5.2).
-  I lavori originali di Schmidt-Hoyer e di Jeney non li abbiamo.
-- Riordino: la rassegna cita Li, Deng, Wang (Quaderno DMSIA 96/12, Bergamo 1996) senza descriverne
-  l'algoritmo. **Non abbiamo quel quaderno**: la misura e le regole qui sono nostre e potrebbero
-  differire dalle loro.
-- Smorzamento: la rassegna non ne parla. La costruzione è nostra, con strumenti classici (regola di
-  Armijo, cammino di Newton, Levenberg-Marquardt). Non è stata controllata da un esperto.
+## 1. Damped step
 
-## 1. Passo smorzato
+The usual line search tries the points x + tau s on the segment of the sweep. For Newton this always works; for an
+ABS sweep it does not, because the rows are evaluated at points far from x and s may not be a descent direction.
+Test 3 shows a case: the trigonometric system n = 2 from (0.5, -0.4), where no tau reduces ||F||.
 
-La line search usuale prova i punti x + tau s sul segmento dello sweep. Per Newton funziona sempre; per
-uno sweep ABS no, perché le righe sono valutate in punti lontani da x e s può non essere una
-direzione di discesa. Il test 3 mostra un caso: sistema trigonometrico n = 2 da (0.5, -0.4), dove nessun
-tau riduce ||F||.
-
-Il rimedio è smorzare **dentro** lo sweep: all'equazione i si chiede di ridursi a (1 - lambda) volte
-il valore iniziale, invece che a zero,
+The remedy is to damp **inside** the sweep: equation i is asked to shrink to (1 - lambda) times its initial value,
+instead of to zero,
 
 ```
 y_{i+1} = y_i - ( f_i(y_i) - (1 - lambda) f_i(x) ) / (p_i^T a_i) * p_i
 ```
 
-cioè si applica lo sweep ordinario al sistema F(y) - (1 - lambda) F(x) = 0. Per lambda piccolo lo spostamento è
-lambda s_Newton + O(lambda^2) (ordine misurato 2.00 per i quattro metodi), quindi se lo Jacobiano in x non è
-singolare un lambda abbastanza piccolo riduce sempre ||F||.
+that is, the ordinary sweep is applied to the system F(y) - (1 - lambda) F(x) = 0. For small lambda the step is
+lambda s_Newton + O(lambda^2) (measured order 2.00 for the four methods), so if the Jacobian at x is not singular a
+small enough lambda always reduces ||F||.
 
-Ogni lambda nuovo però richiede gradienti nuovi. La variante predefinita (`Damping::FrozenRows`) prova
-qualche punto sul segmento e, se fallisce, ripete lo sweep **una volta** con le righe ferme in x: è
-l'ABS lineare applicato al sistema di Newton, la discesa è garantita e il resto della ricerca costa
-solo valori di F. `Damping::Sweep` usa il lambda; è un po' meno robusta ma mantiene il conto ridotto
-delle derivate (`ReducedFiniteDifference`).
+Every new lambda, however, needs new gradients. The default variant (`Damping::FrozenRows`) tries a few points on the
+segment and, if it fails, repeats the sweep **once** with the rows frozen at x: this is linear ABS applied to the
+Newton system, descent is guaranteed and the rest of the search costs only values of F. `Damping::Sweep` uses lambda;
+it is a little less robust but keeps the reduced count of derivatives (`ReducedFiniteDifference`).
 
-Se nessuno dei due riduce ||F|| (Jacobiano quasi singolare) si fa un passo di Levenberg-Marquardt. Se anche
-J^T F = 0 il solutore dichiara `LocalMinimum`: un minimo di ||F|| che non è una soluzione.
+If neither reduces ||F|| (nearly singular Jacobian) a Levenberg-Marquardt step is taken. If also J^T F = 0 the solver
+declares `LocalMinimum`: a minimum of ||F|| that is not a solution.
 
-## 2. Ordine delle equazioni
+## 2. Order of the equations
 
-Un'equazione lineare, una volta risolta, resta risolta per tutto lo sweep; una non lineare viene rovinata
-dai passi successivi. Conviene quindi trattare prima le equazioni più lineari. La misura usata,
+A linear equation, once solved, stays solved for the whole sweep; a nonlinear one is spoiled by the following steps.
+So it pays to treat the most linear equations first. The measure used,
 
 ```
 nu_i = |f_i(x+d) - 2 f_i(x) + f_i(x-d)| / |f_i(x+d) - f_i(x-d)|
 ```
 
-costa 4 valutazioni di F in tutto (due vettori d), nessuna derivata, vale 0 per le equazioni lineari e non
-dipende dalla scala. Si calcola una volta, nel punto iniziale. `permuted_system()` permette di usare un
-ordine qualsiasi con tutti i solutori della libreria.
+costs 4 evaluations of F in all (two vectors d), no derivative, is 0 for linear equations and does not depend on the
+scale. It is computed once, at the starting point. `permuted_system()` allows any order to be used with all the
+solvers of the library.
 
-Esempio: Brown quasi lineare n = 10 con l'equazione prodotto messa per prima. I metodi puri falliscono; con
-il riordino Huang converge in 4 iterazioni e il LU implicito in 7, come se fosse già ultima.
+Example: Brown almost-linear n = 10 with the product equation put first. The pure methods fail; with reordering Huang
+converges in 4 iterations and the implicit LU in 7, as if it were already last.
 
-## 3. Risultati
+## 3. Results
 
-**600 punti iniziali casuali** (20 problemi x 30 punti, ||F|| <= 1e-10, al massimo 200 iterazioni). "Mescolate" =
-equazioni in ordine casuale.
+**600 random starting points** (20 problems x 30 points, ||F|| <= 1e-10, at most 200 iterations). "Shuffled" =
+equations in random order.
 
-| | Huang modificato | | LU implicito | | Newton |
+| | modified Huang | | implicit LU | | Newton |
 |---|---|---|---|---|---|
-| | date | mescolate | date | mescolate | |
-| metodo puro | 366 | 269 | 337 | 245 | 341 |
-| + dimezzamento (math/0106029) | 384 | 301 | 335 | 294 | 401 |
-| sweep smorzato | 415 | 374 | 411 | 388 | 380 |
-| sweep smorzato + LM | 438 | 407 | 434 | 424 | |
-| righe ferme + LM | 484 | 426 | 474 | 443 | 454 |
-| + riordino (predefinito) | 477 | 475 | 479 | 478 | |
+| | given | shuffled | given | shuffled | |
+| pure method | 366 | 269 | 337 | 245 | 341 |
+| + halving (math/0106029) | 384 | 301 | 335 | 294 | 401 |
+| damped sweep | 415 | 374 | 411 | 388 | 380 |
+| damped sweep + LM | 438 | 407 | 434 | 424 | |
+| frozen rows + LM | 484 | 426 | 474 | 443 | 454 |
+| + reordering (default) | 477 | 475 | 479 | 478 | |
 
-MINPACK `hybrj` dagli stessi punti: 395. Per Newton "sweep smorzato" è il Newton smorzato classico.
+MINPACK `hybrj` from the same points: 395. For Newton "damped sweep" is the classical damped Newton.
 
-- Il riordino **non migliora** l'ordine dato dai problemi di prova (477 contro 484, 479 contro 474), che è già
-  buono. Serve quando l'ordine è arbitrario. Costa le 4 valutazioni di F e, nella mediana, circa il 20%
-  di lavoro in più sui casi facili (101 contro 85 valutazioni equivalenti per il LU implicito).
-- Le scelte predefinite sono state fatte su un altro campione (seme 1); la tabella usa il seme 2.
+- Reordering **does not improve** the order given by the test problems (477 against 484, 479 against 474), which is
+  already good. It is needed when the order is arbitrary. It costs the 4 evaluations of F and, in the median, about 20%
+  more work on the easy cases (101 against 85 equivalent evaluations for the implicit LU).
+- The defaults were chosen on another sample (seed 1); the table uses seed 2.
 
-**Esperimento classico di MINPACK** (x0, 10 x0, 100 x0: 56 casi): Huang da 40 a 50, LU implicito da 35 a 48, Newton
-da 31 a 44, MINPACK 40. Con le equazioni in ordine inverso: Huang da 28 a 50, LU implicito da 24 a 48.
+**Classical MINPACK experiment** (x0, 10 x0, 100 x0: 56 cases): Huang from 40 to 50, implicit LU from 35 to 48, Newton
+from 31 to 44, MINPACK 40. With the equations in reverse order: Huang from 28 to 50, implicit LU from 24 to 48.
 
-**Dove si vince e dove si perde** (casi risolti su 30, seme 2):
+**Where it wins and where it loses** (cases solved out of 30, seed 2):
 
-| problema | Huang | LU implicito | Newton protetto | MINPACK |
+| problem | Huang | implicit LU | safeguarded Newton | MINPACK |
 |---|---|---|---|---|
 | Brown n = 30 / 40 | 30 / 28 | 30 / 28 | 17 / 16 | 21 / 20 |
 | Chebyquad n = 6 / 7 / 9 | 23 / 22 / 17 | 29 / 28 / 18 | 16 / 17 / 3 | 7 / 4 / 0 |
 | Wood | 30 | 27 | 23 | 14 |
 | Watson n = 6 / 9 | 13 / 1 | 9 / 2 | 30 / 28 | 27 / 17 |
-| Trigonometrico n = 10 | 6 | 1 | 7 | 5 |
-| Broyden tridiagonale n = 10 | 11 | 10 | 11 | 12 |
+| Trigonometric n = 10 | 6 | 1 | 7 | 5 |
+| Broyden tridiagonal n = 10 | 11 | 10 | 11 | 12 |
 
-Su Watson gli ABS avanzano con passi molto piccoli. Abbiamo provato a confrontare ogni passo ABS poco
-efficace con quello di Newton e a tenere il migliore: nessun guadagno, variante tolta. Il consiglio pratico è di
-riprovare con `NonlinearMethod::Newton` quando un metodo ABS si ferma, e viceversa.
+On Watson the ABS methods advance with very small steps. We tried comparing every poor ABS step with the Newton step
+and keeping the better one: no gain, variant removed. The practical advice is to retry with `NonlinearMethod::Newton`
+when an ABS method stops, and vice versa.
 
-Il confronto con MINPACK riguarda solo la robustezza: `hybrj` calcola molti meno Jacobiani (li aggiorna con
-Broyden) e nei casi facili costa meno.
+The comparison with MINPACK is about robustness only: `hybrj` computes far fewer Jacobians (it updates them with
+Broyden) and costs less on the easy cases.
 
-## 4. Versioni alle differenze (N4-N6)
+## 4. Difference versions (N4-N6)
 
-Al passo k servono solo le derivate di f_k lungo le righe di H_k non ancora annullate: m(m+1)/2 differenze
-per sweep invece di m^2. Tre scelte: `ImplicitLU` (Brown), `Householder` (Brent, in N4), `Projection`
-(z = w = a_k in N5). I test confrontano ogni metodo con una trascrizione letterale di N4 e N5.
+At step k only the derivatives of f_k along the rows of H_k not yet annihilated are needed: m(m+1)/2 differences per
+sweep instead of m^2. Three choices: `ImplicitLU` (Brown), `Householder` (Brent, in N4), `Projection` (z = w = a_k in
+N5). The tests compare every method with a literal transcription of N4 and N5.
 
-Valutazioni di F per arrivare a 1e-10:
+Evaluations of F to reach 1e-10:
 
-| problema | Newton alle differenze | LU, t = 0 | LU, t = 1 | LU, t = 3 |
+| problem | difference Newton | LU, t = 0 | LU, t = 1 | LU, t = 3 |
 |---|---|---|---|---|
-| Broyden tridiagonale n = 50 | 261 | 138.5 | 86.5 | 62 |
-| Broyden a banda n = 50 | 313 | 166 | 115 | 92.5 |
-| Integrale discreto n = 50 | 157 | 83.5 | 58 | 62 |
-| Brown quasi lineare n = 20 | si blocca | 101 | 68.5 | 63 |
+| Broyden tridiagonal n = 50 | 261 | 138.5 | 86.5 | 62 |
+| Broyden banded n = 50 | 313 | 166 | 115 | 92.5 |
+| Discrete integral n = 50 | 157 | 83.5 | 58 | 62 |
+| Brown almost-linear n = 20 | stalls | 101 | 68.5 | 63 |
 
-- L'ordine misurato è 2.03, 3.07, 4.11 per t = 0, 1, 2 (teoria: t + 2). Con h costante grande scende a 1, come
-  dice la teoria.
-- Le regole della rassegna per il passo h (`||F||`, `||x_i - x_{i-1}||^2`) in doppia precisione non danno
-  vantaggi rispetto al passo fisso sqrt(eps). Servono quando i valori di f sono poco precisi: con f in
-  singola precisione, h = ||F|| richiede 4-5 iterazioni contro 9-11. Se si conosce la precisione di f basta
-  dichiararla (`noise`).
-- Sono metodi locali: sul sistema trigonometrico n = 10 solo il LU con t = 0 converge. Per i casi difficili c'è
-  `solve_nonlinear_robust` con `Derivatives::ReducedFiniteDifference`.
+- The measured order is 2.03, 3.07, 4.11 for t = 0, 1, 2 (theory: t + 2). With a large constant h it falls to 1, as the
+  theory says.
+- The rules of the survey for the step h (`||F||`, `||x_i - x_{i-1}||^2`) give no advantage in double precision over the
+  fixed step sqrt(eps). They help when the values of f are imprecise: with f in single precision, h = ||F|| needs 4-5
+  iterations against 9-11. If the precision of f is known it is enough to declare it (`noise`).
+- They are local methods: on the trigonometric system n = 10 only the LU with t = 0 converges. For the difficult cases
+  there is `solve_nonlinear_robust` with `Derivatives::ReducedFiniteDifference`.
 
-## 5. Quasi-Newton con protezioni
+## 5. Quasi-Newton with safeguards
 
-`solve_quasi_newton_robust` applica le protezioni della sezione 1 ai metodi N7-N11 e a Broyden
-(`nonlinear_multistep.hpp`). A ogni iterazione:
+`solve_quasi_newton_robust` applies the safeguards of section 1 to the methods N7-N11 and to Broyden
+(`nonlinear_multistep.hpp`). At each iteration:
 
-1. sweep con la matrice aggiornata, poi il passo con regola di Armijo;
-2. se nessun passo è accettato e la matrice non è lo Jacobiano nel punto, si ricalcola lo Jacobiano e si riprova;
-3. se non basta, sweep con F a punto fisso (Newton), poi Levenberg-Marquardt.
+1. sweep with the updated matrix, then the step with the Armijo rule;
+2. if no step is accepted and the matrix is not the Jacobian at the point, the Jacobian is computed again and the step
+   retried;
+3. if that is not enough, sweep with F at a fixed point (Newton), then Levenberg-Marquardt.
 
-||F|| non aumenta mai. Con `poor_steps = 2` lo Jacobiano si ricalcola anche dopo due passi di seguito che non
-dimezzano ||F||, come nell'idea di Powell usata da `hybrj`. La costruzione è nostra.
+||F|| never increases. With `poor_steps = 2` the Jacobian is also computed again after two consecutive steps that do not
+halve ||F||, as in Powell's idea used by `hybrj`. The construction is ours.
 
-Casi risolti dagli stessi 600 punti della sezione 3, equazioni date / mescolate:
+Cases solved from the same 600 points of section 3, equations given / shuffled:
 
 | | N8 | N10 | N9 | N11 | Broyden |
 |---|---|---|---|---|---|
-| senza protezioni | 96 / 99 | 90 / 88 | 122 / 114 | 114 / 105 | 198 / 200 |
-| passo smorzato, nuovo Jacobiano | 426 / 442 | 443 / 447 | 507 / 461 | 510 / 452 | 449 / 449 |
-| + passi poco efficaci | 438 / 439 | 444 / 450 | 509 / 460 | 511 / 458 | 447 / 446 |
-| + riordino (predefinito) | 442 / 441 | 447 / 447 | 492 / 492 | 507 / 507 | |
+| without safeguards | 96 / 99 | 90 / 88 | 122 / 114 | 114 / 105 | 198 / 200 |
+| damped step, new Jacobian | 426 / 442 | 443 / 447 | 507 / 461 | 510 / 452 | 449 / 449 |
+| + poor steps | 438 / 439 | 444 / 450 | 509 / 460 | 511 / 458 | 447 / 446 |
+| + reordering (default) | 442 / 441 | 447 / 447 | 492 / 492 | 507 / 507 | |
 
-- Le forme QR (N9, N11) sono più robuste di quelle con l'inversa (N8, N10), che fanno circa come Broyden.
-- Il riordino costa qualche caso se l'ordine dato è buono (509 e 492 per N9) e ne recupera di più se è arbitrario (460 e 492).
-- Lavoro nella mediana, sui casi risolti da tutte le varianti (quindi facili): 27 valutazioni equivalenti di F
-  per N8, 33 per N9, 35 per N11, più 4 per il riordino; un solo Jacobiano. Le protezioni qui non costano quasi nulla.
-- La regola dei passi poco efficaci non aumenta in modo netto i casi risolti; sul campione di taratura (seme 1)
-  riduce il lavoro del 5-9%.
-- Correzione: un punto in cui F non è definita (NaN) poteva essere dato come soluzione dai metodi senza
-  protezioni. Ora è rifiutato. Per questo N8 in `NONLINEAR_MULTISTEP.md` passa da 16 a 15 casi su 28; gli altri
-  risultati pubblicati non cambiano.
+- The QR forms (N9, N11) are more robust than those with the inverse (N8, N10), which do about as well as Broyden.
+- Reordering costs a few cases if the given order is good (509 and 492 for N9) and recovers more if it is arbitrary
+  (460 and 492).
+- Work in the median, on the cases solved by all the variants (so easy ones): 27 equivalent evaluations of F for N8, 33
+  for N9, 35 for N11, plus 4 for the reordering; a single Jacobian. Here the safeguards cost almost nothing.
+- The poor-steps rule does not clearly increase the cases solved; on the tuning sample (seed 1) it reduces the work by
+  5-9%.
+- Correction: a point where F is not defined (NaN) could be returned as a solution by the methods without safeguards.
+  Now it is rejected. Because of this N8 in `NONLINEAR_MULTISTEP.md` goes from 16 to 15 cases out of 28; the other
+  published results do not change.
 
-## Non fatto
+## Not done
 
-- Confronto con il quaderno di Li, Deng, Wang (1996), se si trova.
-- Versioni troncate (Deng-Chen 1990, Chen-Deng-Spedicato 2000): la rassegna le cita senza descriverle.
-- `nonlinear_difference.hpp` non sfrutta gli zeri di H nel LU implicito: l'algebra costa circa m^3 invece di m^3/3.
+- Comparison with the report of Li, Deng, Wang (1996), if it is found.
+- Truncated versions (Deng-Chen 1990, Chen-Deng-Spedicato 2000): the survey cites them without describing them.
+- `nonlinear_difference.hpp` does not exploit the zeros of H in the implicit LU: the algebra costs about m^3 instead of
+  m^3/3.

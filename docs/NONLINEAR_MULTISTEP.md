@@ -1,73 +1,69 @@
-# ABS non lineari multistep e quasi-Newton
+# Multistep and quasi-Newton nonlinear ABS
 
-Codice: `cpp/include/absla/nonlinear_multistep.hpp`, test `cpp/tests/test_nonlinear_multistep.cpp`
-(25 controlli), benchmark `cpp/examples/benchmark_nonlinear_multistep.cpp` (output in
-`docs/results/benchmark_nonlinear_multistep.txt`). La versione base è in `NONLINEAR_ABS.md`.
+Code: `cpp/include/absla/nonlinear_multistep.hpp`, test `cpp/tests/test_nonlinear_multistep.cpp` (25 checks), benchmark
+`cpp/examples/benchmark_nonlinear_multistep.cpp` (output in `docs/results/benchmark_nonlinear_multistep.txt`). The basic
+version is in `NONLINEAR_ABS.md`.
 
-Fonte: A. Galántai, E. Spedicato, *ABS methods for nonlinear systems of algebraic equations*,
-Università di Bergamo, 2007, <https://hdl.handle.net/10446/329>, sezioni 5.1 e 5.3.
+Source: A. Galántai, E. Spedicato, *ABS methods for nonlinear systems of algebraic equations*, Università di Bergamo,
+2007, <https://hdl.handle.net/10446/329>, sections 5.1 and 5.3.
 
-## Cosa è implementato
+## What is implemented
 
-| funzione | algoritmo della rassegna | idea | costo per iterazione |
+| function | algorithm of the survey | idea | cost per iteration |
 |---|---|---|---|
-| `solve_multistep` | N3 (a blocchi, multistep) | uno sweep ABS, poi `t` sweep con le stesse direzioni, solo valori di f | 1 Jacobiano, ordine t+2 |
-| `solve_quasi_newton`, `InverseN8` | N8, N10 | Jacobiano solo in x0, poi Broyden; P = A^-1 con Sherman-Morrison | O(n^2) |
-| `solve_quasi_newton`, `QRN9` | N9, N11 | come sopra, A^T = QR aggiornata con rotazioni di Givens | O(n^2) |
-| `solve_quasi_newton`, `GeneralN7` | N7 (Huang) | sweep completo sulle righe fisse di A (serve da controllo) | O(n^3) |
-| `moving = false` | Broyden classico | tutte le f nello stesso punto: è il riferimento | O(n^2) |
+| `solve_multistep` | N3 (block, multistep) | one ABS sweep, then `t` sweeps with the same directions, only values of f | 1 Jacobian, order t+2 |
+| `solve_quasi_newton`, `InverseN8` | N8, N10 | Jacobian only at x0, then Broyden; P = A^-1 with Sherman-Morrison | O(n^2) |
+| `solve_quasi_newton`, `QRN9` | N9, N11 | as above, A^T = QR updated with Givens rotations | O(n^2) |
+| `solve_quasi_newton`, `GeneralN7` | N7 (Huang) | full sweep on the fixed rows of A (serves as a check) | O(n^3) |
+| `moving = false` | classical Broyden | all the f at the same point: it is the reference | O(n^2) |
 
-Scelte di lettura: V = I ovunque; u_k = y_k (ogni blocco è derivato nel punto corrente);
-in N3 la somma che definisce u_k è intesa fino a k. `restart_on_increase` (ricalcolare lo
-Jacobiano quando ||F|| cresce) è un'aggiunta nostra, disattivata di default.
+Reading choices: V = I everywhere; u_k = y_k (every block is differentiated at the current point); in N3 the sum that
+defines u_k is taken up to k. `restart_on_increase` (recomputing the Jacobian when ||F|| grows) is our own addition, off by
+default.
 
-## Cosa verificano i test
+## What the tests check
 
-- t = 0 coincide con l'ABS non lineare base; un blocco di dimensione n coincide con il
-  metodo di Shamanskii (Newton con passi a Jacobiano fisso).
-- Ordine misurato 2.04, 3.10, 4.14 per t = 0, 1, 2: il Teorema 5 della rassegna (t+2).
-- N7 e N9 danno gli stessi iterati; con punti fissi le forme inversa e QR coincidono
-  (entrambe sono Broyden).
-- Quasi-Newton: un solo Jacobiano per tutta la risoluzione, costo per iterazione x4 quando n
-  raddoppia.
-- Le equazioni dipendenti vengono tolte dal blocco.
+- t = 0 coincides with the basic nonlinear ABS; one block of size n coincides with Shamanskii's method (Newton with fixed
+  Jacobian steps).
+- Measured order 2.04, 3.10, 4.14 for t = 0, 1, 2: Theorem 5 of the survey (t+2).
+- N7 and N9 give the same iterates; with fixed points the inverse and QR forms coincide (both are Broyden).
+- Quasi-Newton: a single Jacobian for the whole solve, cost per iteration x4 when n doubles.
+- Dependent equations are removed from the block.
 
-## Risultati
+## Results
 
-La rassegna non contiene tabelle numeriche: riassume a parole gli esperimenti di Jeney e
-Galántai, pubblicati in lavori che non abbiamo. Il confronto è quindi con quelle conclusioni,
-sui nostri problemi test.
+The survey contains no numerical tables: it summarises in words the experiments of Jeney and Galántai, published in works
+we do not have. The comparison is therefore with those conclusions, on our test problems.
 
-**Multistep.** Su Schubert-Broyden n = 100, t = 2 porta da 4 a 2 iterazioni e da 409 a 209
-valutazioni equivalenti di F. A n = 400 (t = 3) le moltiplicazioni e il lavoro su F si
-dimezzano, ma il tempo è peggiore di Newton (29 ms contro 22) per gli accessi in memoria della
-nostra H esplicita. Il guadagno c'è quando valutare F e lo Jacobiano costa più dell'algebra.
+**Multistep.** On Schubert-Broyden n = 100, t = 2 brings the iterations from 4 to 2 and the equivalent evaluations of F
+from 409 to 209. At n = 400 (t = 3) the multiplications and the work on F halve, but the time is worse than Newton (29 ms
+against 22) because of the memory accesses of our explicit H. The gain is there when evaluating F and the Jacobian costs
+more than the algebra.
 
-**Quasi-Newton, problemi facili.** N9 e N11 sono i più veloci: su Schubert-Broyden n = 400,
-10 ms e 5 ms contro 22 di Newton, con un solo Jacobiano. Il numero di iterazioni è uguale a
-quello di Broyden.
+**Quasi-Newton, easy problems.** N9 and N11 are the fastest: on Schubert-Broyden n = 400, 10 ms and 5 ms against 22 for
+Newton, with a single Jacobian. The number of iterations is the same as Broyden's.
 
-**Quasi-Newton, robustezza** (7 problemi x 4 punti iniziali, 28 casi, senza restart):
+**Quasi-Newton, robustness** (7 problems x 4 starting points, 28 cases, without restart):
 
 | | t = 1 | t = 3 |
 |---|---|---|
-| Broyden inverso / QR | 25 / 24 | 22 / 22 |
+| inverse / QR Broyden | 25 / 24 | 22 / 22 |
 | ABS N8 / N9 (N10 / N11) | 15 / 18 | 26 / 16 |
 
-- La rassegna riporta che N8/N9 sono "quasi buoni quanto Broyden". Nei nostri casi lo sono sui
-  problemi regolari, ma risolvono meno problemi difficili (Powell singolare, Brown).
-- Riporta che il multistep QR è un po' meglio di Broyden multistep QR: qui no (16 contro 22).
-- Riporta che il multistep con l'inversa è circa pari: qui è un po' meglio (26 contro 22).
-- Con il restart N9 sale a 25 casi (Broyden QR: 27).
+- The survey reports that N8/N9 are "almost as good as Broyden". In our cases they are on regular problems, but they solve
+  fewer hard problems (singular Powell, Brown).
+- It reports that multistep QR is a little better than multistep QR Broyden: not here (16 against 22).
+- It reports that multistep with the inverse is about even: here it is a little better (26 against 22).
+- With the restart N9 rises to 25 cases (QR Broyden: 27).
 
-Con smorzamento e Jacobiano ricalcolato quando serve (`solve_quasi_newton_robust`) i casi risolti crescono molto:
-vedi `NONLINEAR_ROBUST.md`, sez. 5.
+With damping and the Jacobian recomputed when needed (`solve_quasi_newton_robust`) the cases solved grow a lot: see
+`NONLINEAR_ROBUST.md`, sec. 5.
 
-Le differenze possono dipendere dai problemi test (Jeney ne usava 100, da una raccolta che non
-abbiamo) e dalla line search, che nella rassegna non è specificata.
+The differences may depend on the test problems (Jeney used 100, from a collection we do not have) and on the line search,
+which the survey does not specify.
 
-## Non fatto
+## Not done
 
-- Gli algoritmi N4-N6 (versioni alle differenze di Schmidt-Hoyer e Jeney) sono ora in `NONLINEAR_ROBUST.md`.
-- Raccolta di test di Roose e altri, usata da Jeney.
-- Versioni a memoria contigua per rendere competitivo il tempo del multistep.
+- Algorithms N4-N6 (finite-difference versions of Schmidt-Hoyer and Jeney) are now in `NONLINEAR_ROBUST.md`.
+- The test collection of Roose and others, used by Jeney.
+- Versions with contiguous memory to make the time of the multistep competitive.
