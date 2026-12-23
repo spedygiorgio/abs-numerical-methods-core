@@ -67,8 +67,11 @@ greedily, row by row, and the later rows cannot undo an earlier choice. Comparin
 instead of the last nonzero d_l does not help (tried: 69 and 817 failures).
 
 The code therefore checks gcd(d) and, when it is wrong, builds y in a way that always works: the columns of B are
-added one at a time to d with a multiplier k such that gcd(d + k b_j) = gcd(d, b_j). For every prime only one residue
-of k is bad, so a small k exists. In the tests the fallback was needed in 12 of 3,090 steps of the Smith form.
+added one at a time to d with a multiplier k such that gcd(d + k b_j) = gcd(d, b_j). If b_j is not parallel to d, only
+the finitely many primes that divide all the 2 x 2 minors of [d b_j] can exclude a residue of k, so such a k exists (in
+practice k <= 3). If b_j is parallel to d, say d = alpha c and b_j = beta c, no k may exist (alpha = 4, beta = 6), and d
+is replaced by u d + v b_j with u alpha + v beta = gcd(alpha, beta). The first version of this code missed that case and
+did not end on B = [0 0 6; -6 -10 -2; 3 5 2]. In the tests the fallback was needed in 12 of 3,090 steps of the Smith form.
 
 **Correctness.** 1,500 random matrices of every shape from 1 x 1 to 5 x 5, full rank and rank-deficient, some with
 common factors: the divisors agree with the classical formula s_k = d_k / d_{k-1} (d_k = gcd of the k x k minors),
