@@ -1,0 +1,42 @@
+# The same checks as library.yml, on macOS.
+#
+# They are in a workflow of their own because GitHub often has no macOS machine free: after 15 minutes it cancels
+# the job without starting it.  Here that does not mark the results of Linux and Windows as failed.  A run that is
+# "cancelled" says nothing about the code: start it again with "Re-run failed jobs".  The weekly run makes it
+# unlikely that main stays untested for long; before a release a green run is needed (docs/RELEASING.md).
+name: library-macos
+on:
+  push:
+    branches: [main]
+    paths: ["cpp/**", ".github/workflows/library-macos.yml"]
+  pull_request:
+    paths: ["cpp/**", ".github/workflows/library-macos.yml"]
+  schedule:
+    - cron: "17 4 * * 1"      # Monday, 4:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: library-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS, Accelerate
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure
+        run: cmake -S cpp -B build -DCMAKE_BUILD_TYPE=Release -DABSPACK_BLAS=ON -DBLA_VENDOR=Apple -DABSPACK_BUILD_EXAMPLES=OFF
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: Use the installed package from another project
+        run: |
+          cmake --install build --prefix stage
+          cmake -S cpp/tests/consumer -B consumer -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/stage"
+          cmake --build consumer
+          $(find consumer -type f -name consumer | head -1)

@@ -1,0 +1,38 @@
+
+UNDERDETERMINED, m = n/2
+   n  1. all the solutions               ms      x  basis   2. Hermite form            ms      U
+  20  ABS                              2.15      4      5   ABS, L and U             2.16      5
+  20  ABS without LLL                  0.25     76     15   FLINT, L and U           0.09     87
+  20  FLINT                            0.83     90      5   FLINT, L only            0.03
+  20  PARI                             1.13      4      5   PARI, L and U            1.56      5
+  40  ABS                             69.13      5      5   ABS, L and U            71.21      5
+  40  ABS without LLL                  2.04    298     36   FLINT, L and U           0.59    161
+  40  FLINT                            2.34    163      5   FLINT, L only            0.19
+  40  PARI                             5.16      5      5   PARI, L and U           22.57      5
+  80  ABS                           3063.00      4      7   ABS, L and U          3043.28      7
+  80  ABS without LLL                165.08   2172    200   FLINT, L and U           4.52    369
+  80  FLINT                           92.88    373      6   FLINT, L only            5.68
+  80  PARI                            75.16      4      6   PARI, L and U          513.12      6
+ 160  FLINT                         1868.14    797      7   FLINT, L and U          41.52    794
+ 160  PARI                          1370.52      8      9   FLINT, L only           31.91
+ 160                                                        PARI, L and U         9334.23      7
+
+SQUARE, m = n
+   n  1. all the solutions               ms      x  basis   2. Hermite form            ms      U
+  20  ABS                              2.84      4      0   ABS, L and U             3.05     76
+  20  ABS without LLL                  0.44      4      0   FLINT, L and U           0.33     76
+  20  FLINT                            0.38      4      0   FLINT, L only            0.11
+  20  PARI                             0.90      4      0   PARI, L and U            2.25     75
+  40  ABS                             81.45      4      0   ABS, L and U            82.45    173
+  40  ABS without LLL                 16.99      4      0   FLINT, L and U           2.72    173
+  40  FLINT                            2.76      4      0   FLINT, L only            2.21
+  40  PARI                             5.10      4      0   PARI, L and U           22.79    172
+  80  ABS                           3510.88      4      0   ABS, L and U          3526.72    388
+  80  ABS without LLL               3161.49      4      0   FLINT, L and U          26.94    388
+  80  FLINT                           26.18      4      0   FLINT, L only           16.07
+  80  PARI                            42.26      4      0   PARI, L and U          340.68    388
+ 160  FLINT                          450.41      4      0   FLINT, L and U         520.49    856
+ 160  PARI                           573.79      4      0   FLINT, L only          119.97
+ 160                                                        PARI, L and U         9281.94    858
+
+All the results are exact.

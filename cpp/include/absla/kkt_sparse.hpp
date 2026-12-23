@@ -29,7 +29,7 @@
 namespace absla {
 
 struct ProjectedCgOptions {
-    double tol = 1e-10;           // stop when ||H (G p - g)|| <= tol * ||H g||
+    double tol = 1e-10;           // stop when ||H (G p - g)|| <= tol * max(||H g||, ||H G p0||), p0 the starting point
     std::size_t max_iter = 0;     // 0 = n (CG terminates in at most n - k steps in exact arithmetic)
     double dep_tol = 1e-10;       // redundant-constraint test of the Huang step (auto_tol allowed)
 };
@@ -41,6 +41,7 @@ struct SparseKktResult {
     std::size_t iterations = 0;    // projected CG iterations
     bool compatible = true;
     bool converged = false;
+    bool indefinite = false;       // stopped because d^T G d <= 0 for a direction d of Null(C)
     double kkt_residual = 0;       // max-norm of [G p + C^T lambda - g ; C p - c]
     double memory_doubles = 0;     // extra storage beyond G, C (Huang vectors + work vectors)
     std::string message;
@@ -80,9 +81,18 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
     // ---- step 2: projected conjugate gradients, starting from the feasible p0 ----
     Vector p = huang.x();
     Vector r = matvec(G, p);
+    // The projected residual H (G p - g) is judged against the two terms it is the difference of, H g and H G p0.
+    // H g alone is not enough: it is zero, or only rounding noise, when g is zero or a combination of the rows of C.
+    // If both are noise, p0 is already the solution: the last term is the rounding error of G p0 - g.
+    const double terms = std::max(norm(project(g)), norm(project(r)));
+    Vector size(n, 0.0);                                            // |G| |p0| + |g|
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t q = G.row_ptr[i]; q < G.row_ptr[i + 1]; ++q) size[i] += std::fabs(G.val[q] * p[G.col[q]]);
+        size[i] += std::fabs(g[i]);
+    }
+    const double stop = std::max(opt.tol * terms, 1e-15 * norm(size));
     for (std::size_t j = 0; j < n; ++j) r[j] -= g[j];               // r = G p - g
     Vector z = project(r);
-    const double stop = opt.tol * std::max(norm(project(g)), 1e-300);
     Vector d(n);
     for (std::size_t j = 0; j < n; ++j) d[j] = -z[j];
     double rz = dot(r, z);
@@ -91,7 +101,7 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
         if (norm(z) <= stop) { res.converged = true; break; }
         const Vector Gd = matvec(G, d);
         const double dGd = dot(d, Gd);
-        if (dGd <= 0) { res.message = "G is not positive definite on Null(C)"; break; }
+        if (dGd <= 0) { res.indefinite = true; res.message = "G is not positive definite on Null(C)"; break; }
         const double alpha = rz / dGd;
         for (std::size_t j = 0; j < n; ++j) { p[j] += alpha * d[j]; r[j] += alpha * Gd[j]; }
         z = project(r);

@@ -18,8 +18,12 @@ foreach(name
     test_nonlinear_difference
     test_nonlinear_robust
     test_simplex
+    test_randomised
+    test_truncated
+    test_banded
+    test_nonlinear_quasi_newton
     test_nonlinear_least_squares
-    test_plss    # PLSS (Brust-Saunders 2023) = scaled ABS method, see notes/plss-abs
+    test_plss    # PLSS (Brust-Saunders 2023) = scaled ABS method
     test_normal_equations
     test_lp
     test_implicit_qr
