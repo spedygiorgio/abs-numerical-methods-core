@@ -154,4 +154,5 @@ Tutti e tre risolvono sette problemi di Hock-Schittkowski a vincoli lineari (HS2
 - Se un'equazione ridondante viene saltata da `IncrementalLX` e poi si toglie una di quelle da cui
   dipendeva, l'equazione saltata non rientra da sola. I due risolutori di questo documento tengono
   conto delle disuguaglianze controllandole tutte a ogni passo.
-- Non fatto: l'interfaccia C (`abspack.h`) non espone ancora queste funzioni.
+- Dalla versione 2.1 `solve_qp` è anche in C (`absp_dqp`) e in Python (`qp`). `minimize_linear_constraints`, che vuole
+  una funzione dell'utente, resta solo in C++.

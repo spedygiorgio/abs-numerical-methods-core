@@ -50,7 +50,7 @@ static double norm2(const double *x, int n) {
 }
 
 static void test_info(void) {
-    check(absp_version() == 20000, "version");
+    check(absp_version() == 20100, "version");
     printf("      matrix products: %s\n", absp_blas());
     check(strcmp(absp_status_string(ABSP_OK), "success") == 0 && absp_status_string(12345) != NULL &&
           strcmp(absp_status_string(-3), "invalid argument") == 0, "status strings");
@@ -225,7 +225,7 @@ static void test_stream(int kind) {
     int i, j, c, added = -1, ok = 1;
     double worst = 0;
     fill(A, M * N), fill(b, M);
-    check(absp_dstream_create(kind, N, -1, -1, &s) == 0 && s != NULL, kind ? "stream, minimum norm" : "stream, basic");
+    check(absp_dstream_create(kind, N, -1, -1, &s) == 0 && s != NULL, kind == 0 ? "stream, basic" : kind == 1 ? "stream, minimum norm" : "stream, editable");
     for (i = 0; i < M; ++i) ok = ok && absp_dstream_add(s, A + i, M, b[i], &added) == 0 && added == 1;
     ok = ok && absp_dstream_solution(s, x, &rank) == 0 && rank == M;
     check(ok && residual(M, N, 1, A, M, x, N, b, M, 0) < 1e-12, "  solution");
@@ -249,6 +249,266 @@ static void test_stream(int kind) {
     absp_dstream_free(NULL);
 }
 
+/* ---- functions added in 2.1.0 --------------------------------------------------------------------- */
+
+/* Random strictly convex problems with equations and inequalities: the optimality conditions, which for a
+ * convex problem are also sufficient, are checked one by one. */
+static void test_qp(void) {
+    enum { N = 30, M = 5, K = 60, LDA = M + 2, LDC = K + 1 };
+    static double R[N * N], G[N * N], A[LDA * N], C[LDC * N], g[N], b[M], d[K], x0[N], x[N], y[M], z[K];
+    double gradient = 0, equations, outside = 0, sign = 0, complementarity = 0, slack;
+    absp_int it = -1;
+    int i, j, t, st, active = 0;
+    fill(R, N * N), fill(A, LDA * N), fill(C, LDC * N), fill(g, N), fill(x0, N);
+    for (j = 0; j < N; ++j) g[j] *= 50;                     /* far from the constraints: many become active */
+    for (i = 0; i < N; ++i)
+        for (j = 0; j < N; ++j)
+            for (G[i + j * N] = (i == j), t = 0; t < N; ++t) G[i + j * N] += R[t + i * N] * R[t + j * N];
+    for (i = 0; i < M; ++i)
+        for (b[i] = 0, j = 0; j < N; ++j) b[i] += A[i + j * LDA] * x0[j];
+    for (i = 0; i < K; ++i)                                 /* x0 satisfies everything */
+        for (d[i] = 0.1, j = 0; j < N; ++j) d[i] += C[i + j * LDC] * x0[j];
+    st = absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 0, x, y, z, &it);
+    for (j = 0; j < N; ++j) {
+        double r = -g[j];
+        for (i = 0; i < N; ++i) r += G[j + i * N] * x[i];
+        for (i = 0; i < M; ++i) r += A[i + j * LDA] * y[i];
+        for (i = 0; i < K; ++i) r += C[i + j * LDC] * z[i];
+        gradient = fmax(gradient, fabs(r));
+    }
+    equations = residual(M, N, 1, A, LDA, x, N, b, M, 0);
+    for (i = 0; i < K; ++i) {
+        for (slack = d[i], j = 0; j < N; ++j) slack -= C[i + j * LDC] * x[j];
+        outside = fmax(outside, -slack);
+        sign = fmax(sign, -z[i]);
+        complementarity = fmax(complementarity, fabs(z[i] * slack));
+        active += z[i] > 0;
+    }
+    check(st == ABSP_OK && it > 0 && gradient < 1e-9 && equations < 1e-9, "dqp: gradient and equations");
+    check(outside < 1e-9 && sign == 0 && complementarity < 1e-8 && active > 0, "dqp: inequalities and signs of the multipliers");
+
+    /* without inequalities it is the problem of absp_dkkt, with the same signs */
+    {
+        static double p[N], l[M];
+        double worst = 0;
+        absp_dkkt(N, M, G, N, g, A, LDA, b, -1, -1, p, l, NULL);
+        st = absp_dqp(N, M, 0, G, N, g, A, LDA, b, NULL, 1, NULL, 0, -1, 0, x, y, NULL, NULL);
+        for (j = 0; j < N; ++j) worst = fmax(worst, fabs(p[j] - x[j]));
+        for (i = 0; i < M; ++i) worst = fmax(worst, fabs(l[i] - y[i]));
+        check(st == ABSP_OK && worst < 1e-9, "dqp: equals dkkt without inequalities");
+    }
+    check(absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 1, x, y, z, &it) == ABSP_NOT_CONVERGED && it == 1 &&
+          isfinite(x[0]), "dqp: iteration limit");
+    G[0] = -1;
+    check(absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 0, x, y, z, NULL) == ABSP_NOT_POSITIVE_DEFINITE &&
+          isnan(x[0]) && isnan(y[0]) && isnan(z[0]), "dqp: G not positive definite");
+}
+
+static void test_qp_small(void) {
+    /* the point of  x + y <= 1, x >= 0  nearest to (2, 1) is (1, 0), with multiplier 1 */
+    const double I[] = {1, 0, 0, 1}, x0[] = {2, 1}, C[] = {1, -1, 1, 0}, d[] = {1, 0};
+    const double contradiction[] = {1, -2};                 /* x + y <= 1 and x >= 2, y >= 0 */
+    const double C3[] = {1, -1, 0, 1, 0, -1}, d3[] = {1, -2, 0};
+    double x[2], y[1], z[3], v = -1;
+    int st = absp_dqp(2, 0, 2, I, 2, x0, NULL, 1, NULL, C, 2, d, 0, -1, 0, x, NULL, z, NULL);
+    check(st == 0 && fabs(x[0] - 1) + fabs(x[1]) < 1e-14 && fabs(z[0] - 1) + fabs(z[1]) < 1e-14, "dqp: nearest point, by hand");
+    check(absp_dqp(2, 0, 3, I, 2, x0, NULL, 1, NULL, C3, 3, d3, 0, -1, 0, x, NULL, z, NULL) == ABSP_INCOMPATIBLE && isnan(x[0]),
+          "dqp: incompatible constraints");
+    st = absp_dfeasible(2, 0, 2, NULL, 1, NULL, C, 2, contradiction, 0, -1, 0, x, NULL, z, &v);
+    check(st == 0 && v < 1e-9 && x[0] >= 2 - 1e-9 && x[0] + x[1] <= 1 + 1e-9 && z[0] == 0, "dfeasible: a point");
+    st = absp_dfeasible(2, 0, 3, NULL, 1, NULL, C3, 3, d3, 0, -1, 0, x, NULL, z, &v);
+    check(st == ABSP_INCOMPATIBLE && v > 0 && z[0] >= 0 && z[1] >= 0 && z[2] >= 0 &&
+          fabs(z[0] - z[1]) + fabs(z[0] - z[2]) < 1e-12 && fabs(z[0] - 2 * z[1] + 1) < 1e-12, "dfeasible: proof, by hand");
+    {   /* x + y = 1, 2x + 2y = 3: the proof uses the equations alone */
+        const double A[] = {1, 2, 1, 2}, b[] = {1, 3};
+        double w[2];
+        st = absp_dfeasible(2, 2, 0, A, 2, b, NULL, 1, NULL, 0, -1, 0, x, w, NULL, NULL);
+        check(st == ABSP_INCOMPATIBLE && fabs(w[0] + 2 * w[1]) < 1e-12 && fabs(w[0] + 3 * w[1] + 1) < 1e-12, "dfeasible: proof with equations");
+    }
+    /* no unknowns: 0 <= d is true or false */
+    check(absp_dfeasible(0, 0, 1, NULL, 1, NULL, NULL, 1, d, 0, -1, 0, NULL, NULL, NULL, NULL) == 0 &&
+          absp_dfeasible(0, 0, 2, NULL, 1, NULL, NULL, 2, contradiction, 0, -1, 0, NULL, NULL, z, NULL) == ABSP_INCOMPATIBLE &&
+          absp_dqp(0, 0, 2, NULL, 1, NULL, NULL, 1, NULL, NULL, 2, contradiction, 0, -1, 0, NULL, NULL, NULL, NULL) == ABSP_INCOMPATIBLE &&
+          absp_dqp(2, 0, 0, I, 2, x0, NULL, 1, NULL, NULL, 1, NULL, 0, -1, 0, x, NULL, NULL, NULL) == 0 && x[0] == 2, "dqp, dfeasible: empty problems");
+    check(absp_dqp(2, 0, 2, I, 1, x0, NULL, 1, NULL, C, 2, d, 0, -1, 0, x, NULL, z, NULL) == -5 &&
+          absp_dqp(2, 0, 2, I, 2, x0, NULL, 1, NULL, NULL, 2, d, 0, -1, 0, x, NULL, z, NULL) == -10 &&
+          absp_dqp(2, 0, 2, I, 2, x0, NULL, 1, NULL, C, 2, d, NAN, -1, 0, x, NULL, z, NULL) == -13 &&
+          absp_dqp(2, 0, 2, I, 2, x0, NULL, 1, NULL, C, 2, d, 0, -1, 0, NULL, NULL, z, NULL) == -16 &&
+          absp_dfeasible(2, 1, 0, NULL, 1, d, NULL, 1, NULL, 0, -1, 0, x, NULL, NULL, NULL) == -4 &&
+          absp_dfeasible(2, 0, 2, NULL, 1, NULL, C, 1, d, 0, -1, 0, x, NULL, NULL, NULL) == -8 &&
+          absp_dfeasible(2, 0, 2, NULL, 1, NULL, C, 2, d, 0, -1, 0, NULL, y, NULL, NULL) == -13, "dqp, dfeasible: invalid arguments are numbered");
+}
+
+/* A long random sequence of additions, removals and rank-one changes, against a plain copy of the equations
+ * changed in the same way.  At the end x must be small and accurate, which also checks that it does not
+ * drift in the null space. */
+static void test_editable(void) {
+    enum { N = 12, LD = N };
+    static double A[LD * N], b[N], u[N], v[N], x[N], Z[N * N], zero[N];
+    absp_dstream *s = NULL;
+    absp_int removed = 7, rank = 0;
+    int i, j, k = 0, step, ok, added;
+    double worst = 0, largest = 0;
+    ok = absp_dstream_create(ABSP_STREAM_EDITABLE, N, -1, -1, &s) == 0;
+    for (step = 0; ok && step < 3000; ++step) {
+        const double choice = rnd();
+        if (k < 4 || (k < N - 2 && choice < -0.4)) {                 /* add */
+            for (j = 0; j < N; ++j) A[k + j * LD] = v[j] = rnd();
+            b[k] = rnd();
+            ok = absp_dstream_add(s, v, 1, b[k], &added) == 0 && added == 1;
+            ++k;
+        } else if (choice < 0) {                                     /* remove */
+            const int r = (int)(seed % (uint32_t)k);
+            ok = absp_dstream_remove(s, r) == 0;
+            for (i = r; i + 1 < k; ++i)
+                for (b[i] = b[i + 1], j = 0; j < N; ++j) A[i + j * LD] = A[i + 1 + j * LD];
+            --k;
+        } else {                                                     /* A <- A + u v', shrunk now and then */
+            const double size = choice < 0.5 ? 0.5 : 0;
+            for (i = 0; i < k; ++i) u[i] = size * rnd() + (size == 0 && i == 0);
+            for (j = 0; j < N; ++j) v[j] = size == 0 ? rnd() - A[0 + j * LD] : rnd();   /* size 0: replace row 0 */
+            ok = absp_dstream_rank_one(s, u, v, &removed) == 0 && removed == -1;
+            for (i = 0; i < k; ++i)
+                for (j = 0; j < N; ++j) A[i + j * LD] += u[i] * v[j];
+        }
+        ok = ok && absp_dstream_solution(s, x, &rank) == 0 && rank == k;
+        worst = fmax(worst, residual(k, N, 1, A, LD, x, N, b, LD, 0) / (1 + sqrt(norm2(x, N))));
+        largest = fmax(largest, sqrt(norm2(x, N)));
+    }
+    printf("      3000 changes: residual %.1e, largest |x| %.1e\n", worst, largest);
+    check(ok && worst < 1e-8, "editable stream: long random sequence");
+    absp_dstream_nullspace(s, Z, N);
+    check(residual(k, N, N - k, A, LD, Z, N, zero, 0, 0) < 1e-7, "  null space");
+    fill(b, k);
+    check(absp_dstream_set_rhs(s, b) == 0 && absp_dstream_solution(s, x, NULL) == 0 &&
+          residual(k, N, 1, A, LD, x, N, b, LD, 0) < 1e-8, "  new right-hand sides");
+    check(absp_dstream_remove(s, k) == -2 && absp_dstream_remove(s, -1) == -2 && absp_dstream_rank_one(s, NULL, v, NULL) == -2 &&
+          absp_dstream_set_rhs(s, NULL) == -2 && absp_dstream_remove(NULL, 0) == -1, "  invalid arguments");
+    absp_dstream_free(s);
+}
+
+static void test_editable_small(void) {
+    /* x = 1, y = 2.  Row 2 becomes (1,0): the equation x = 2 contradicts x = 1, x = 1 repeats it. */
+    const double e1[] = {1, 0}, e2[] = {0, 1}, v[] = {1, -1}, same[] = {1, 1};
+    double x[2];
+    absp_int removed = 7, rank = 0;
+    absp_dstream *s = NULL, *plain = NULL;
+    absp_dstream_create(ABSP_STREAM_EDITABLE, 2, -1, -1, &s);
+    check(absp_dstream_rank_one(s, NULL, v, &removed) == 0 && removed == -1 && absp_dstream_set_rhs(s, NULL) == 0,
+          "editable stream: no equations");
+    absp_dstream_add(s, e1, 1, 1, NULL), absp_dstream_add(s, e2, 1, 2, NULL);
+    check(absp_dstream_rank_one(s, e2, v, &removed) == ABSP_INCOMPATIBLE && removed == -1 &&
+          absp_dstream_solution(s, x, &rank) == 0 && rank == 2 && x[0] == 1 && x[1] == 2, "  contradiction: nothing changed");
+    absp_dstream_set_rhs(s, same);
+    check(absp_dstream_rank_one(s, e2, v, &removed) == 0 && (removed == 0 || removed == 1) &&
+          absp_dstream_solution(s, x, &rank) == 0 && rank == 1 && x[0] == 1 && x[1] == 0, "  one equation repeats another: removed");
+    absp_dstream_free(s);
+    absp_dstream_create(ABSP_STREAM_BASIC, 2, -1, -1, &plain);
+    absp_dstream_add(plain, e1, 1, 1, NULL);
+    check(absp_dstream_remove(plain, 0) == -1 && strstr(absp_last_error(), "EDITABLE") != NULL &&
+          absp_dstream_rank_one(plain, e1, e1, NULL) == -1 && absp_dstream_set_rhs(plain, e1) == -1, "  refused for the other kinds");
+    absp_dstream_free(plain);
+}
+
+static void test_integers(int reduction) {
+    /* 6x + 10y + 15z = 1 and x + y + z = 1 */
+    enum { M = 2, N = 3, LDA = 4 };
+    const int64_t A[] = {6, 1, 99, 99, 10, 1, 99, 99, 15, 1, 99, 99}, b[] = {1, 1};
+    const int64_t even[] = {2, 4}, odd[] = {3}, twice[] = {1, 2, 1, 2}, wrong[] = {1, 3};
+    int64_t x[N], z[N], L[M * M], U[N * N], *huge;
+    absp_integers *X = NULL, *Z = NULL, *H = NULL, *V = NULL;
+    absp_int rank = 0, rows = 0, columns = 0, where = 7, pivots[M], length = 0;
+    int i, j, t, st, ok;
+    char text[64], name[60];
+    sprintf(name, "isolve, reduction %d", reduction);
+    st = absp_isolve(M, N, A, LDA, b, reduction, &X, &Z, &rank, &where);
+    ok = st == 0 && rank == 2 && where == -1 && absp_integers_size(Z, &rows, &columns) == 0 && rows == N && columns == 1 &&
+         absp_integers_get(X, x, N) == 0 && absp_integers_get(Z, z, N) == 0;
+    ok = ok && 6 * x[0] + 10 * x[1] + 15 * x[2] == 1 && x[0] + x[1] + x[2] == 1;
+    /* the null space is generated by the cross product (-5, 9, -4), whose entries have no common factor */
+    check(ok && llabs(z[0]) == 5 && llabs(z[1]) == 9 && llabs(z[2]) == 4 && z[0] + z[1] + z[2] == 0, name);
+    sprintf(name, "%lld", (long long)z[1]);
+    check(absp_integers_text(Z, 1, 0, NULL, 0, &length) == 0 && length == (absp_int)strlen(name) &&
+          absp_integers_text(Z, 1, 0, text, length + 1, NULL) == 0 && strcmp(text, name) == 0 &&
+          absp_integers_text(Z, 1, 0, text, length, NULL) == -5 && absp_integers_text(Z, 1, 1, text, 9, NULL) == -3, "  entry as text");
+    absp_integers_free(X), absp_integers_free(Z);
+
+    st = absp_isolve(1, 2, even, 1, odd, reduction, &X, &Z, NULL, &where);         /* 2x + 4y = 3 */
+    check(st == ABSP_NO_INTEGER_SOLUTION && where == 0 && X == NULL && Z == NULL, "  no integer solution");
+    st = absp_isolve(2, 2, twice, 2, wrong, reduction, &X, NULL, NULL, &where);    /* x + y = 1, 2x + 2y = 3 */
+    check(st == ABSP_INCOMPATIBLE && where == 1 && strstr(absp_last_error(), "row 1") != NULL, "  contradiction");
+
+    st = absp_ihermite(M, N, A, LDA, reduction, &H, &V, &rank, pivots);
+    ok = st == 0 && rank == 2 && pivots[0] == 0 && pivots[1] == 1 && absp_integers_get(H, L, M) == 0 && absp_integers_get(V, U, N) == 0;
+    for (i = 0; i < M && ok; ++i)
+        for (j = 0; j < N; ++j) {
+            int64_t sum = j < 2 ? -L[i + j * M] : 0;                                  /* A U - [L 0] */
+            for (t = 0; t < N; ++t) sum += A[i + t * LDA] * U[t + j * N];
+            ok = ok && sum == 0;
+        }
+    check(ok && L[2] == 0 && L[0] > 0 && L[3] > 0 && L[1] >= 0 && L[1] < L[3] && L[0] * L[3] == 1, "  Hermite form");
+    absp_integers_free(H), absp_integers_free(V);
+
+    /* a diagonal matrix with 7 along the diagonal and ones below it: the determinant 7^40 has 34 digits */
+    huge = calloc(40 * 40, sizeof *huge);
+    for (j = 0; j < 40; ++j)
+        for (i = j; i < 40; ++i) huge[i + j * 40] = i == j ? 7 : 1;
+    for (j = 0; j < 40; ++j) huge[0 + j * 40] = 1;           /* and the first row full: no longer triangular */
+    st = absp_ihermite(40, 40, huge, 40, reduction, &H, NULL, &rank, NULL);
+    check(st == 0 && rank == 40, "  Hermite form 40 x 40");
+    huge[0] = 42;
+    check(absp_integers_get(H, huge, 40) == ABSP_TOO_LARGE && huge[0] == 42 &&
+          absp_integers_text(H, 39, 39, NULL, 0, &length) == 0 && length > 19, "  numbers beyond 64 bits");
+    absp_integers_free(H);
+    free(huge);
+}
+
+static void test_integers_arguments(void) {
+    const int64_t A[] = {1, 2}, extreme[] = {INT64_MIN, 1};
+    int64_t x[2] = {0, 0};
+    absp_integers *X = NULL, *Z = (absp_integers *)&X;       /* any address: it must stay as it is */
+    absp_int rows = -1, columns = -1;
+    check(absp_isolve(-1, 2, A, 1, A, 0, &X, &Z, NULL, NULL) == -1 && absp_isolve(1, 2, NULL, 1, A, 0, &X, &Z, NULL, NULL) == -3 &&
+          absp_isolve(1, 2, A, 0, A, 0, &X, &Z, NULL, NULL) == -4 && absp_isolve(1, 2, A, 1, NULL, 0, &X, &Z, NULL, NULL) == -5 &&
+          absp_isolve(1, 2, A, 1, A, 9, &X, &Z, NULL, NULL) == -6 && absp_ihermite(1, 2, A, 1, 9, &X, &Z, NULL, NULL) == -5 &&
+          X == NULL && Z == (absp_integers *)&X, "integers: invalid arguments, outputs not touched");
+    check(absp_integers_get(NULL, x, 1) == -1 && absp_integers_size(NULL, NULL, NULL) == -1, "  NULL objects");
+    absp_integers_free(NULL);
+    /* the most negative number has no 64-bit opposite: a trap for the change of sign */
+    check(absp_isolve(1, 2, extreme, 1, extreme, 0, &X, NULL, NULL, NULL) == 0 && absp_integers_get(X, x, 2) == 0 &&
+          ((x[0] == 1 && x[1] == 0) || (x[0] == 0 && x[1] == INT64_MIN)), "  the most negative 64-bit number");
+    absp_integers_free(X);
+    check(absp_isolve(0, 2, NULL, 1, NULL, 0, NULL, &Z, NULL, NULL) == 0 && absp_integers_size(Z, &rows, &columns) == 0 &&
+          rows == 2 && columns == 2, "  no equations: every integer vector");
+    absp_integers_free(Z);
+}
+
+static void test_stochastic(void) {
+    /* x + y = b with b ~ N(2, 4): the minimum-variance solution is (b/2, b/2). */
+    const double A[2] = {1, 1}, mean = 2, var = 4, prior[4] = {1, 0, 0, 3};
+    double x[2], C[4], G[2];
+    absp_int rank = -1;
+    check(absp_dstochastic(ABSP_STOCH_MIN_VARIANCE, 1, 2, A, 1, &mean, &var, 1, NULL, NULL, 1, -1, -1, -1,
+                           x, C, 2, G, 2, &rank) == ABSP_OK && rank == 1, "stochastic: status and rank");
+    check(fabs(x[0] - 1) + fabs(x[1] - 1) + fabs(G[0] - 0.5) + fabs(G[1] - 0.5) + fabs(C[0] - 1) + fabs(C[1] - 1) < 1e-12,
+          "stochastic: mean, covariance and G");
+    /* Prior N(0, diag(1, 3)) conditioned on x + y = 2: mean (0.5, 1.5), variance 0.75. */
+    check(absp_dstochastic(ABSP_STOCH_CONDITIONAL, 1, 2, A, 1, &mean, NULL, 1, NULL, prior, 2, -1, -1, -1,
+                           x, C, 2, NULL, 1, NULL) == ABSP_OK && fabs(x[0] - 0.5) + fabs(x[1] - 1.5) < 1e-12 &&
+          fabs(C[0] - 0.75) + fabs(C[1] + 0.75) + fabs(C[3] - 0.75) < 1e-12, "stochastic: conditional law");
+    {
+        const double A2[4] = {1, 1, 1, 1}, m2[2] = {2, 2}, S2[4] = {1, 0, 0, 1};
+        check(absp_dstochastic(0, 2, 2, A2, 2, m2, S2, 2, NULL, NULL, 1, -1, -1, -1, x, NULL, 1, NULL, 1, NULL) ==
+                  ABSP_INCOMPATIBLE && x[0] != x[0], "stochastic: dependent rows, independent right-hand sides");
+        check(absp_dstochastic(0, 2, 2, A2, 2, m2, NULL, 1, NULL, NULL, 1, -1, -1, -1, x, NULL, 1, NULL, 1, &rank) ==
+                  ABSP_OK && rank == 1, "stochastic: constant redundant equation");
+    }
+    check(absp_dstochastic(1, 1, 2, A, 1, &mean, NULL, 1, NULL, NULL, 1, -1, -1, -1, x, NULL, 1, NULL, 1, NULL) == -10,
+          "stochastic: prior required");
+    check(absp_dstochastic(2, 1, 2, A, 1, &mean, NULL, 1, NULL, NULL, 1, -1, -1, -1, x, NULL, 1, NULL, 1, NULL) == -1,
+          "stochastic: unknown kind");
+}
+
 int main(void) {
     test_info();
     test_systems(4, 4);
@@ -264,6 +524,16 @@ int main(void) {
     test_lp();
     test_stream(ABSP_STREAM_BASIC);
     test_stream(ABSP_STREAM_MINNORM);
+    test_stream(ABSP_STREAM_EDITABLE);
+    test_qp();
+    test_qp_small();
+    test_editable();
+    test_editable_small();
+    test_integers(ABSP_REDUCE_EACH_STEP);
+    test_integers(ABSP_REDUCE_AT_END);
+    test_integers(ABSP_REDUCE_NEVER);
+    test_integers_arguments();
+    test_stochastic();
     printf("\n%d checks, %d failed\n", checks, failures);
     return failures != 0;
 }

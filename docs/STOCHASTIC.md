@@ -101,4 +101,6 @@ i metodi danno la stessa legge.
 
 - A chi ha un sistema sottodeterminato con dati incerti e vuole sapere quanto è incerta la soluzione scelta.
 - Per un sistema quadrato non singolare basta `A^{-1} S A^{-T}`, che ogni libreria calcola: qui non c'è vantaggio.
-- L'implementazione è densa e pensata per la chiarezza, non per la velocità. È disponibile solo in C++.
+- L'implementazione è densa e pensata per la chiarezza, non per la velocità.
+- In C (`absp_dstochastic`) e in Python (`abspack.stochastic`) ci sono i due casi utili: varianza minima (Huang) e
+  condizionamento di una legge normale su `A x = b`. La scelta libera del metodo ABS resta solo in C++.

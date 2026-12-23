@@ -110,4 +110,8 @@ che ricalcola x dalla tabella in O(m^2): norma 3.4 e residuo relativo 1e-15 dopo
 - Se una matrice intermedia della sequenza è quasi singolare, l'errore che ne nasce resta nella tabella:
   conviene ricostruirla. La classe non se ne accorge da sola.
 - Le equazioni ridondanti non sono memorizzate: dopo un aggiornamento vanno ripresentate.
-- Non fatti: interfaccia C, versione sparsa, uso nel simplesso.
+- Non fatti: versione sparsa, uso nel simplesso.
+
+Dalla versione 2.1 `IncrementalLX::rank_one_update` è anche in C (`absp_dstream_rank_one`) e in Python
+(`Stream(n, "editable").rank_one`). Lì la soluzione è ricalcolata dalla tabella dopo ogni modifica, quindi x non
+cresce nelle sequenze lunghe.

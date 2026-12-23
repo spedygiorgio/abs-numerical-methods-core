@@ -24,11 +24,19 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dnullspace` | rank and null space | implicit LX, blocked |
 | `absp_dkkt` | quadratic programming with equality constraints | ABS null-space method |
 | `absp_dlp` | linear programming | interior point method with Huang's factors |
+| `absp_dqp` (2.1) | convex quadratic programming with equations and inequalities | dual active set on Xia's form |
+| `absp_dstochastic` (2.1) | mean and covariance of the solution of `A x = b` with random `b` | Huang, or weighted Huang for conditioning; see `STOCHASTIC.md` |
+| `absp_dfeasible` (2.1) | a point with `A x = b`, `C x <= d`, or a proof that none exists | implicit LX, then active set |
 | `absp_dstream_*` | equations arriving one at a time | implicit LX or Huang, one step per equation |
+| `absp_dstream_remove`, `_rank_one`, `_set_rhs` (2.1) | equations removed, `A` changed to `A + u v'`, new right-hand sides | exchange steps on the implicit LX |
+| `absp_isolve` (2.1) | all the integer solutions of `A x = b` | integer ABS method, exact |
+| `absp_ihermite` (2.1) | Hermite normal form | integer ABS method, exact |
+| `absp_integers_*` (2.1) | reading results made of integers of any size | |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
-The other methods (Krylov, sparse, nonlinear, ...) are available from C++ through `absla/absla.hpp` and can be
-added to the C interface later without disturbing what is there.
+Those marked 2.1 exist from version 2.1.0, not yet released: `absp_version() >= 20100`. The other methods
+(Krylov, sparse, nonlinear, ...) are available from C++ through `absla/absla.hpp` and can be added to the C
+interface later without disturbing what is there.
 
 ## Example
 
@@ -45,19 +53,66 @@ if (status != 0) puts(absp_last_error());
 From Python use the package in [`python/`](../python/README.md). Its module `_capi.py` is also an example of a
 binding: it declares the functions with `ctypes` and translates the status codes into exceptions.
 
+### Constraints: `absp_dqp` and `absp_dfeasible`
+
+Both have the constraints in the form `A x = b`, `C x <= d`. For `a'x >= beta` give the row `-a` and `-beta`. As in
+`absp_dkkt` the function minimised is `1/2 x'G x - g'x`, **with the minus sign**, and the multipliers satisfy
+`G x + A'y + C'z = g`, with `z >= 0`.
+
+When there is no solution `absp_dfeasible` returns `ABSP_INCOMPATIBLE` and two vectors with `A'y + C'z = 0`, `z >= 0`,
+`b'y + d'z = -1`. They prove the answer, and two matrix products are enough to check it. `absp_dqp` gives no such proof,
+but with `G = I`, `g = x0` it returns the feasible point *nearest* to `x0`, in a time of the same order.
+
+### Streams that can be changed
+
+A stream of the kind `ABSP_STREAM_EDITABLE` accepts three more operations, each of the order of `n * rank`
+operations instead of a new solution from scratch:
+
+```c
+absp_dstream *s;
+double e2[] = {0, 1}, v[] = {1, 0}, x[2];
+absp_dstream_create(ABSP_STREAM_EDITABLE, 2, -1, -1, &s);
+/* ... two calls of absp_dstream_add ... */
+absp_dstream_rank_one(s, e2, v, NULL);      /* adds v to the second equation: A <- A + e2 v' */
+absp_dstream_remove(s, 0);                  /* the second equation is now number 0 */
+absp_dstream_solution(s, x, NULL);
+```
+
+Only the equations accepted as new are held and numbered. A redundant one is forgotten: if it can become
+independent later, because another one is removed or changed, the caller must add it again.
+
+### Integers of any size
+
+`absp_isolve` and `absp_ihermite` take 64-bit integers, but their results may be larger, even for small data: the last
+entry of a Hermite form is often a determinant. So the results are opaque objects:
+
+```c
+int64_t A[] = {6, 10}, b[] = {4}, x[2];           /* 6 x + 10 y = 4 */
+absp_integers *X, *N;
+if (absp_isolve(1, 2, A, 1, b, ABSP_REDUCE_EACH_STEP, &X, &N, NULL, NULL) == ABSP_OK) {
+    int status = absp_integers_get(X, x, 2);      /* ABSP_TOO_LARGE if a number needs more than 64 bits */
+    absp_integers_free(X), absp_integers_free(N);
+}
+```
+
+`absp_integers_text` gives any entry, however large, in decimal digits: Python, R (package `gmp`) and Julia read
+them directly.
+
 ## Conventions
 
 * **Matrices by columns**, with a leading dimension, as in LAPACK. R, Julia and Fortran arrays can be passed as
   they are; NumPy arrays must be in Fortran order.
 * **Inputs are never modified**, unlike in LAPACK, so a binding needs no defensive copies.
 * **Status codes.** `0` success; `-i` the i-th argument is invalid, as LAPACK's `INFO`; positive values describe
-  the problem (`1` incompatible, `2` singular, `3` not converged); `-1000` no memory, `-1001` internal error.
+  the problem (`1` incompatible, `2` singular, `3` not converged, `4` not positive definite, `5` no integer
+  solution, `6` too large for 64 bits); `-1000` no memory, `-1001` internal error.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
-* **Tolerances.** A negative value selects the default: `1e-11` for dependence, `1e-8` for compatibility.
+* **Tolerances.** A negative value selects the default: `1e-11` for dependence (`1e-10` in `absp_dqp` and
+  `absp_dfeasible`), `1e-8` for compatibility.
 * **64-bit integers** (`absp_int`) on every platform. The BLAS must have the usual 32-bit integers.
-* **No struct crosses the interface**, only numbers, arrays and one opaque handle.
+* **No struct crosses the interface**, only numbers, arrays and two kinds of opaque handle.
 
 ## What "stable" means
 
@@ -128,7 +183,7 @@ squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
 
 ## Known limits
 
-* Only double precision, dense matrices. The letter `d` in the names leaves room for `s`, `c`, `z`.
-* `absp_dlp` and the streams use the plain loops of the header-only core, not the BLAS.
+* Only double precision (and exact integers), dense matrices. The letter `d` in the names leaves room for `s`, `c`, `z`.
+* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the plain loops of the header-only core, not the BLAS.
 * The least-squares and minimum-norm functions examine columns (or equations) in the given order, without
   pivoting. On matrices whose rank is not clear-cut an SVD is a safer judge.

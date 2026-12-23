@@ -122,5 +122,7 @@ matrice intera qualsiasi si usa la forma di Hermite.
 
 * la forma di Smith (Golpar-Raboky e Mahdavi-Amiri ne hanno una versione ABS, in un articolo che non abbiamo);
 * la versione scalata (sostituire aᵢ con Aᵀvᵢ): equivale ad applicare il metodo a VᵀAx = Vᵀb, con V intera unimodulare;
-* disequazioni intere e programmazione lineare intera, che NM01 cita come sviluppo;
-* l'interfaccia C, che oggi non ha un tipo per gli interi lunghi.
+* disequazioni intere e programmazione lineare intera, che NM01 cita come sviluppo.
+
+Dalla versione 2.1 l'interfaccia C ha `absp_isolve` e `absp_ihermite`, e il pacchetto Python `isolve` e `hermite`
+(`docs/C_API.md`). Le forme WZ, ZW e a ottante restano solo in C++.
