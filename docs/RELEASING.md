@@ -1,7 +1,7 @@
 # How to publish a version
 
-1. **Version number.** It is written in three files, which must agree: `cpp/CMakeLists.txt` (`project`),
-   `cpp/include/abspack.h` (`ABSP_VERSION_*`) and `CITATION.cff` (`version`, with the day of the release in
+1. **Version number.** It is written in four files, which must agree: `cpp/CMakeLists.txt` (`project`),
+   `cpp/include/abspack.h` (`ABSP_VERSION_*`), `python/pyproject.toml` (without `.dev0`) and `CITATION.cff` (`version`, with the day of the release in
    `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.

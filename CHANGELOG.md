@@ -17,6 +17,10 @@ in Bergamo, from which no code is taken.
 * Matrix products by an external BLAS, or built in. Shared or static library, CMake package and pkg-config file.
 * Tested on Linux, macOS and Windows.
 
+**Python package `abspack`** (`python/README.md`)
+
+* All the functions of the C interface on NumPy arrays, with exceptions in place of status codes.
+
 **`absla`, header-only C++17 library**
 
 * Linear systems: the general scaled ABS class with free parameters; implicit LU and LX (plain, blocked,
@@ -34,4 +38,9 @@ in Bergamo, from which no code is taken.
 
 * Double precision and dense matrices only in the C interface. The methods for inequalities, quadratic
   programming with inequalities, rank-one changes and integer systems are available from C++ only.
+* The rank depends on a tolerance. By default the compiled library counts an equation as dependent when less than
+  1e-11 of it is new. A matrix of full rank with a condition number above about 1e12 may therefore be declared rank
+  deficient: pass a smaller `dep_tol` for it.
+* In the C++ headers `absla::auto_tol` suits matrices of full rank only: on rank-deficient ones it often finds too
+  large a rank. The fixed default, 1e-10, does not have this defect in our tests.
 * On most problems solved once the standard solvers are faster: see the summary at the top of `README.md`.
