@@ -95,7 +95,7 @@ Later extensions:
 - random right-hand side `A xi = eta` [HDX09]: DONE (`stochastic.hpp`, `docs/STOCHASTIC.md`), any covariance and a
   random starting point; a random matrix A is a different problem, not covered
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]:
-  DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); to do: Smith form, integer inequalities
+  DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); Smith form DONE (`smith.hpp`, `docs/SMITH_NORMAL_FORM.md`); to do: integer inequalities
 - linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
   (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear

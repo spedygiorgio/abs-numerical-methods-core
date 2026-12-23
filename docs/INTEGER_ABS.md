@@ -12,6 +12,8 @@ Fonti:
 * **GRM21**: Golpar-Raboky, Mahdavi-Amiri, *A generalization of the ABS algorithms and its application to some
   special real and integer matrix factorizations*, IJNAO 12(2), 301-314.
 
+La forma normale di Smith (Golpar-Raboky e Mahdavi-Amiri 2012) è in `smith.hpp`, descritta in `SMITH_NORMAL_FORM.md`.
+
 ## Il problema e il metodo
 
 Si cercano **tutte le soluzioni intere** di Ax = b, con A e b interi. A ogni passo, con s = Hᵢaᵢ e
