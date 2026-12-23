@@ -83,6 +83,11 @@ target_link_libraries(benchmark_nonlinear absla)
 add_executable(benchmark_nonlinear_multistep benchmark_nonlinear_multistep.cpp)
 target_link_libraries(benchmark_nonlinear_multistep absla)
 
+# Damping, order of the equations and discretized methods (nonlinear_robust.hpp,
+# nonlinear_difference.hpp); compare_minpack.py runs MINPACK on the same problems
+add_executable(benchmark_nonlinear_robust benchmark_nonlinear_robust.cpp)
+target_link_libraries(benchmark_nonlinear_robust absla)
+
 # Nonlinear least squares: ABS sweeps against Gauss-Newton and Levenberg-Marquardt
 add_executable(benchmark_nonlinear_ls benchmark_nonlinear_ls.cpp)
 target_link_libraries(benchmark_nonlinear_ls absla)

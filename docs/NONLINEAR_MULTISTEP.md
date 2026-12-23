@@ -65,6 +65,6 @@ abbiamo) e dalla line search, che nella rassegna non è specificata.
 
 ## Non fatto
 
-- Algoritmi N4-N6 (versioni alle differenze di Schmidt-Hoyer e Jeney).
+- Gli algoritmi N4-N6 (versioni alle differenze di Schmidt-Hoyer e Jeney) sono ora in `NONLINEAR_ROBUST.md`.
 - Raccolta di test di Roose e altri, usata da Jeney.
 - Versioni a memoria contigua per rendere competitivo il tempo del multistep.

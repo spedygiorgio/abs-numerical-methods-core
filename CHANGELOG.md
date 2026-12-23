@@ -4,6 +4,15 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Unreleased
+
+**`absla`**
+
+* Nonlinear equations from poor starting points (`solve_nonlinear_robust`): damping, automatic order of the
+  equations, fallback step (`docs/NONLINEAR_ROBUST.md`).
+* Discretized nonlinear ABS methods, without derivatives (`solve_difference_abs`).
+* The 14 MINPACK test systems (`nonlinear_hard_problems.hpp`). New value `NonlinearStop::LocalMinimum`.
+
 ## 2.0.0
 
 First release. The number 2 marks a new library: ABSPACK was the name of the Fortran codes of the ABS group

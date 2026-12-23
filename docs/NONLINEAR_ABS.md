@@ -118,13 +118,12 @@ accessi indiretti della memorizzazione compatta.
 - Dove no: su problemi "generici" ben posti (Schubert-Broyden) Newton converge nello stesso
   numero di iterazioni o una in meno, e con la stessa aritmetica. I metodi di Huang costano
   molto di più per iterazione; servono solo se si vuole la stabilità delle proiezioni ortogonali.
-- Gli ABS dipendono dall'ordine delle equazioni (Newton no). Non è stato ancora studiato un
-  criterio di riordino.
+- Gli ABS dipendono dall'ordine delle equazioni (Newton no). Un criterio di riordino automatico è in
+  `NONLINEAR_ROBUST.md`.
 
 ## Non ancora fatto (possibili passi successivi)
 
 - Multistep e quasi-Newton sono ora in `NONLINEAR_MULTISTEP.md`, basati sulla rassegna 2007.
-- Versioni alle differenze N4-N6 della rassegna. I minimi quadrati non lineari sono in
+- Le versioni alle differenze N4-N6, lo smorzamento e il riordino sono in `NONLINEAR_ROBUST.md`. I minimi quadrati non lineari sono in
   `NONLINEAR_LEAST_SQUARES.md`.
-- Line search più moderna (Armijo sul merito ||F||^2) e globalizzazione trust-region, per un
-  confronto equo con solutori attuali (MINPACK hybrj, KINSOL).
+- Globalizzazione trust-region e confronto con KINSOL.

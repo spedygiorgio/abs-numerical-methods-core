@@ -35,7 +35,7 @@
       <tr><th>Nonlinear least squares<br><span class="note">against Levenberg-Marquardt</span></th><td>Mixed: cheaper when the residual at the minimum is large, 6% more work on 23 classic problems.</td></tr>
       <tr><th>Two equations per step<br><span class="note">against one equation per step</span></th><td>Same accuracy and cost, if the pair is combined by a rotation. The published version loses digits.</td></tr>
       <tr><th>Linear inequalities<br><span class="note">against our own Goldfarb-Idnani</span></th><td>Slower, but it proves with a checked certificate that there is no solution.</td></tr>
-      <tr><th>Nonlinear equations<br><span class="note">against Newton, Broyden</span></th><td>Mixed: fewer derivatives on some problems, not more robust.</td></tr>
+      <tr><th>Nonlinear equations<br><span class="note">against Newton, Broyden</span></th><td>Mixed: fewer derivatives on some problems. With damping, slightly more robust than Newton overall, much less on ill-conditioned problems.</td></tr>
       <tr><th>Dense systems and least squares<br><span class="note">against LAPACK</span></th><td>Same accuracy, equal speed at best.</td></tr>
       <tr><th>Quadratic programming<br><span class="note">against quadprog</span></th><td>Same method, about 1.4 times slower.</td></tr>
       <tr><th>Sparse direct solves<br><span class="note">against UMFPACK</span></th><td>Much worse: 20 to 140 times slower.</td></tr>
@@ -125,6 +125,7 @@
     </tbody></table></div>
   <p class="note">Evaluations of single components of F, with derivatives by finite differences. With exact derivatives, Newton is equal or one iteration better on Schubert-Broyden.</p>
   <p>Quasi-Newton ABS methods compute the Jacobian only once. On Schubert-Broyden with 400 unknowns the fastest takes 5 ms against 22 ms for Newton. On 28 harder cases, without restarts, the variants solve 16 to 26, while Broyden's method solves 22 to 25.</p>
+  <p>From 600 random starting points on the MINPACK test problems, the damped ABS methods solve 477 and 479, Newton with the same safeguards 454, and MINPACK's hybrj 395. On the ill-conditioned Watson problems Newton is far better: 58 of 60 against 11 to 14.</p>
 </section>
 <section>
   <h2>Reproduce the numbers</h2>
