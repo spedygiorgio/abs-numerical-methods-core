@@ -31,7 +31,7 @@ else()
 endif()
 
 # ---- library ---------------------------------------------------------------------------------------
-add_library(abspack src/abspack.cpp src/kernels.cpp src/blas.cpp)
+add_library(abspack src/abspack.cpp src/abspack_iterative.cpp src/kernels.cpp src/blas.cpp)
 add_library(abspack::abspack ALIAS abspack)
 target_include_directories(abspack PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
