@@ -12,8 +12,9 @@
    only the releases made after this.
 6. **Release.** On GitHub: Releases, "Draft a new release", new tag `X.Y.Z` (without "v") on `main`, the
    section of `CHANGELOG.md` as text, "Publish release". Zenodo then archives it and assigns the DOI.
-7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. Put the second in
-   `CITATION.cff` (`doi:`) and in the README: it always leads to the latest version.
+7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
+   README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
+   the README has to be updated.
 
 A DOI cannot be deleted, and the files of an archived version do not change. Zenodo receives the archive made by
 GitHub: what must stay out of it is listed in `.gitattributes` (`export-ignore`). To see what goes in:

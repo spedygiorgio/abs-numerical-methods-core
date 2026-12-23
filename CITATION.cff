@@ -10,6 +10,8 @@ abstract: >-
   squares and integer (Diophantine) systems. It consists of absla, a header-only C++17 library, and of
   abspack, a compiled library with a stable C interface that can be called from other languages. Tests check
   the methods against the theory, and benchmarks compare them with standard solvers.
+# This DOI covers all the versions and leads to the latest; Zenodo also gives one to each version.
+doi: 10.5281/zenodo.25554865
 version: 2.0.0
 date-released: 2026-12-23
 authors:
