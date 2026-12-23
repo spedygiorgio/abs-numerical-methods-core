@@ -183,6 +183,12 @@ inline SparseLxResult solve_sparse_lx(const SparseMatrix& A, const Vector& b, Sp
                 if (len < best_len || (len == best_len && a > best_abs)) best_len = len, best_abs = a, k = r;
             }
         }
+        if (k == NONE) {                                       // all the s_r are NaN: numbers too large on the way
+            cleanup();
+            res.breakdown = true; res.failed_row = i;
+            res.message = "overflow: no pivot can be chosen";
+            break;
+        }
         const double sk = s[k];
 
         // ---- move x along p (p_k = 1, p_{piv[t]} = C(k,t)) ----

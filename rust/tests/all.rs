@@ -264,3 +264,12 @@ fn minimum_under_constraints() {
     assert_eq!(e.kind, ErrorKind::Unbounded);
     assert!(std::panic::catch_unwind(|| minimize(|_| panic!("mine"), s, &[0.0, 0.0], 0.0, 0)).is_err());
 }
+
+#[test]
+fn impossible_sizes() {
+    // A matrix without rows needs no memory, whatever its columns; n * n does not fit in 64 bits.
+    let a = Matrix::<f64>::from_columns(0, 1 << 32, vec![]);
+    assert_eq!(null_space(&a).unwrap_err().kind, ErrorKind::NoMemory);
+    let a = Matrix::<i64>::from_columns(0, 1 << 32, vec![]);
+    assert_eq!(hermite(&a).unwrap_err().kind, ErrorKind::NoMemory);
+}

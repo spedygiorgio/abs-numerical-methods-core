@@ -165,7 +165,7 @@ inline BandedResult solve_banded(const BandMatrix& A, const Vector& b, BandedOpt
             if (!(std::fabs(s[q]) <= largest)) largest = std::fabs(s[q]), at = q;
         if (!std::isfinite(largest) || !std::isfinite(s[0]))
             throw std::invalid_argument("absla::solve_banded: NaN, infinity or overflow");
-        if (!(largest > opt.dep_tol * size)) {
+        if (at == 0 || !(largest > opt.dep_tol * size)) {      // at = 0: a zero row, whatever dep_tol is
             res.dependent_rows.push_back(i);
             if (!detail::equation_holds(s[0], std::fabs(b[i]), size, largest_x, opt.res_tol)) { res.compatible = false; break; }
             continue;

@@ -1,5 +1,5 @@
 // Linear systems, least squares, null spaces, for the four types of number.
-use crate::{check, ffi, require, Matrix, Result, Tolerances};
+use crate::{check, ffi, require, square, Matrix, Result, Tolerances};
 use num_complex::{Complex32, Complex64};
 use std::os::raw::c_int;
 
@@ -181,7 +181,7 @@ pub fn null_space<T: Scalar>(a: &Matrix<T>) -> Result<Matrix<T>> {
 /// [`null_space`] with tolerances (only `dependence` is used).
 pub fn null_space_with<T: Scalar>(a: &Matrix<T>, tol: Tolerances) -> Result<Matrix<T>> {
     let n = a.cols();
-    let mut z = vec![T::ZERO; n * n];
+    let mut z = vec![T::ZERO; square(n)?];
     let mut rank = 0i64;
     // SAFETY: z has room for n x n numbers.
     check(unsafe {

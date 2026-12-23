@@ -386,7 +386,7 @@ inline SimplexLx::Outcome SimplexLx::primal(SimplexResult& res, std::size_t limi
         double limit_t = u_[k];                                              // the bound of x_k itself
         for (std::size_t i = 0; i < rank; ++i) {
             const double slope = -sign * column[i], x = xb_[i], up = u_[basic_[i]];
-            if (std::fabs(slope) <= tiny) continue;
+            if (!(std::fabs(slope) > tiny) || std::isinf(slope)) continue;         // no NaN below: std::sort needs an order
             if (slope < 0) {
                 if (x > up + tol) stops.push_back({(up - x) / slope, i, -slope, false, true});
                 if (x >= -tol) stops.push_back({std::max(x, 0.0) / -slope, i, -slope, x <= up + tol, false});

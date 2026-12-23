@@ -79,6 +79,11 @@ add_executable(test_robustness test_robustness.cpp)
 target_link_libraries(test_robustness absla abspack)
 add_test(NAME test_robustness COMMAND test_robustness)
 
+# Reads and writes outside the arrays, memory that ends in the middle of a call.
+add_executable(test_memory test_memory.cpp)
+target_link_libraries(test_memory absla abspack)
+add_test(NAME test_memory COMMAND test_memory)
+
 # Single precision and complex numbers in the C interface.
 add_executable(test_number_types test_number_types.cpp)
 target_link_libraries(test_number_types absla abspack)

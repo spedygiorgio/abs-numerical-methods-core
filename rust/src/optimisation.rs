@@ -1,5 +1,5 @@
 // Linear and quadratic programming, feasible points, random right-hand side.
-use crate::{check, ffi, require, Error, Matrix, Result, Tolerances};
+use crate::{check, ffi, require, square, Error, Matrix, Result, Tolerances};
 use std::ptr::{null, null_mut};
 
 /// Linear constraints `A x = b`, `C x <= d`.  Either part may be missing (a matrix with 0 rows and n columns).
@@ -240,19 +240,19 @@ pub struct Stochastic {
 /// Mean and covariance of the solution of `A x = b`, when `b` is random with the given mean and covariance (`None`: constant).
 pub fn stochastic(a: &Matrix<f64>, b_mean: &[f64], b_covariance: Option<&Matrix<f64>>, prior: Prior<'_>) -> Result<Stochastic> {
     let (m, n) = (a.rows(), a.cols());
-    let square = |c: &Matrix<f64>, k: usize| c.rows() == k && c.cols() == k;
+    let is_square = |c: &Matrix<f64>, k: usize| c.rows() == k && c.cols() == k;
     require(
-        b_mean.len() == m && b_covariance.map_or(true, |c| square(c, m)),
+        b_mean.len() == m && b_covariance.map_or(true, |c| is_square(c, m)),
         "the law of b must have the size of the rows of A",
     )?;
     let (kind, x1, x1_cov, ld) = match prior {
         Prior::MinVariance => (0, null(), null(), 1),
         Prior::Conditional(mean, cov) => {
-            require(mean.len() == n && square(cov, n), "the prior must have the size of the columns of A")?;
+            require(mean.len() == n && is_square(cov, n), "the prior must have the size of the columns of A")?;
             (1, mean.as_ptr(), cov.as_slice().as_ptr(), cov.ld())
         }
     };
-    let (mut mean, mut cov, mut rank) = (vec![0.0; n], vec![0.0; n * n], 0i64);
+    let (mut mean, mut cov, mut rank) = (vec![0.0; n], vec![0.0; square(n)?], 0i64);
     // SAFETY: sizes checked above; NULL is accepted where it is passed.
     check(unsafe {
         ffi::absp_dstochastic(
