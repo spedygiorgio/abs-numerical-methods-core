@@ -100,6 +100,8 @@ Later extensions:
   (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
   optimisation [NATO94 ch. 11]
+- damping, order of the equations, discretized methods N4-N6: DONE (`nonlinear_robust.hpp`,
+  `nonlinear_difference.hpp`, `docs/NONLINEAR_ROBUST.md`); to do: the same safeguards for quasi-Newton
 - nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
   (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition because
   Huang 1992 and Spedicato-Huang 1992 are not available

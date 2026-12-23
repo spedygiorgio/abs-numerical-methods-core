@@ -27,6 +27,10 @@ Everything that existed in 2.0.0 is unchanged: programs compiled with it run wit
 **`absla`, header-only C++17 library**
 
 * Linear systems with a random right-hand side: law of the solution for any ABS method (`stochastic.hpp`).
+* Nonlinear equations from poor starting points (`solve_nonlinear_robust`): damping, automatic order of the
+  equations, fallback step (`docs/NONLINEAR_ROBUST.md`).
+* Discretized nonlinear ABS methods, without derivatives (`solve_difference_abs`).
+* The 14 MINPACK test systems (`nonlinear_hard_problems.hpp`). New value `NonlinearStop::LocalMinimum`.
 
 ## 2.0.0
 

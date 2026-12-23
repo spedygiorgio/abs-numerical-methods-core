@@ -118,7 +118,8 @@ enum class NonlinearStop {
     SmallStep,       // ||x_{k+1}-x_k||_inf <= tol_x ||x_k||_inf        (paper's mark "(x)")
     NoProgress,      // best ||F|| not improved in the last no_progress sweeps ("(o)"/"(div)")
     MaxIterations,   // itmax reached
-    Breakdown        // Newton: singular Jacobian; ABS: every row dependent / non-finite values
+    Breakdown,       // Newton: singular Jacobian; ABS: every row dependent / non-finite values
+    LocalMinimum     // stationary point of ||F|| that is not a solution (nonlinear_robust.hpp only)
 };
 
 inline const char* to_string(NonlinearStop s) {
@@ -127,6 +128,7 @@ inline const char* to_string(NonlinearStop s) {
         case NonlinearStop::SmallStep: return "small step";
         case NonlinearStop::NoProgress: return "no progress";
         case NonlinearStop::MaxIterations: return "max iterations";
+        case NonlinearStop::LocalMinimum: return "local minimum of ||F||";
         default: return "breakdown";
     }
 }

@@ -25,7 +25,7 @@ in a few ill-conditioned cases.
 | Random right-hand side | exact propagation of the covariance | A new capability more than a contest: the law of the solution for any ABS method. Huang gives the smallest total variance; implicit LX 1.3-9 times more (median, random matrices) |
 | Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
 | Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems |
-| Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. Quasi-Newton ABS is fast on easy problems, not more robust than Broyden |
+| Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS is fast on easy problems, not more robust than Broyden |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower |
 | Integer (Diophantine) systems | not compared | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. FLINT, PARI and NTL are expected to be much faster |
 
@@ -168,6 +168,8 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
 | `nonlinear_multistep.hpp` | multistep block ABS (order t+2 with one Jacobian per iteration) and quasi-Newton ABS (one Jacobian in total, O(n^2) per iteration), from the Galántai-Spedicato 2007 survey. Results in `docs/NONLINEAR_MULTISTEP.md` |
+| `nonlinear_robust.hpp` | nonlinear ABS from **poor starting points** (`solve_nonlinear_robust`): damping, automatic order of the equations, Levenberg-Marquardt fallback. The 14 MINPACK test systems are in `nonlinear_hard_problems.hpp`. Results in `docs/NONLINEAR_ROBUST.md` |
+| `nonlinear_difference.hpp` | nonlinear ABS **without derivatives** (`solve_difference_abs`): Schmidt-Hoyer and Jeney classes (N4-N6 of the 2007 survey), n(n+1)/2 differences per sweep, multistep form |
 | `nonlinear_least_squares.hpp` | **nonlinear least squares** min f^T f (`solve_nonlinear_least_squares`): orthogonally scaled ABS sweeps, with Gauss-Newton and Levenberg-Marquardt as the reference variant of the same code. Automatic derivatives in `forward_ad.hpp`, test problems in `nonlinear_ls_problems.hpp`. Results in `docs/NONLINEAR_LEAST_SQUARES.md` |
 | `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
 | `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
@@ -206,6 +208,8 @@ All code is commented for readers who do not know the ABS literature.
 * `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
+* `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
+* `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
 * `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
 * `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
