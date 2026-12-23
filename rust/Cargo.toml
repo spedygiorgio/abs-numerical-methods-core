@@ -1,0 +1,24 @@
+[package]
+name = "abspack"
+version = "2.2.0-dev"
+edition = "2021"
+rust-version = "1.70"
+description = "ABS (Abaffy-Broyden-Spedicato) methods for linear systems, least squares, optimisation, nonlinear and integer equations"
+license = "Apache-2.0"
+repository = "https://github.com/spedygiorgio/abs-numerical-methods-core"
+readme = "README.md"
+keywords = ["linear-algebra", "least-squares", "optimization", "diophantine", "sparse"]
+categories = ["mathematics", "science"]
+links = "abspack"
+# cpp/ is a copy of the C++ sources made by package.sh: a package on crates.io cannot contain files outside its folder.
+include = ["src/**", "tests/**", "examples/**", "build.rs", "README.md", "LICENSE", "NOTICE", "cpp/**"]
+
+[features]
+# Matrix products by an external BLAS instead of the built-in ones: see "BLAS" in the README.
+blas = []
+
+[dependencies]
+num-complex = "0.4"
+
+[build-dependencies]
+cc = "1"
