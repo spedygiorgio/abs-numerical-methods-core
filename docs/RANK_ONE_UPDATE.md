@@ -1,117 +1,113 @@
-# Aggiornamento di rango uno
+# Rank-one update
 
-Fonte: K. Amini, *Solving rank one revised linear systems by the scaled ABS method*, ANZIAM J. 46
-(2004) 225-236 (`papers/LITERATURE.md`, chiave AM04; PDF solo in locale). I numeri di formula sono
-quelli dell'articolo.
+Source: K. Amini, *Solving rank one revised linear systems by the scaled ABS method*, ANZIAM J. 46 (2004) 225-236
+(`papers/LITERATURE.md`, key AM04; PDF kept locally only). Formula numbers are those of the paper.
 
-| file | contenuto |
+| file | content |
 |---|---|
-| `cpp/include/absla/rank_one.hpp` | `solve_rank_one_revised`: l'Algoritmo 1 di Amini, per ogni metodo della classe ABS scalata |
-| `cpp/include/absla/incremental.hpp` | `IncrementalLx::rank_one_update`: la stessa idea sulla forma compatta dell'implicit LX, ripetibile; `solve` e `correct` |
-| `cpp/tests/test_rank_one.cpp` | 35 controlli (in ctest) |
-| `cpp/examples/benchmark_rank_one.cpp` | misure; output in `docs/results/benchmark_rank_one.txt` |
+| `cpp/include/absla/rank_one.hpp` | `solve_rank_one_revised`: Amini's Algorithm 1, for every method of the scaled ABS class |
+| `cpp/include/absla/incremental.hpp` | `IncrementalLx::rank_one_update`: the same idea on the compact form of the implicit LX, repeatable; `solve` and `correct` |
+| `cpp/tests/test_rank_one.cpp` | 35 checks (in ctest) |
+| `cpp/examples/benchmark_rank_one.cpp` | measurements; output in `docs/results/benchmark_rank_one.txt` |
 
-## 1. Il problema e il metodo
+## 1. The problem and the method
 
-Si è risolto `A x = b` e la matrice diventa `A' = A + u v^T`: cambia una riga (`u = e_i`), cambia una
-colonna (`v = e_j`, il passo del simplesso), oppure si aggiunge una correzione quasi-Newton. Si vuole la
-nuova soluzione generale senza ripartire da zero.
+`A x = b` has been solved and the matrix becomes `A' = A + u v^T`: a row changes (`u = e_i`), a column changes
+(`v = e_j`, the simplex step), or a quasi-Newton correction is added. The new general solution is wanted without starting
+from scratch.
 
-Posto `t = v^T x`, il nuovo sistema equivale a
+With `t = v^T x`, the new system is equivalent to
 
     A x = b - t u,        v^T x = t.                                  (3.4)
 
-I vettori ABS già calcolati risolvono la prima equazione per ogni t: `x(t) = r2 + t r1 + H^T q`, con
-`A r1 = -u`, `A r2 = b` (3.5)-(3.6). Resta una sola equazione scalare. Con `s = H v` e `sigma = 1 - v^T r1`:
+The ABS vectors already computed solve the first equation for every t: `x(t) = r2 + t r1 + H^T q`, with `A r1 = -u`,
+`A r2 = b` (3.5)-(3.6). A single scalar equation remains. With `s = H v` and `sigma = 1 - v^T r1`:
 
-| caso | condizione | risultato |
+| case | condition | result |
 |---|---|---|
-| 1(a) | `s = 0`, `sigma != 0` | si ricava t; l'Abaffiana non cambia |
-| 1(b) | `s = 0`, `sigma = 0`, `v^T r2 = 0` | il rango scende di uno, r1 entra nello spazio nullo |
-| 1(c) | `s = 0`, `sigma = 0`, `v^T r2 != 0` | nessuna soluzione |
-| 2 | `s != 0` | un passo ABS in più, con l'equazione `v^T x = t` |
+| 1(a) | `s = 0`, `sigma != 0` | t is obtained; the Abaffian does not change |
+| 1(b) | `s = 0`, `sigma = 0`, `v^T r2 = 0` | the rank drops by one, r1 enters the null space |
+| 1(c) | `s = 0`, `sigma = 0`, `v^T r2 != 0` | no solution |
+| 2 | `s != 0` | one more ABS step, with the equation `v^T x = t` |
 
-Costo: O(mn + n^2), contro O(mn^2) per ripartire.
+Cost: O(mn + n^2), against O(mn^2) to start again.
 
-## 2. Che cosa abbiamo cambiato o aggiunto
+## 2. What we changed or added
 
-1. **Scelta del pivot.** L'articolo usa il caso 2 appena `s` non è zero. Se v è *quasi* combinazione
-   delle righe di A, s è minuscolo e il caso 2 divide per il suo quadrato, anche quando sigma è un
-   ottimo pivot. La soluzione trovata è formalmente giusta, ma enorme, e si perdono cifre (tabella 3).
-   Per default confrontiamo i due pivot; `RankOnePivot::Paper` segue l'articolo alla lettera.
-2. **Righe dipendenti in A.** L'articolo suppone in pratica che `A x = b - t u` abbia soluzione per ogni t.
-   Se A ha righe dipendenti e u esce dall'immagine di A, t è determinato e il rango può salire: il caso è
-   trattato.
-3. **Segno.** A p. 233 l'aggiornamento di `H_{m+2}` è stampato con `+`; con `w^T H v = 1` serve `-`,
-   come nella (2.9) dello stesso articolo. Lo riteniamo un errore di stampa.
-4. **Aggiornamenti ripetuti.** L'Osservazione 3 suggerisce di applicare due volte l'algoritmo per una
-   correzione di rango due (BFGS, DFP). Così com'è scritto non basta: l'algoritmo parte dai vettori
-   `p_i` e `k_i` del sistema precedente, ma non produce quelli del sistema modificato. Per le sequenze
-   serve una rappresentazione che si aggiorni a sua volta: è il punto 3 qui sotto.
+1. **Choice of the pivot.** The paper uses case 2 as soon as `s` is not zero. If v is *almost* a combination of the rows of
+   A, s is tiny and case 2 divides by its square, even when sigma is an excellent pivot. The solution found is formally
+   right, but huge, and digits are lost (table 3). By default we compare the two pivots; `RankOnePivot::Paper` follows the
+   paper literally.
+2. **Dependent rows in A.** The paper in practice assumes that `A x = b - t u` has a solution for every t. If A has
+   dependent rows and u leaves the range of A, t is determined and the rank can increase: the case is handled.
+3. **Sign.** On p. 233 the update of `H_{m+2}` is printed with `+`; with `w^T H v = 1` it needs `-`, as in (2.9) of the same
+   paper. We take it to be a misprint.
+4. **Repeated updates.** Remark 3 suggests applying the algorithm twice for a rank-two correction (BFGS, DFP). As written
+   this is not enough: the algorithm starts from the vectors `p_i` and `k_i` of the previous system, but does not produce
+   those of the modified system. Sequences need a representation that is itself updated: this is point 3 below.
 
-## 3. La versione ripetibile: `IncrementalLx::rank_one_update`
+## 3. The repeatable version: `IncrementalLx::rank_one_update`
 
-L'implicit LX compatto conserva la tabella `x_B = B^-1 y + C^T x_N` (B = colonne pivot). Si introduce t
-come incognita ausiliaria e la si elimina, in uno di due modi:
+The compact implicit LX keeps the table `x_B = B^-1 y + C^T x_N` (B = pivot columns). t is introduced as an auxiliary
+unknown and eliminated, in one of two ways:
 
-- **(i)** dividendo per `sigma = 1 + v_B^T B^-1 u`: è la formula di Sherman-Morrison, le colonne pivot restano;
-- **(ii)** con due scambi: entra tra i pivot un'incognita libera, ne esce un'altra.
+- **(i)** by dividing by `sigma = 1 + v_B^T B^-1 u`: this is the Sherman-Morrison formula, the pivot columns stay;
+- **(ii)** with two exchanges: a free unknown enters the pivots, another one leaves.
 
-Il modo (i) è impossibile se la nuova B è singolare, anche quando `A'` è una buona matrice con m < n; il
-modo (ii) copre proprio quel caso. Si usa (i) quando la correzione di C non supera 1 in modulo, altrimenti
-(ii). Queste formule sono ricavate da noi, non vengono dall'articolo. Costo O(nm), e dopo si possono fare
-altri aggiornamenti, aggiunte e rimozioni.
+Way (i) is impossible if the new B is singular, even when `A'` is a good matrix with m < n; way (ii) covers exactly that
+case. (i) is used when the correction of C does not exceed 1 in modulus, otherwise (ii). These formulas are derived by us,
+they do not come from the paper. Cost O(nm), and afterwards further updates, additions and removals can be made.
 
-Se un'equazione diventa combinazione delle altre, esce dalla tabella e il risultato dice quale
-(`RankReduced`); se il nuovo sistema è contraddittorio lo stato resta quello di prima (`Incompatible`).
+If an equation becomes a combination of the others, it leaves the table and the result says which one (`RankReduced`); if
+the new system is contradictory the state stays as before (`Incompatible`).
 
 ```cpp
-IncrementalLx lx(n, 1e-10, 1e-8, true);          // true = modificabile
+IncrementalLx lx(n, 1e-10, 1e-8, true);          // true = editable
 for (std::size_t i = 0; i < m; ++i) lx.add_equation(A.row(i), b[i]);
 lx.rank_one_update(u, v);                         // A <- A + u v^T
-lx.solve(b2);                                     // altro termine noto, O(m^2)
+lx.solve(b2);                                     // another right-hand side, O(m^2)
 ```
 
-## 4. Misure
+## 4. Measurements
 
-Un processore, matrici casuali. La tabella completa è in `docs/results/benchmark_rank_one.txt`.
+One processor, random matrices. The full table is in `docs/results/benchmark_rank_one.txt`.
 
-**Tempi** (millisecondi, implicit LX):
+**Times** (milliseconds, implicit LX):
 
-| m | n | aggiornamento | da capo | rapporto |
+| m | n | update | from scratch | ratio |
 |---|---|---|---|---|
 | 100 | 200 | 0.034 | 0.74 | 22 |
 | 200 | 400 | 0.171 | 6.90 | 40 |
 | 400 | 800 | 0.786 | 62.3 | 79 |
 | 800 | 800 | 1.885 | 131 | 70 |
 
-"Da capo" è il nostro `solve_implicit`, non a blocchi: contro LAPACK il rapporto sarebbe minore.
+"From scratch" is our `solve_implicit`, not blocked: against LAPACK the ratio would be smaller.
 
-**Quasi dipendenza** (`v = A^T w + eps * rumore`, m = 20, n = 40): norma di x e residuo
+**Near dependence** (`v = A^T w + eps * noise`, m = 20, n = 40): norm of x and residual
 
-| eps | articolo | pivot confrontati | implicit LX |
+| eps | paper | compared pivots | implicit LX |
 |---|---|---|---|
 | 1e-1 | 9.9, 1e-14 | 1.8, 3e-15 | 2.6, 4e-15 |
 | 1e-3 | 9.9e2, 9e-13 | 1.7, 2e-15 | 2.4, 3e-15 |
 | 1e-5 | 9.9e4, 7e-11 | 1.7, 3e-15 | 2.4, 3e-15 |
 | 1e-7 | 9.9e6, 8e-9 | 1.7, 2e-15 | 2.4, 5e-15 |
 
-**Sequenze lunghe** (una riga sostituita k volte, m = 50, n = 100). La tabella resta accurata: dopo 3000
-sostituzioni l'errore su `A B^-1 = I` è 3e-14. La x portata avanti invece **cresce senza limite**
-(2e2 dopo 100 sostituzioni, 2e17 dopo 1000): un'incognita che torna libera conserva il suo valore, e la
-componente nello spazio nullo si amplifica. Succede anche con sole rimozioni e aggiunte
-(`remove_equation`, PR 16), quindi non dipende dall'aggiornamento di rango uno. Il rimedio è `solve(b)`,
-che ricalcola x dalla tabella in O(m^2): norma 3.4 e residuo relativo 1e-15 dopo 3000 sostituzioni.
+**Long sequences** (one row replaced k times, m = 50, n = 100). The table stays accurate: after 3000 replacements the error
+on `A B^-1 = I` is 3e-14. The x carried forward, however, **grows without limit** (2e2 after 100 replacements, 2e17 after
+1000): an unknown that becomes free again keeps its value, and the component in the null space is amplified. It also
+happens with removals and additions alone (`remove_equation`, PR 16), so it does not depend on the rank-one update. The
+remedy is `solve(b)`, which recomputes x from the table in O(m^2): norm 3.4 and relative residual 1e-15 after 3000
+replacements.
 
-## 5. Limiti
+## 5. Limits
 
-- È algebra equivalente a Sherman-Morrison e allo scambio di base: il vantaggio è nella generalità
-  (m < n, soluzione generale, cambio di rango), non in una formula nuova per il caso quadrato.
-- Se una matrice intermedia della sequenza è quasi singolare, l'errore che ne nasce resta nella tabella:
-  conviene ricostruirla. La classe non se ne accorge da sola.
-- Le equazioni ridondanti non sono memorizzate: dopo un aggiornamento vanno ripresentate.
-- Non fatti: versione sparsa, uso nel simplesso.
+- It is algebra equivalent to Sherman-Morrison and to the basis exchange: the advantage is in the generality (m < n,
+  general solution, change of rank), not in a new formula for the square case.
+- If an intermediate matrix of the sequence is nearly singular, the error that arises stays in the table: it is better to
+  rebuild it. The class does not notice by itself.
+- Redundant equations are not stored: after an update they must be presented again.
+- Not done: sparse version, use in the simplex method.
 
-Dalla versione 2.1 `IncrementalLx::rank_one_update` è anche in C (`absp_dstream_rank_one`) e in Python
-(`Stream(n, "editable").rank_one`). Lì la soluzione è ricalcolata dalla tabella dopo ogni modifica, quindi x non
-cresce nelle sequenze lunghe.
+Since version 2.1 `IncrementalLx::rank_one_update` is also in C (`absp_dstream_rank_one`) and in Python
+(`Stream(n, "editable").rank_one`). There the solution is recomputed from the table after every change, so x does not grow
+in long sequences.
