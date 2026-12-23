@@ -66,6 +66,10 @@ returned "not converged" (see "Additions").
 * `absla::solve_quasi_newton_robust` (`nonlinear_quasi_newton.hpp`): the quasi-Newton ABS methods and Broyden from
   poor starting points. From 600 random points they solve 442 to 507 problems instead of 90 to 200
   (`docs/NONLINEAR_ROBUST.md`).
+* `solve_kkt_projected_cg` (and `absp_dsparse_kkt`) is preconditioned: H_1 = M^-1, with M an incomplete Cholesky factorization of `G`
+  (`incomplete_cholesky.hpp`). From 4 to 30 times fewer iterations on most matrices, about 5 times less time (README). The
+  convergence is now judged on the residual computed again from the solution.
+* `PreconditionedMatrix` gives the same preconditioner to the methods of `krylov.hpp`, ABS forms included.
 * `absla::solve_refined`: a singular matrix could be taken for a regular one, with a wrong rank and `converged = true`
   (189 cases in 4000 integer matrices of rank n-1).
 * `absla::solve_refined`: when factors in `float` are not enough they are used as a preconditioner for GMRES, before

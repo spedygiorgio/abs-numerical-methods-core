@@ -37,7 +37,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dsparse_solve` (2.2) | `A x = b`, sparse `A` of any shape and rank | implicit LX on sparse rows |
 | `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms |
 | `absp_dkrylov` (2.2) | the same, with `A` known only through its products | the same |
-| `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang |
+| `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang, preconditioned by an incomplete Cholesky factorization of `G` |
 | `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |
 | `absp_dnonlinear_lstsq` (2.2) | minimise `||f(x)||^2` | orthogonally scaled ABS, Levenberg-Marquardt; see `NONLINEAR_LEAST_SQUARES.md` |
 | `absp_dminimize` (2.2) | minimise a smooth `f(x)` with `A x = b`, `C x <= d` | active set, quasi-Newton on Xia's Abaffian; see `XIA_FEASIBLE_DIRECTIONS.md` |
