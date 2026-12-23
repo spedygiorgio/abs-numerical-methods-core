@@ -39,6 +39,7 @@ Ranghi sbagliati su matrici casuali n x n di rango 2n/3, con la soglia predefini
 
 Il tempo non cambia (n = 1500: 0,11 s contro 0,12 s) e neppure la precisione sulle matrici mal condizionate di rango
 pieno (Hilbert, Vandermonde, condizionamento da 1e6 a 1e12).
+Su alcune matrici vere, con molte equazioni dubbie, il tempo invece raddoppia (`docs/MEASUREMENTS.md`, sezione 3).
 
 I flussi di equazioni non possono riordinare. Lì la soglia predefinita passa a 1e-10:
 

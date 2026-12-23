@@ -285,6 +285,12 @@ problems (rank 150 of 300) MGS finds the exact rank and the minimum-norm solutio
 Speed: the scalar, header-only code is 2-10x slower than BLAS-based LAPACK/Eigen (compact LX 3 ms vs 1 ms
 at n = 300); see the blocked LX below.
 
+## Public matrices and repeated timings (`docs/MEASUREMENTS.md`)
+
+All the 151 real Harwell-Boeing matrices of order up to 2500, treated as dense. The compiled implicit LX is as accurate as LAPACK's expert
+driver `dgesvx` and at least 10 times more accurate than `dgesv` on 33 of the 126 nonsingular matrices, because its pivots do not depend on the scale of the
+equations. The document (in Italian) also describes how times are now measured: alternating rounds, medians, and ranges over several runs.
+
 ## Where ABS helps: the niche benchmark (`cpp/examples/benchmark_niches.cpp`)
 
 **Streaming equations** (`incremental.hpp`, `IncrementalLx`): n = 1000 unknowns, equations arrive
@@ -450,7 +456,8 @@ All residuals are 1e-14 or better, except one case below. Findings:
   engine fails identically, so it is real growth). Default is therefore u = 0.5 and the result
   reports `growth = max |C|` as a warning flag.
 * Real-world matrices: `./benchmark_sparse file.mtx` runs the comparison on any Matrix Market file
-  (e.g. from the SuiteSparse collection, not reachable from the build machine used here).
+  such as those downloaded by `scripts/get_matrices.py`. On 42 Harwell-Boeing matrices ABS is 1.5 to 78 times slower than
+  UMFPACK, 13 in the median (`docs/MEASUREMENTS.md`).
 
 ## Banded systems: a moving window (`examples/benchmark_banded.cpp`)
 
@@ -520,7 +527,7 @@ iterations on Poisson. A preconditioner on G would be the next step; without one
 
 ## Next steps
 
-- Sparse: run `benchmark_sparse` on SuiteSparse matrices; KKT systems with sparse constraints in limited memory (plan C3).
+- Sparse: KKT systems with sparse constraints in limited memory (plan C3).
 - Iterative: preconditioned ABS forms (H_1 = M^-1), Craig/CGNE in operator form.
 - Nonlinear least squares: a sparse version, constraints (see `docs/NONLINEAR_LEAST_SQUARES.md`).
 - Reproduce the remaining paper tables (IR50, IR500, KKT tables of math/0105076).
