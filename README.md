@@ -28,7 +28,6 @@ in a few ill-conditioned cases.
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower on generated matrices, 1.5 to 78x (median 13) on the public Harwell-Boeing matrices (`docs/MEASUREMENTS.md`) |
 | Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`). Smith form: 350 times slower than PARI at n = 20 (`docs/SMITH_NORMAL_FORM.md`) |
->>>>>>> origin/claude/55-smith-normal-form
 
 The details, with the measurements, are in the sections below and in `docs/`.
 
