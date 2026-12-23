@@ -164,6 +164,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `linear_programming.hpp`, `mps.hpp` | primal-dual interior point method for linear programming (`solve_lp`) with interchangeable Cholesky or ABS linear algebra, and a reader of MPS files. Results on 14 Netlib problems in `docs/INTERIOR_POINT_LP.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
+| `truncated.hpp` | ABS methods that keep only the last K directions (`solve_truncated`): K = 1 gives Kaczmarz, Gauss-Seidel and De la Garza, K = n the direct methods. Results in `docs/TRUNCATED.md` |
 | `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
@@ -212,6 +213,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_kkt_sparse`: projected CG with the Huang projector against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
+* `test_truncated`: truncated ABS methods against textbook Kaczmarz, Gauss-Seidel and De la Garza (memory 1) and against the direct methods (full memory).
 * `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX.
 * `test_nonlinear_quasi_newton`: same iterates as the plain methods near a solution, ||F|| never increases, singular Jacobian at the start, no solution, regions where F is not defined.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.

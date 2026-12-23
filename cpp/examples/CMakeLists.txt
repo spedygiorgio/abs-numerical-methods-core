@@ -155,6 +155,9 @@ target_link_libraries(benchmark_active_set absla)
 add_executable(benchmark_rank_one benchmark_rank_one.cpp)
 target_link_libraries(benchmark_rank_one absla)
 
+# Truncated ABS methods: convergence against memory (truncated.hpp)
+add_executable(benchmark_truncated benchmark_truncated.cpp)
+target_link_libraries(benchmark_truncated absla)
 # Integer systems and Hermite form against FLINT and PARI.  Only this program uses them, if they are installed
 # (Ubuntu: libflint-dev, libpari-dev); FLINT is LGPL and PARI is GPL.
 find_library(FLINT_LIB flint)

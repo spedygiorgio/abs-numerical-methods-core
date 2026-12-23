@@ -66,6 +66,8 @@ returned "not converged" (see "Additions").
   (`docs/ITERATIVE_REFINEMENT.md`).
 * `absla::solve_banded` and `absla::solve_tridiagonal` (`banded.hpp`): O(n kl ku) operations, about as fast as LAPACK on narrow
   bands (README, "Banded systems").
+* `absla::solve_truncated` (`truncated.hpp`): ABS methods with limited memory used as iterative methods, from Kaczmarz, Gauss-Seidel
+  and De la Garza to the direct ones (`docs/TRUNCATED.md`).
 
 ## 2.1.0
 
