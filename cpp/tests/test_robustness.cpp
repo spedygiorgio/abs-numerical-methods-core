@@ -442,10 +442,11 @@ void test_certain_equation_among_random_ones() {
 }
 
 // ---- 4. constraints: every answer is checked by its own certificate -----------------------------------------
-void test_constraints() {
-    Dice dice(9);
+// All the right-hand sides and the linear term are multiplied by `unit`.  The solution is multiplied by the same
+// number, and the answer (feasible or not) must not change.
+void test_constraints(double unit, unsigned seed, int trials) {
+    Dice dice(seed);
     int wrong_points = 0, wrong_proofs = 0, wrong_optima = 0, disagreements = 0, undecided = 0, infeasible = 0;
-    const int trials = 2000;
     for (int trial = 0; trial < trials; ++trial) {
         const std::size_t n = 1 + std::size_t(dice.below(7)), m = std::size_t(dice.below(3)), k = std::size_t(dice.below(14));
         Matrix A = dice.matrix(m, n, 3), C = dice.matrix(k, n, 3);
@@ -455,6 +456,8 @@ void test_constraints() {
             b = absla::matvec(A, x0), d = absla::matvec(C, x0);
             for (double& t : d) t += dice.below(2) * dice.below(3);
         }
+        for (double& t : b) t *= unit;
+        for (double& t : d) t *= unit;
         const Vector a = columns(A), c = columns(C);
         const absp_int N = absp_int(n), M = absp_int(m), K = absp_int(k);
         auto violation = [&](const Vector& x) {
@@ -462,7 +465,7 @@ void test_constraints() {
             double v = 0;
             for (std::size_t i = 0; i < m; ++i) v = std::max(v, std::fabs(Ax[i] - b[i]));
             for (std::size_t i = 0; i < k; ++i) v = std::max(v, Cx[i] - d[i]);
-            return v / (1 + largest(x));
+            return v / (unit + largest(x));
         };
         // A'y + C'z
         auto combination = [&](const Vector& y, const Vector& z) {
@@ -480,32 +483,182 @@ void test_constraints() {
             ++infeasible;
             bool proof = std::fabs(absla::dot(b, y) + absla::dot(d, z) + 1) < 1e-8;
             for (double t : z) proof = proof && t >= 0;
-            wrong_proofs += !(proof && largest(combination(y, z)) < 1e-8 * (1 + largest(y) + largest(z)));
+            wrong_proofs += !(proof && largest(combination(y, z)) < 1e-8 * (1 / unit + largest(y) + largest(z)));
         } else {
             ++undecided;
         }
         const Matrix F = dice.matrix(n, n, 2);
         Matrix G = absla::matmul(F, absla::transpose(F));
         for (std::size_t j = 0; j < n; ++j) G(j, j) += trial % 2 ? 1.0 : 0.01;
-        const Vector g = dice.vector(n, 5);
+        Vector g = dice.vector(n, 5);
+        for (double& t : g) t *= unit;
         const int optimal = absp_dqp(N, M, K, G.data.data(), N, g.data(), a.data(), ld(m), b.data(), c.data(), ld(k), d.data(), -1,
                                      -1, 0, x.data(), y.data(), z.data(), nullptr);
         disagreements += optimal != feasible;
         if (optimal != ABSP_OK) continue;
         Vector r = combination(y, z);
         const Vector Gx = absla::matvec(G, x), Cx = absla::matvec(C, x);
-        const double size = 1 + largest(Gx) + largest(y) + largest(z);
+        const double size = unit + largest(Gx) + largest(y) + largest(z);
         for (std::size_t j = 0; j < n; ++j) r[j] += Gx[j] - g[j];
         bool ok = violation(x) < 1e-8 && largest(r) < 1e-7 * size;
-        for (std::size_t i = 0; i < k; ++i) ok = ok && z[i] >= 0 && std::fabs(z[i] * (Cx[i] - d[i])) < 1e-7 * size * (1 + largest(x));
+        for (std::size_t i = 0; i < k; ++i) ok = ok && z[i] >= 0 && std::fabs(z[i] * (Cx[i] - d[i])) < 1e-7 * size * (unit + largest(x));
         wrong_optima += !ok;
     }
-    const std::string name = std::to_string(trials) + " sets of constraints (" + std::to_string(infeasible) + " infeasible), ";
+    char text[32];
+    std::snprintf(text, sizeof text, "unit %g: ", unit);
+    const std::string name = text + std::to_string(trials) + " sets of constraints (" + std::to_string(infeasible) + " infeasible), ";
     check(wrong_points == 0, name + "wrong points: " + std::to_string(wrong_points));
     check(wrong_proofs == 0, name + "wrong proofs of infeasibility: " + std::to_string(wrong_proofs));
     check(undecided == 0, name + "undecided: " + std::to_string(undecided));
     check(disagreements == 0, name + "dqp and dfeasible disagree: " + std::to_string(disagreements));
     check(wrong_optima == 0, name + "wrong optima: " + std::to_string(wrong_optima));
+}
+
+// The two problems of issue #40, which 2.1.0 answered wrongly with a success from about s = 1e-10 down.
+void test_very_small_constraints() {
+    for (double s : {1.0, 1e-6, 1e-10, 1e-12, 1e-20, 1e-100, 1e100}) {
+        char unit[32];
+        std::snprintf(unit, sizeof unit, " (s = %g)", s);
+        const Vector c{1, -1}, d{-s, -s};                         // x <= -s and x >= s
+        Vector x(1), z(2);
+        check(absp_dfeasible(1, 0, 2, nullptr, 1, nullptr, c.data(), 2, d.data(), -1, -1, 0, x.data(), nullptr, z.data(),
+                             nullptr) == ABSP_INCOMPATIBLE && std::fabs(absla::dot(d, z) + 1) < 1e-12,
+              std::string("dfeasible: impossible constraints") + unit);
+        const Vector G{1, 0, 0, 1}, g{2 * s, s}, row{1, 1};        // the point nearest to (2s, s) with x + y <= s
+        Vector p(2);
+        check(absp_dqp(2, 0, 1, G.data(), 2, g.data(), nullptr, 1, nullptr, row.data(), 1, &s, -1, -1, 0, p.data(), nullptr,
+                       nullptr, nullptr) == ABSP_OK && std::fabs(p[0] - s) < 1e-14 * s && std::fabs(p[1]) < 1e-14 * s,
+              std::string("dqp: nearest point") + unit);
+    }
+}
+
+// ---- 5. linear programs: optimum, no feasible point, no minimum ----------------------------------------------
+// Small random programs, often infeasible or unbounded.  Each of the three answers is checked by its own proof.
+void test_linear_programs(double unit, unsigned seed, int trials) {
+    Dice dice(seed);
+    int optimal = 0, infeasible = 0, unbounded = 0, undecided = 0, wrong = 0;
+    for (int trial = 0; trial < trials; ++trial) {
+        const std::size_t n = 2 + std::size_t(dice.below(8)), m = 1 + std::size_t(dice.below(int(n)));
+        const Matrix A = dice.matrix(m, n, 3);
+        Vector b = dice.vector(m, 4), c = dice.vector(n, 4), u(n, std::numeric_limits<double>::infinity());
+        if (dice.below(3)) {                                      // feasible: b = A x0 with x0 >= 0
+            Vector x0 = dice.vector(n, 3);
+            for (double& t : x0) t = std::fabs(t);
+            b = absla::matvec(A, x0);
+        }
+        for (double& t : u)
+            if (dice.below(4) == 0) t = 3 + dice.below(3);
+        for (double& t : b) t *= unit;
+        for (double& t : u) t *= unit;
+        // A program with b = 0 and no upper bounds contains no number that gives the size of x.
+        bool sized = largest(b) > 0;
+        for (double t : u) sized = sized || std::isfinite(t);
+        const double size = sized ? unit : 1.0;
+        const Vector a = columns(A);
+        Vector x(n), y(m);
+        double value = 0;
+        const int status = absp_dlp(absp_int(m), absp_int(n), a.data(), absp_int(m), b.data(), c.data(), u.data(), 0, 0, x.data(),
+                                    y.data(), &value, nullptr);
+        const Vector g = absla::matTvec(A, y), Ax = absla::matvec(A, x);
+        bool ok = true;
+        if (status == ABSP_OK) {                                  // feasible, and no gap with the dual objective
+            ++optimal;
+            double dual = absla::dot(b, y);
+            for (std::size_t i = 0; i < m; ++i) ok = ok && std::fabs(Ax[i] - b[i]) < 1e-5 * (size + largest(x));
+            for (std::size_t j = 0; j < n; ++j) {
+                ok = ok && x[j] >= 0 && x[j] <= u[j] * (1 + 1e-6);
+                if (std::isfinite(u[j])) dual -= u[j] * std::max(g[j] - c[j], 0.0);
+                else ok = ok && g[j] - c[j] < 1e-5 * (1 + largest(y));
+            }
+            ok = ok && std::fabs(dual - value) < 1e-4 * (size + std::fabs(value) + largest(x));
+        } else if (status == ABSP_INCOMPATIBLE) {
+            ++infeasible;
+            double proof = absla::dot(b, y);
+            for (std::size_t j = 0; j < n; ++j) {
+                if (std::isfinite(u[j])) proof -= u[j] * std::max(g[j], 0.0);
+                else ok = ok && g[j] < 1e-9 * largest(y);
+            }
+            ok = ok && std::fabs(proof - 1) < 1e-8;
+        } else if (status == ABSP_UNBOUNDED) {
+            ++unbounded;
+            for (std::size_t j = 0; j < n; ++j) ok = ok && x[j] >= 0 && (x[j] == 0 || !std::isfinite(u[j]));
+            ok = ok && largest(Ax) < 1e-9 * largest(x) && std::fabs(absla::dot(c, x) + 1) < 1e-9;
+            // and the constraints have a solution
+            Matrix C(2 * n, n);
+            Vector d(2 * n), p(n);
+            for (std::size_t j = 0; j < n; ++j) {
+                C(j, j) = -1, C(n + j, j) = std::isfinite(u[j]) ? 1 : 0;
+                if (std::isfinite(u[j])) d[n + j] = u[j];
+            }
+            const Vector cc = columns(C);
+            ok = ok && absp_dfeasible(absp_int(n), absp_int(m), absp_int(2 * n), a.data(), absp_int(m), b.data(), cc.data(),
+                                      absp_int(2 * n), d.data(), -1, -1, 0, p.data(), nullptr, nullptr, nullptr) == ABSP_OK;
+        } else {
+            ++undecided;
+        }
+        wrong += !ok;
+    }
+    char text[160];
+    std::snprintf(text, sizeof text, "unit %g: %d linear programs (%d optimal, %d infeasible, %d unbounded), ", unit, trials, optimal,
+                  infeasible, unbounded);
+    check(wrong == 0, std::string(text) + "wrong answers: " + std::to_string(wrong));
+    check(undecided == 0, std::string(text) + "undecided: " + std::to_string(undecided));
+}
+
+// Constraints that all pass through the origin, so x = 0 always satisfies them, and G with condition number about
+// 1e8.  The unconstrained minimum is far away; its rounding errors must not make the constraints look impossible.
+void test_ill_conditioned_objective() {
+    Dice dice(3);
+    std::normal_distribution<double> normal;
+    int not_solved = 0, wrong = 0;
+    for (int trial = 0; trial < 500; ++trial) {
+        const std::size_t n = 2 + std::size_t(dice.below(8)), k = n + std::size_t(dice.below(int(3 * n)));
+        Matrix F(n, n);
+        for (std::size_t i = 0; i < n; ++i)
+            for (std::size_t j = 0; j < n; ++j) F(i, j) = normal(dice.g) * std::pow(1e-4, double(j) / double(n - 1));
+        const Matrix G = absla::matmul(F, absla::transpose(F)), C = dice.matrix(k, n, 3);
+        Vector g(n), x(n);
+        for (double& t : g) t = normal(dice.g);
+        const absp_int N = absp_int(n), K = absp_int(k);
+        const Vector c = columns(C), d(k);
+        const int status = absp_dqp(N, 0, K, G.data.data(), N, g.data(), nullptr, 1, nullptr, c.data(), K, d.data(), -1, -1, 0,
+                                    x.data(), nullptr, nullptr, nullptr);
+        not_solved += status != ABSP_OK;
+        const Vector Cx = absla::matvec(C, x);
+        for (double t : Cx) wrong += status == ABSP_OK && t > 1e-8 * (1 + largest(x));
+    }
+    check(not_solved == 0, "dqp, ill-conditioned G: solvable problems refused: " + std::to_string(not_solved) + " of 500");
+    check(wrong == 0, "dqp, ill-conditioned G: violated constraints: " + std::to_string(wrong));
+}
+
+// The sixth inequality depends on the equations, and the rounding errors it left in the workspace were added to the
+// next row, which is zero.  The system is impossible because of the zero row; the answer was "not converged".
+void test_zero_row_after_a_dependent_one() {
+    Matrix A(2, 3), C(8, 3);
+    A.data = {-1, 1, 1, 3, -1, 2};
+    C.data = {-3, -3, -1, 1, 1, 0, 0, 0, 0, -1, -1, 2, 3, -2, 0, 3, -1, 2, 0, 0, 0, 0, 0, -1};
+    const Vector a = columns(A), c = columns(C), b{-3, 0}, d{-2, 0, 0, -1, 0, 2, -2, -1};
+    Vector x(3), z(8);
+    const int status = absp_dfeasible(3, 2, 8, a.data(), 2, b.data(), c.data(), 8, d.data(), -1, -1, 0, x.data(), nullptr,
+                                      z.data(), nullptr);
+    check(status == ABSP_INCOMPATIBLE, "dfeasible: zero row after a dependent one");
+}
+
+// A x = b, x >= 0 has the solution below.  The equations fix x_3 = 0, but the test for this compared one rounding error
+// with another; the answer was "impossible", with a proof made of numbers of the order of 1e15.
+void test_false_proof() {
+    Matrix A(4, 6);
+    A.data = {-0.68658904796903919, 1.4564753151219703, 1, 0, 0, -1.189207115002721,
+              0.97098354341464699, 0.6865890479690393, 0, 1, -1.0000000000000002, -0.84089641525371472,
+              1.4564753151219703, 0, 0, 0, 0, 0,
+              0, 0, 0, 0, -0.59171024792863769, 0};
+    const Vector b{0, 0, 0, -1}, none(6), a = columns(A), c = times(columns(Matrix::identity(6)), -1);
+    Vector x(6);
+    const int status = absp_dfeasible(6, 4, 6, a.data(), 4, b.data(), c.data(), 6, none.data(), -1, -1, 0, x.data(), nullptr,
+                                      nullptr, nullptr);
+    const Vector Ax = absla::matvec(A, x);
+    check(status == ABSP_OK && max_abs_diff(Ax, b) < 1e-12 && *std::min_element(x.begin(), x.end()) > -1e-9,
+          "dfeasible: solvable system declared impossible (status " + std::to_string(status) + ")");
 }
 
 // atan(x) = 0 from x = 5: Newton's steps grow without limit unless they are halved.  With one unknown every
@@ -554,7 +707,17 @@ int main() {
     test_singular_reduced_matrix();
     test_unknown_fixed_by_the_equations();
     test_certain_equation_among_random_ones();
-    test_constraints();
+    test_constraints(1, 9, 2000);
+    test_constraints(1e-12, 10, 2000);
+    test_constraints(1e-100, 11, 1000);
+    test_constraints(1e100, 12, 1000);
+    test_very_small_constraints();
+    test_ill_conditioned_objective();
+    test_zero_row_after_a_dependent_one();
+    test_linear_programs(1, 21, 2000);
+    test_linear_programs(1e-12, 22, 1000);
+    test_linear_programs(1e100, 23, 1000);
+    test_false_proof();
     test_step_halving();
     test_sizes();
     // Implicit LX with column pivoting: the new part of row 2 is just above the tolerance as a whole, but each of its

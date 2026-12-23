@@ -1,5 +1,5 @@
 // test_plss.cpp - PLSS (Brust and Saunders, SIAM J. Sci. Comput. 45 (2023) A1012-A1037) is a
-// scaled ABS method.  See notes/plss-abs/ for the proof.
+// scaled ABS method.
 //
 // Statement checked here, iterate by iterate:
 //   PLSS with nested sketches S_k = [s_1, ..., s_k] and weight W, started at x_0,

@@ -14,7 +14,7 @@ in a few ill-conditioned cases.
 
 | Task | Compared with | Verdict |
 |---|---|---|
-| Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 2-2.5x the time of `dgels` |
+| Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 1.2-1.3x the time of `dgels` (up to 2.2x if the matrix is square) |
 | Equations added one at a time | QR from scratch | 100x or more cheaper per equation. A row-updated QR has the same order of cost |
 | Constraint added or removed, rank-one change | our own solve from scratch | 20 to 290x cheaper. The same algebra as known update formulas. After many changes call `solve(b)`: the carried solution drifts |
 | Quadratic programming | `quadprog` | Same method (Goldfarb-Idnani), our code about 1.4x slower |
@@ -39,7 +39,6 @@ The details, with the measurements, are in the sections below and in `docs/`.
 | `docs/ROADMAP.md` | plan for the general class, representations and all subclasses |
 | `docs/ANALISI_VANTAGGI_E_EREDITA.md` | (Italian) honest comparison with classical methods, improvement ideas, who works on ABS today, where to find old code. Not included in the release archives |
 | `scripts/plss_equivalence.py` | check that PLSS (Brust-Saunders 2023) equals scaled ABS Huang with v = residual |
-| `notes/plss-abs/` | note "PLSS is a scaled ABS method" (LaTeX + PDF, proof and numerical verification, draft for arXiv). Not included in the release archives |
 | `code/original/` | notes on the only code printed in the papers (C++ implicit LU, math/0105167) |
 | `site/` | source of the project web site (plain HTML and CSS, published with GitHub Pages; see `site/README.md`) |
 | `cpp/` | modern header-only C++17 library `absla` with tests and examples |
@@ -140,6 +139,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | Header | Content |
 |---|---|
 | `matrix.hpp` | tiny dense `Matrix` / `Vector` and BLAS-1/2 helpers |
+| `level2.hpp` | the matrix-vector loops shared by the methods that take one equation at a time; the compiled library passes them to the BLAS |
 | `core.hpp` | the generic scaled ABS engine `solve_generic`, `Parameters`, reprojection, `refine` |
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
@@ -215,7 +215,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
 * `test_nonlinear_least_squares`: frozen sweep = textbook Gauss-Newton and Levenberg-Marquardt, full sweep = the class with the dense Abaffian, measured local rates = theory, a minimiser that repels Gauss-Newton and attracts ABS, published minima of 23 More-Garbow-Hillstrom problems.
-* `test_plss`: PLSS equals the scaled ABS method of the note in `notes/plss-abs/`.
+* `test_plss`: PLSS equals a scaled ABS method.
 * `test_normal_equations`: `A A^T x = b` against dense LU, redundant rows (minimum norm), incompatible systems, a case where `A A^T` is singular in double precision, sequences of scaled systems.
 * `test_lp`: LPs with known solution (with upper bounds, redundant and nearly dependent constraints) for every linear solver, MPS reader.
 * `test_implicit_qr`, `test_block_huang`: compact implicit QR with reprojection, block modified Huang against the dense form.

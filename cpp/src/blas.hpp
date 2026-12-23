@@ -1,7 +1,8 @@
-// blas.hpp - the single BLAS operation used by the compiled library: the matrix product.
+// blas.hpp - the matrix product used by the compiled library.
 //
-// All the heavy work of kernels.cpp is written as matrix products, so this is the only place where
-// speed depends on the machine.  With ABSPACK_HAVE_BLAS the product is done by an external BLAS
+// All the heavy work of kernels.cpp is written as matrix products, and those of the
+// methods that take one equation at a time as the three operations of absla/level2.hpp: only here the speed depends on
+// the machine.  With ABSPACK_HAVE_BLAS the product is done by an external BLAS
 // (OpenBLAS, MKL, Accelerate, ...), otherwise by a small portable routine.
 #pragma once
 #include <cstdint>
