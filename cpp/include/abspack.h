@@ -12,9 +12,11 @@
  *   Inputs      are never modified (they are const) and must not overlap the outputs.
  *   Tolerances  a NEGATIVE value means "choose for me":
  *                 dep_tol  an equation counts as dependent on the previous ones when its new part is
- *                          smaller than dep_tol times its norm.  Default 10*eps*sqrt(max(m,n)).
- *                 res_tol  a dependent equation counts as satisfied when its relative residual is
- *                          below res_tol.  Default 1e-8.
+ *                          smaller than dep_tol times its norm.  Default 1e-11.  Smaller values
+ *                          suit matrices known to have full rank with a condition number above 1e12;
+ *                          on the others rounding errors may then be taken for new equations.
+ *                 res_tol  a dependent equation a'x = beta counts as satisfied when
+ *                          |a'x - beta| <= res_tol (|beta| + ||a|| ||x||).  Default 1e-8.
  *   Result      every computational function returns an int status:
  *                 = 0   success
  *                 = -i  the i-th argument (counted from 1) is invalid: wrong size, NULL, or an input

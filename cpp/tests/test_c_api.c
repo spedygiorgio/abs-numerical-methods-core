@@ -116,6 +116,46 @@ static void test_small(void) {
           absp_dsolve(2, 2, 0, A, 3, NULL, 2, -1, -1, NULL, 2, &rank) == 0, "no unknowns, no right-hand sides");
 }
 
+/* A = L R of rank r, m x n, and a right-hand side that has no exact solution.  Rounding noise must not be
+ * taken for a new equation: the rank would be wrong and the solution of the order of 1e14. */
+static void test_deficient(int m, int n, int r) {
+    double *L = malloc(sizeof(double) * (size_t)(m * r)), *R = malloc(sizeof(double) * (size_t)(r * n));
+    double *A = calloc((size_t)(m * n), sizeof(double)), *b = malloc(sizeof(double) * (size_t)m);
+    double *x = malloc(sizeof(double) * (size_t)n), *row = malloc(sizeof(double) * (size_t)n);
+    int i, j, t, trial, kind, ranks = 1, refused = 1, fit = 1, streams = 1;
+    char text[100];
+    for (trial = 0; trial < 5; ++trial) {
+        absp_int k1, k2, k3, k4;
+        fill(L, m * r), fill(R, r * n), fill(b, m);
+        memset(A, 0, sizeof(double) * (size_t)(m * n));
+        for (j = 0; j < n; ++j)
+            for (t = 0; t < r; ++t)
+                for (i = 0; i < m; ++i) A[i + j * m] += L[i + t * m] * R[t + j * r];
+        refused = refused && absp_dsolve(m, n, 1, A, m, b, m, -1, -1, x, n, &k1) == ABSP_INCOMPATIBLE &&
+                  absp_dminnorm(m, n, 1, A, m, b, m, -1, -1, x, n, &k2) == ABSP_INCOMPATIBLE;
+        fit = fit && absp_dlstsq(m, n, 1, A, m, b, m, -1, x, n, &k3) == ABSP_OK && norm2(x, n) < 1e6 &&
+              residual(m, n, 1, A, m, x, n, b, m, 1) < 1e-8;
+        ranks = ranks && absp_dnullspace(m, n, A, m, -1, NULL, 1, &k4) == ABSP_OK &&
+                k1 == r && k2 == r && k3 == r && k4 == r;
+        for (kind = 0; kind < 2 && trial == 0; ++kind) {
+            absp_dstream *s = NULL;
+            absp_dstream_create(kind, n, -1, -1, &s);
+            for (i = 0; i < m; ++i) {
+                for (j = 0; j < n; ++j) row[j] = A[i + j * m];
+                absp_dstream_add(s, row, 1, b[i], NULL);
+            }
+            streams = streams && absp_dstream_solution(s, x, &k1) == ABSP_OK && k1 == r;
+            absp_dstream_free(s);
+        }
+    }
+    sprintf(text, "rank %d of %dx%d: exact rank", r, m, n);
+    check(ranks, text);
+    check(refused, "  contradiction reported");
+    check(fit, "  least squares");
+    check(streams, "  streams");
+    free(L), free(R), free(A), free(b), free(x), free(row);
+}
+
 static void test_arguments(void) {
     double A[4] = {1, 0, 0, 1}, b[2] = {1, 2}, x[2] = {7, 7}, bad[4] = {1, 0, NAN, 1};
     check(absp_dsolve(-1, 2, 1, A, 2, b, 2, -1, -1, x, 2, NULL) == -1 &&
@@ -216,6 +256,9 @@ int main(void) {
     test_systems(120, 50);
     test_systems(50, 120);
     test_small();
+    test_deficient(60, 60, 30);
+    test_deficient(200, 200, 130);
+    test_deficient(80, 200, 50);
     test_arguments();
     test_kkt();
     test_lp();
