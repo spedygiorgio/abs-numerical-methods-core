@@ -7,6 +7,8 @@
 // Part 3  local theory on random minimisers: how many attract each method, and how fast.
 // Part 4  the same minimisers reached by the complete damped solvers.
 // Part 5  a larger curve fit: time.
+// Part 6  the neglected term S learnt during the iterations (second_order).
+// Part 7  the order of the variables: is there a rule that finds a good one?
 //
 // "work" = evaluations of f + directional derivatives, i.e. the cost counted in evaluations of the
 // whole vector f (a directional derivative costs one evaluation with finite differences and about
@@ -270,6 +272,173 @@ static void part5() {
     }
 }
 
+// Positive definite?  (Gaussian elimination without pivoting)
+static bool positive(Matrix G) {
+    for (std::size_t k = 0; k < G.rows; ++k) {
+        if (!(G(k, k) > 1e-10)) return false;
+        for (std::size_t i = k + 1; i < G.rows; ++i)
+            for (std::size_t j = k + 1; j < G.rows; ++j) G(i, j) -= G(i, k) * G(k, j) / G(k, k);
+    }
+    return true;
+}
+// Random proper minimiser: J 2n x n (columns multiplied by exp(spread N)), S symmetric with ||S|| = size ||J^T J||.
+static bool random_minimiser(std::size_t n, double size, double spread, std::mt19937& g, Matrix& J, Matrix& S) {
+    std::normal_distribution<double> N;
+    J = Matrix(2 * n, n);
+    S = Matrix(n, n);
+    for (double& v : J.data) v = N(g);
+    for (std::size_t j = 0; j < n; ++j) {
+        const double t = std::exp(spread * N(g));
+        for (std::size_t i = 0; i < 2 * n; ++i) J(i, j) *= t;
+    }
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t j = 0; j <= i; ++j) S(i, j) = S(j, i) = N(g);
+    Matrix G = matmul(transpose(J), J);
+    const double f = size * norm(G.data.data(), n * n) / norm(S.data.data(), n * n);
+    for (std::size_t k = 0; k < n * n; ++k) S.data[k] *= f, G.data[k] += S.data[k];
+    return positive(G);
+}
+static double median(std::vector<double> v) {
+    if (v.empty()) return NAN;
+    std::sort(v.begin(), v.end());
+    return v[v.size() / 2];
+}
+
+static void part6() {
+    const LsSweep sw[] = {LsSweep::Frozen, LsSweep::Frozen, LsSweep::Predicted, LsSweep::Predicted};
+    const char* name[] = {"Levenberg-Marquardt", "the same with S", "ABS predicted", "the same with S"};
+    auto options = [&](int k) {
+        NonlinearLsOptions o;
+        o.sweep = sw[k];
+        o.second_order = k % 2 == 1;
+        o.max_iter = 1000;
+        return o;
+    };
+    std::printf("=== Part 6: the term S learnt during the iterations ===\n--- More-Garbow-Hillstrom from x0, 10 x0, 100 x0; ratios on the common problems\n");
+    int count[4] = {}, common = 0;
+    double it[4] = {}, wk[4] = {};
+    for (double scale : {1.0, 10.0, 100.0})
+        for (const auto& P : nlsproblems::more_garbow_hillstrom()) {
+            if (scale != 1.0 && norm(P.x0) == 0.0) continue;
+            Vector x0 = P.x0;
+            for (double& t : x0) t *= scale;
+            NonlinearLsResult r[4];
+            bool all = true;
+            for (int k = 0; k < 4; ++k) {
+                r[k] = solve_nonlinear_least_squares(P.prob, x0, options(k));
+                const bool ok = solved(P, r[k]);
+                count[k] += ok;
+                all = all && ok;
+            }
+            if (!all) continue;
+            ++common;
+            for (int k = 0; k < 4; ++k) {
+                it[k] += std::log(double(r[k].stats.sweeps) / r[0].stats.sweeps);
+                wk[k] += std::log(double(work(r[k])) / double(work(r[0])));
+            }
+        }
+    for (int k = 0; k < 4; ++k)
+        std::printf("%-22s solved %d, on %d common: iterations %.2f, work %.2f\n", name[k], count[k], common,
+                    std::exp(it[k] / common), std::exp(wk[k] / common));
+    std::printf("--- random minimisers from distance 0.1: median work (failures), 100 cases\n");
+    for (std::size_t n : {5, 10})
+        for (double size : {0.0, 0.1, 0.3}) {
+            std::mt19937 g(8);
+            std::normal_distribution<double> N;
+            std::vector<double> w[4];
+            for (int cases = 0; cases < 100;) {
+                Matrix J, S;
+                if (!random_minimiser(n, size, 0.0, g, J, S)) continue;
+                ++cases;
+                Vector x0(n);
+                for (double& v : x0) v = N(g);
+                const double h = 0.1 / norm(x0);
+                for (double& v : x0) v *= h;
+                const auto P = nlsproblems::quadratic_residual_problem(J, S);
+                for (int k = 0; k < 4; ++k) {
+                    auto o = options(k);
+                    o.gtol = 1e-8;
+                    o.max_iter = 5000;
+                    const auto r = solve_nonlinear_least_squares(P, x0, o);
+                    if (r.converged && std::fabs(r.F - 1.0) < 1e-10) w[k].push_back(double(work(r)));
+                }
+            }
+            std::printf("n %2zu, size of S %.1f:", n, size);
+            for (int k = 0; k < 4; ++k) std::printf("  %s %.0f (%d)", name[k], median(w[k]), int(100 - w[k].size()));
+            std::printf("\n");
+        }
+}
+
+static void part7() {
+    std::printf("=== Part 7: median local rate of ABS for several orders of the variables, 60 cases ===\n"
+                "columns of J of similar size (spread 0) or not (spread 1); best and worst of 120 orders\n");
+    std::printf("%2s %4s %6s %-9s %8s %8s %8s %8s %8s %8s %8s %8s\n", "n", "S", "spread", "sweep", "given", "J small", "J large",
+                "S small", "S large", "random", "best", "worst");
+    for (std::size_t n : {5, 10})
+        for (double spread : {0.0, 1.0})
+            for (LsSweep sweep : {LsSweep::Predicted, LsSweep::Refreshed}) {
+                const double size = 0.1;
+                std::mt19937 g(5);
+                std::vector<double> rates[8];
+                for (int cases = 0; cases < 60;) {
+                    Matrix J, S;
+                    if (!random_minimiser(n, size, spread, g, J, S)) continue;
+                    ++cases;
+                    // Spectral radius of the local matrix after a permutation, from the norms of its powers.
+                    auto rate = [&](const std::vector<std::size_t>& p) {
+                        Matrix Jp(2 * n, n), Sp(n, n);
+                        for (std::size_t j = 0; j < n; ++j) {
+                            for (std::size_t i = 0; i < 2 * n; ++i) Jp(i, j) = J(i, p[j]);
+                            for (std::size_t i = 0; i < n; ++i) Sp(i, j) = S(p[i], p[j]);
+                        }
+                        Matrix M = local_iteration_matrix(Jp, Sp, sweep);
+                        double lg = 0.0, power = 1.0;
+                        for (int k = 0; k < 12; ++k) {
+                            const double t = norm(M.data.data(), n * n);
+                            if (t == 0.0) return 0.0;
+                            for (double& v : M.data) v /= t;
+                            lg += std::log(t) / power;
+                            M = matmul(M, M);
+                            power *= 2.0;
+                        }
+                        return std::exp(lg);
+                    };
+                    std::vector<std::size_t> given(n);
+                    Vector jj(n), ss(n);              // squared column norms; relative size of the rows of S
+                    for (std::size_t j = 0; j < n; ++j) {
+                        given[j] = j;
+                        for (std::size_t i = 0; i < 2 * n; ++i) jj[j] += J(i, j) * J(i, j);
+                        for (std::size_t i = 0; i < n; ++i) ss[j] += std::fabs(S(i, j));
+                        ss[j] /= jj[j];
+                    }
+                    auto by = [&](const Vector& key, double sign) {
+                        auto p = given;
+                        std::sort(p.begin(), p.end(), [&](std::size_t a, std::size_t b) { return sign * key[a] < sign * key[b]; });
+                        return p;
+                    };
+                    rates[0].push_back(rate(given));
+                    rates[1].push_back(rate(by(jj, 1)));
+                    rates[2].push_back(rate(by(jj, -1)));
+                    rates[3].push_back(rate(by(ss, 1)));
+                    rates[4].push_back(rate(by(ss, -1)));
+                    double lo = 1e300, hi = 0.0, r = 0.0;
+                    auto p = given;
+                    for (int k = 0; k < 120; ++k) {
+                        std::shuffle(p.begin(), p.end(), g);
+                        r = rate(p);
+                        lo = std::min(lo, r);
+                        hi = std::max(hi, r);
+                    }
+                    rates[5].push_back(r);
+                    rates[6].push_back(lo);
+                    rates[7].push_back(hi);
+                }
+                std::printf("%2zu %4.1f %6.0f %-9s", n, size, spread, to_string(sweep));
+                for (auto& r : rates) std::printf(" %8.2f", median(r));
+                std::printf("\n");
+            }
+}
+
 int main() {
     std::printf("=== Part 1: pure methods (no damping), standard starting points ===\n");
     part12(LsGlobalization::None, {1.0}, true);
@@ -282,4 +451,6 @@ int main() {
     part3();
     part4();
     part5();
+    part6();
+    part7();
 }

@@ -72,6 +72,8 @@ returned "not converged" (see "Additions").
   termination (`docs/RANDOMISED.md`).
 * `solve_simplex` and `SimplexLx` (`simplex_lx.hpp`): simplex method on the Abaffian of implicit LX, with restart for sequences of
   similar problems (`docs/SIMPLEX_LX.md`).
+* `solve_nonlinear_least_squares`: option `second_order`, which learns the second-order term that Gauss-Newton neglects. With a
+  large residual at the minimum the work falls by a factor 2 to 5 (`docs/NONLINEAR_LEAST_SQUARES.md`).
 
 ## 2.1.0
 
