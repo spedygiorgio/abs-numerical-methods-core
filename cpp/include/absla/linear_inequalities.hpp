@@ -402,6 +402,7 @@ inline InequalityResult solve_linear_inequalities(const Matrix& A, const Vector&
     const double zmax = largest(Z.data);
     for (std::size_t i = 0; i < k; ++i) {
         double* g = free ? G.row(rows.size()) : nullptr;
+        std::fill(g, g + free, 0.0);                         // a row skipped below leaves rounding errors here
         double terms = 0;                                    // size of what is summed in Z^T c_i
         for (std::size_t j = 0; j < n; ++j) {
             const double cij = C(i, j);

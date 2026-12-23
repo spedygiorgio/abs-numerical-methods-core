@@ -13,6 +13,8 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 * `absp_dqp` with an ill-conditioned `G` could declare compatible constraints impossible (up to one problem in five when all the
   constraints pass through the same point and the condition number is 1e8). The multipliers of the inequalities are never negative, not even by a
   rounding error.
+* `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
+  depends on the equations.
 
 ## 2.1.0
 

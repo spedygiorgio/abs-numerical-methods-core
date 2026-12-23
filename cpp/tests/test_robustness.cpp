@@ -558,6 +558,19 @@ void test_ill_conditioned_objective() {
     check(wrong == 0, "dqp, ill-conditioned G: violated constraints: " + std::to_string(wrong));
 }
 
+// The sixth inequality depends on the equations, and the rounding errors it left in the workspace were added to the
+// next row, which is zero.  The system is impossible because of the zero row; the answer was "not converged".
+void test_zero_row_after_a_dependent_one() {
+    Matrix A(2, 3), C(8, 3);
+    A.data = {-1, 1, 1, 3, -1, 2};
+    C.data = {-3, -3, -1, 1, 1, 0, 0, 0, 0, -1, -1, 2, 3, -2, 0, 3, -1, 2, 0, 0, 0, 0, 0, -1};
+    const Vector a = columns(A), c = columns(C), b{-3, 0}, d{-2, 0, 0, -1, 0, 2, -2, -1};
+    Vector x(3), z(8);
+    const int status = absp_dfeasible(3, 2, 8, a.data(), 2, b.data(), c.data(), 8, d.data(), -1, -1, 0, x.data(), nullptr,
+                                      z.data(), nullptr);
+    check(status == ABSP_INCOMPATIBLE, "dfeasible: zero row after a dependent one");
+}
+
 // atan(x) = 0 from x = 5: Newton's steps grow without limit unless they are halved.  With one unknown every
 // nonlinear ABS method is Newton's.
 void test_step_halving() {
@@ -610,6 +623,7 @@ int main() {
     test_constraints(1e100, 12, 1000);
     test_very_small_constraints();
     test_ill_conditioned_objective();
+    test_zero_row_after_a_dependent_one();
     test_step_halving();
     test_sizes();
     // Implicit LX with column pivoting: the new part of row 2 is just above the tolerance as a whole, but each of its
