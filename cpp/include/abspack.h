@@ -446,8 +446,9 @@ ABSP_API int absp_dkrylov(int method, absp_int m, absp_int n, absp_dproduct prod
 /* Quadratic programming with FEW equality constraints and many unknowns:
  *        minimise 1/2 p'G p - g'p   subject to   C p = c        (note the minus sign, as in absp_dkkt)
  *   G is n x n sparse symmetric (both triangles are given), positive definite on the null space of C; C is
- *   k x n sparse.  Conjugate gradients projected on the constraints by Huang's method: besides G and C the
- *   memory is about 2 k n numbers.
+ *   k x n sparse.  Conjugate gradients projected on the constraints by Huang's method, preconditioned by an incomplete
+ *   Cholesky factorization of G when there is one (never if an element of the diagonal is not positive).  Besides G and C
+ *   the memory is about k n numbers, plus nnz(G) + 10 n for the factor.
  *   tol <= 0 means 1e-10: the projection of G p - g, relative to those of g and of G p at the starting point.
  *   max_iter <= 0 means n.
  *   lambda (k elements), rank and iterations may be NULL:  G p + C' lambda = g.

@@ -1,37 +1,112 @@
 
-n = 900 (Poisson 30x30), k = 10 constraints
-  ABS projected CG                0.004 s   KKT res 1.9e-10    113 CG iter   extra memory    14400 numbers
-  ABS dense null-space            0.194 s   KKT res 2.2e-14                  extra memory   810000 numbers
-  Eigen SparseLU (COLAMD)         0.003 s   KKT res 3.2e-15                  extra memory    41440 numbers (L+U)
+Poisson 30 x 30: n = 900, k = 10 constraints
+  ABS projected CG                0.001 s   KKT res 1.9e-10    113 CG iter   extra memory    14400 numbers
+  ABS projected CG, H_1 = M^-1    0.001 s   KKT res 2.2e-11     13 CG iter   extra memory    28352 numbers
+  ABS dense null-space            0.200 s   KKT res 2.2e-14                  extra memory   810000 numbers
+  Eigen SparseLU (COLAMD)         0.004 s   KKT res 3.2e-15                  extra memory    41440 numbers (L+U)
   UMFPACK                         0.006 s   KKT res 1.6e-15                  extra memory    24334 numbers (L+U)
 
-n = 900 (Poisson 30x30), k = 100 constraints
-  ABS projected CG                0.022 s   KKT res 1.7e-10     64 CG iter   extra memory    95400 numbers
-  ABS dense null-space            0.118 s   KKT res 2.6e-14                  extra memory   810000 numbers
+Poisson 30 x 30: n = 900, k = 100 constraints
+  ABS projected CG                0.008 s   KKT res 1.7e-10     64 CG iter   extra memory    95400 numbers
+  ABS projected CG, H_1 = M^-1    0.007 s   KKT res 8.5e-11      9 CG iter   extra memory   109352 numbers
+  ABS dense null-space            0.151 s   KKT res 2.6e-14                  extra memory   810000 numbers
   Eigen SparseLU (COLAMD)         0.014 s   KKT res 5.3e-15                  extra memory   205770 numbers (L+U)
-  UMFPACK                         0.007 s   KKT res 7.8e-16                  extra memory   112837 numbers (L+U)
+  UMFPACK                         0.007 s   KKT res 8.9e-16                  extra memory   112837 numbers (L+U)
 
-n = 10000 (Poisson 100x100), k = 10 constraints
-  ABS projected CG                0.104 s   KKT res 2.1e-10    375 CG iter   extra memory   160000 numbers
-  Eigen SparseLU (COLAMD)         0.035 s   KKT res 1.5e-14                  extra memory   745466 numbers (L+U)
-  UMFPACK                         0.023 s   KKT res 4.0e-15                  extra memory   423027 numbers (L+U)
+Poisson 100 x 100: n = 10000, k = 10 constraints
+  ABS projected CG                0.051 s   KKT res 2.1e-10    375 CG iter   extra memory   160000 numbers
+  ABS projected CG, H_1 = M^-1    0.015 s   KKT res 5.9e-11     24 CG iter   extra memory   318572 numbers
+  Eigen SparseLU (COLAMD)         0.045 s   KKT res 1.5e-14                  extra memory   745466 numbers (L+U)
+  UMFPACK                         0.027 s   KKT res 4.0e-15                  extra memory   423027 numbers (L+U)
 
-n = 10000 (Poisson 100x100), k = 100 constraints
-  ABS projected CG                0.622 s   KKT res 2.2e-10    233 CG iter   extra memory  1060000 numbers
-  Eigen SparseLU (COLAMD)         0.077 s   KKT res 1.1e-14                  extra memory  1487520 numbers (L+U)
-  UMFPACK                         0.036 s   KKT res 3.1e-15                  extra memory   603079 numbers (L+U)
+Poisson 100 x 100: n = 10000, k = 100 constraints
+  ABS projected CG                0.261 s   KKT res 2.2e-10    233 CG iter   extra memory  1060000 numbers
+  ABS projected CG, H_1 = M^-1    0.122 s   KKT res 3.0e-11     18 CG iter   extra memory  1218572 numbers
+  Eigen SparseLU (COLAMD)         0.120 s   KKT res 1.1e-14                  extra memory  1487520 numbers (L+U)
+  UMFPACK                         0.039 s   KKT res 2.4e-15                  extra memory   603079 numbers (L+U)
 
-n = 10000 (Poisson 100x100), k = 500 constraints
-  ABS projected CG                4.225 s   KKT res 1.9e-10    113 CG iter   extra memory  5060000 numbers
-  Eigen SparseLU (COLAMD)         1.728 s   KKT res 1.3e-14                  extra memory  8602451 numbers (L+U)
-  UMFPACK                         0.260 s   KKT res 1.3e-15                  extra memory  3970157 numbers (L+U)
+Poisson 100 x 100: n = 10000, k = 500 constraints
+  ABS projected CG                2.761 s   KKT res 1.9e-10    113 CG iter   extra memory  5060000 numbers
+  ABS projected CG, H_1 = M^-1    2.732 s   KKT res 3.6e-11     13 CG iter   extra memory  5218572 numbers
+  Eigen SparseLU (COLAMD)         2.872 s   KKT res 1.3e-14                  extra memory  8602451 numbers (L+U)
+  UMFPACK                         0.377 s   KKT res 1.3e-15                  extra memory  3970157 numbers (L+U)
 
-n = 40000 (Poisson 200x200), k = 10 constraints
-  ABS projected CG                0.963 s   KKT res 2.7e-10    739 CG iter   extra memory   640000 numbers
-  Eigen SparseLU (COLAMD)         0.205 s   KKT res 1.9e-14                  extra memory  3911282 numbers (L+U)
-  UMFPACK                         0.119 s   KKT res 8.0e-15                  extra memory  2020038 numbers (L+U)
+Poisson 200 x 200: n = 40000, k = 10 constraints
+  ABS projected CG                0.558 s   KKT res 2.7e-10    739 CG iter   extra memory   640000 numbers
+  ABS projected CG, H_1 = M^-1    0.094 s   KKT res 5.1e-11     39 CG iter   extra memory  1277172 numbers
+  Eigen SparseLU (COLAMD)         0.379 s   KKT res 1.9e-14                  extra memory  3911282 numbers (L+U)
+  UMFPACK                         0.156 s   KKT res 7.9e-15                  extra memory  2020038 numbers (L+U)
 
-n = 40000 (Poisson 200x200), k = 100 constraints
-  ABS projected CG                4.447 s   KKT res 2.4e-10    470 CG iter   extra memory  4240000 numbers
-  Eigen SparseLU (COLAMD)         0.376 s   KKT res 2.2e-14                  extra memory  5811474 numbers (L+U)
-  UMFPACK                         0.216 s   KKT res 4.7e-15                  extra memory  2554099 numbers (L+U)
+Poisson 200 x 200: n = 40000, k = 100 constraints
+  ABS projected CG                2.330 s   KKT res 2.4e-10    470 CG iter   extra memory  4240000 numbers
+  ABS projected CG, H_1 = M^-1    0.721 s   KKT res 7.5e-11     27 CG iter   extra memory  4877172 numbers
+  Eigen SparseLU (COLAMD)         0.722 s   KKT res 2.2e-14                  extra memory  5811474 numbers (L+U)
+  UMFPACK                         0.215 s   KKT res 4.8e-15                  extra memory  2554099 numbers (L+U)
+
+Poisson 400 x 400: n = 160000, k = 10 constraints
+  ABS projected CG                6.207 s   KKT res 2.7e-10   1493 CG iter   extra memory  2560000 numbers
+  ABS projected CG, H_1 = M^-1    0.847 s   KKT res 7.6e-11     72 CG iter   extra memory  5114372 numbers
+  Eigen SparseLU (COLAMD)         1.805 s   KKT res 9.8e-14                  extra memory 19813724 numbers (L+U)
+  UMFPACK                         0.723 s   KKT res 2.0e-14                  extra memory 10254286 numbers (L+U)
+
+Public matrices (SuiteSparse Matrix Collection), benchmark_kkt_sparse 10 <matrices>
+
+Kuu.mtx: n = 7102, k = 10 constraints
+  ABS projected CG                0.214 s   KKT res 6.1e-09    677 CG iter   extra memory   113632 numbers
+  ABS projected CG, H_1 = M^-1    0.055 s   KKT res 1.8e-09     40 CG iter   extra memory   531634 numbers
+  UMFPACK                         0.057 s   KKT res 2.5e-14                  extra memory  1006696 numbers (L+U)
+
+bcsstk16.mtx: n = 4884, k = 10 constraints
+  ABS projected CG                0.171 s   KKT res 2.8e-01    495 CG iter   extra memory    78144 numbers
+  ABS projected CG, H_1 = M^-1    0.047 s   KKT res 5.9e-02     26 CG iter   extra memory   421374 numbers
+  UMFPACK                         0.139 s   KKT res 1.9e-06                  extra memory  2415774 numbers (L+U)
+
+bcsstk18.mtx: n = 11948, k = 10 constraints
+  ABS projected CG                3.537 s   KKT res 1.2e+04   11948 CG iter   extra memory   191168 numbers   NOT CONVERGED
+  ABS projected CG, H_1 = M^-1    0.123 s   KKT res 6.1e-01    106 CG iter   extra memory   443390 numbers
+  UMFPACK                         0.125 s   KKT res 7.6e-06                  extra memory  1381788 numbers (L+U)
+
+ex15.mtx: n = 6867, k = 10 constraints
+  ABS projected CG                1.493 s   KKT res 4.3e+01   6867 CG iter   extra memory   109872 numbers   NOT CONVERGED
+  ABS projected CG, H_1 = M^-1    1.558 s   KKT res 1.3e-01   3980 CG iter   extra memory   283576 numbers
+  UMFPACK                         0.039 s   KKT res 2.9e-06                  extra memory   556516 numbers (L+U)
+
+fv3.mtx: n = 9801, k = 10 constraints
+  ABS projected CG                0.049 s   KKT res 6.3e-10    234 CG iter   extra memory   156816 numbers
+  ABS projected CG, H_1 = M^-1    0.017 s   KKT res 1.4e-10     20 CG iter   extra memory   351006 numbers
+  UMFPACK                         0.058 s   KKT res 1.8e-15                  extra memory   949354 numbers (L+U)
+
+Dubcova1.mtx: n = 16129, k = 10 constraints
+  ABS projected CG                0.076 s   KKT res 6.4e-10    178 CG iter   extra memory   258064 numbers
+  ABS projected CG, H_1 = M^-1    0.072 s   KKT res 7.5e-10     46 CG iter   extra memory   681010 numbers
+  UMFPACK                         0.104 s   KKT res 2.7e-15                  extra memory  1487775 numbers (L+U)
+
+minsurfo.mtx: n = 40806, k = 10 constraints
+  ABS projected CG                0.081 s   KKT res 1.5e-09     95 CG iter   extra memory   652896 numbers
+  ABS projected CG, H_1 = M^-1    0.043 s   KKT res 2.6e-10      8 CG iter   extra memory  1303652 numbers
+  UMFPACK                         0.135 s   KKT res 1.8e-15                  extra memory  2076486 numbers (L+U)
+
+gyro_m.mtx: n = 17361, k = 10 constraints
+  ABS projected CG                4.660 s   KKT res 4.9e-15   8220 CG iter   extra memory   277776 numbers
+  ABS projected CG, H_1 = M^-1    0.469 s   KKT res 6.2e-13    320 CG iter   extra memory   802050 numbers
+  UMFPACK                         0.136 s   KKT res 2.2e-16                  extra memory  1301169 numbers (L+U)
+
+thermomech_TC.mtx: n = 102158, k = 10 constraints
+  ABS projected CG                0.311 s   KKT res 1.5e-11     83 CG iter   extra memory  1634528 numbers
+  ABS projected CG, H_1 = M^-1    0.306 s   KKT res 3.5e-12     10 CG iter   extra memory  3251218 numbers
+  UMFPACK                         0.706 s   KKT res 2.2e-16                  extra memory  7508024 numbers (L+U)
+
+apache1.mtx: n = 80800, k = 10 constraints
+  ABS projected CG                5.350 s   KKT res 4.4e-04   2998 CG iter   extra memory  1292800 numbers
+  ABS projected CG, H_1 = M^-1    0.749 s   KKT res 5.9e-06    120 CG iter   extra memory  2723248 numbers
+  UMFPACK                         2.136 s   KKT res 1.2e-10                  extra memory 26263520 numbers (L+U)
+
+msc10848.mtx: n = 10848, k = 10 constraints
+  ABS projected CG               17.221 s   KKT res 7.2e+04   10848 CG iter   extra memory   173568 numbers   NOT CONVERGED
+  ABS projected CG, H_1 = M^-1    1.882 s   KKT res 2.1e+00    472 CG iter   extra memory  1495852 numbers
+  UMFPACK                         0.388 s   KKT res 5.2e-04                  extra memory  4775603 numbers (L+U)
+
+qa8fm.mtx: n = 66127, k = 10 constraints
+  ABS projected CG                0.340 s   KKT res 4.5e-13     87 CG iter   extra memory  1058032 numbers
+  ABS projected CG, H_1 = M^-1    0.264 s   KKT res 2.6e-14      4 CG iter   extra memory  3443980 numbers
+  UMFPACK                         8.931 s   KKT res 1.1e-16                  extra memory 86613646 numbers (L+U)
