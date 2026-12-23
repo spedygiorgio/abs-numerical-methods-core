@@ -105,6 +105,21 @@ void fill_nan(double* A, Int m, Int n, Int ld) {
     for (Int j = 0; j < n; ++j)
         for (Int i = 0; i < m; ++i) A[i + j * ld] = std::numeric_limits<double>::quiet_NaN();
 }
+// The factors A = L Q^T of absla/normal_equations.hpp, computed by the blocked kernel.  A stored by rows is A^T
+// stored by columns, which is what the kernel wants.
+absla::HuangFactors blocked_huang_factors(const absla::Matrix& A, double dep_tol) {
+    const Int m = Int(A.rows), n = Int(A.cols);
+    const abspack::Huang f = abspack::huang_factor(n, m, A.data.data(), n, absla::resolve_tol(dep_tol, A.rows, A.cols));
+    absla::HuangFactors out;
+    out.m = A.rows, out.n = A.cols;
+    out.rows.assign(f.columns.begin(), f.columns.end());
+    for (Int t = 0; t < f.rank; ++t) out.Q.emplace_back(f.Q.data() + t * n, f.Q.data() + (t + 1) * n);
+    out.L.resize(A.rows);
+    for (Int i = 0; i < m; ++i) out.L[i].assign(f.R.data() + i * f.ldr, f.R.data() + i * f.ldr + f.rank);
+    for (std::size_t i = 0; i < A.rows; ++i) out.row_norm.push_back(absla::norm(A.row(i), A.cols));
+    return out;
+}
+
 void to_columns(const absla::Matrix& R, double* A, Int ld) {
     if (A == nullptr) return;
     for (std::size_t i = 0; i < R.rows; ++i)
@@ -168,6 +183,7 @@ const char* absp_status_string(int status) {
         case ABSP_NO_INTEGER_SOLUTION: return "the equations have no integer solution";
         case ABSP_TOO_LARGE: return "a result does not fit in 64 bits";
         case ABSP_STOPPED: return "a function supplied by the caller asked to stop";
+        case ABSP_UNBOUNDED: return "the objective has no minimum";
         case ABSP_NO_MEMORY: return "not enough memory";
         case ABSP_INTERNAL: return "internal error";
         default: return status < 0 && status > ABSP_NO_MEMORY ? "invalid argument" : "unknown status";
@@ -350,16 +366,23 @@ int absp_dlp(absp_int m, absp_int n, const double* A, absp_int lda, const double
         absla::LpOptions opt;
         if (tol > 0) opt.tol = tol;
         if (max_iter > 0) opt.max_iter = int(std::min<Int>(max_iter, 1000000));
+        opt.factorize = blocked_huang_factors;
         const absla::LpResult r = absla::solve_lp(lp, opt);
 
         const double nan = std::numeric_limits<double>::quiet_NaN();
-        const bool found = !r.x.empty();               // false only if the very first point overflowed
-        for (Int j = 0; j < n; ++j) x[j] = found ? r.x[j] : nan;
+        const bool found = !r.x.empty();               // false if infeasible, or if the very first point overflowed
+        const bool unbounded = r.status == absla::LpStatus::Unbounded;
+        for (Int j = 0; j < n; ++j) x[j] = unbounded ? r.ray[j] : found ? r.x[j] : nan;
         if (y)
-            for (Int i = 0; i < m; ++i) y[i] = found ? r.y[i] : nan;
-        if (objective) *objective = found ? r.objective : nan;
+            for (Int i = 0; i < m; ++i) y[i] = r.y.empty() ? nan : r.y[i];
+        if (objective) *objective = found || r.status == absla::LpStatus::Infeasible ? r.objective : nan;
         if (iterations) *iterations = r.iterations;
-        return r.status == absla::LpStatus::Optimal ? ABSP_OK : ABSP_NOT_CONVERGED;
+        switch (r.status) {
+            case absla::LpStatus::Optimal: return int(ABSP_OK);
+            case absla::LpStatus::Infeasible: return int(ABSP_INCOMPATIBLE);
+            case absla::LpStatus::Unbounded: return int(ABSP_UNBOUNDED);
+            default: return int(ABSP_NOT_CONVERGED);
+        }
     });
 }
 
@@ -582,10 +605,10 @@ int absp_dstream_nullspace(const absp_dstream* stream, double* Z, absp_int ldz) 
                 for (Int i = 0; i < n; ++i) Z[i + j * ldz] = B(i, j);
         } else {                                       // the orthonormal vectors span the same rows
             const auto& Q = stream->min_norm->row_space_basis();
-            const Int r = Int(Q.size()), ldr = std::max<Int>(1, r);
+            const Int r = Int(Q.rows), ldr = std::max<Int>(1, r);
             Array R(static_cast<std::size_t>(r * n));
             for (Int i = 0; i < r; ++i)
-                for (Int j = 0; j < n; ++j) R[i + j * r] = Q[i][j];
+                for (Int j = 0; j < n; ++j) R[i + j * r] = Q(i, j);
             abspack::implicit_lx(r, n, 0, R.data(), ldr, nullptr, 1, 0.0).null_space(Z, ldz);
         }
         return ABSP_OK;

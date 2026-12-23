@@ -68,13 +68,13 @@ inline SparseKktResult solve_kkt_projected_cg(const SparseMatrix& G, const Vecto
         }
     }
     res.rank = huang.rank();
-    const std::vector<Vector>& Q = huang.row_space_basis();
+    const Matrix& Q = huang.row_space_basis();
     auto project = [&](Vector v) {           // v <- H v = v - Q Q^T v, twice
-        for (int pass = 0; pass < 2; ++pass)
-            for (const Vector& qv : Q) {
-                const double t = dot(qv, v);
-                for (std::size_t j = 0; j < n; ++j) v[j] -= t * qv[j];
-            }
+        for (int pass = 0; pass < 2; ++pass) {
+            Vector t(Q.rows, 0.0);
+            detail::add_product(1.0, Q.data.data(), Q.rows, n, n, v.data(), t.data());
+            detail::add_product_T(-1.0, Q.data.data(), Q.rows, n, n, t.data(), v.data());
+        }
         return v;
     };
 

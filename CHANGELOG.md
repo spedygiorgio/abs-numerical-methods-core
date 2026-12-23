@@ -6,7 +6,8 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## 2.2.0 (not released yet)
 
-The C interface of 2.1.0 is unchanged.
+The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
+returned "not converged" (see "Additions").
 
 **C interface**, 6 new functions: methods that so far existed only in C++
 
@@ -18,6 +19,30 @@ The C interface of 2.1.0 is unchanged.
 * `absp_dnonlinear`: systems of nonlinear equations.
 * `absp_dnonlinear_lstsq`: nonlinear least squares.
 * New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
+
+**Additions**
+
+* `absp_dlp` recognises problems without a solution. It returns `ABSP_INCOMPATIBLE` when no point satisfies the constraints and the
+  new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
+  both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
+
+**Speed**
+
+* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the BLAS. For n = 400 on one thread they take from 30% to 60% of
+  the previous time; small problems take the same time as before (table in `docs/C_API.md`).
+* `absp_dlstsq` and `absp_dminnorm` take 25% to 50% less time: the second projection of the modified Huang method is done only for the vectors
+  that need it. The loss of orthogonality is measured while the method runs, so the accuracy does not change.
+* C++: `StreamingHuang::row_space_basis()` returns a `Matrix`, one vector per row.
+
+**Corrections**
+
+* `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10
+  down): the violation accepted contained a constant. Now it is proportional to the data, so the units do not matter.
+* `absp_dqp` with an ill-conditioned `G` could declare compatible constraints impossible (up to one problem in five when all the
+  constraints pass through the same point and the condition number is 1e8). The multipliers of the inequalities are never negative, not even by a
+  rounding error.
+* `absp_dfeasible` ended rarely (about 1 problem in 200,000) as not converged when a constraint without unknowns followed one that
+  depends on the equations. More rarely, with equations that fix some unknowns, it declared impossible a system that has solutions.
 
 **`absla` headers**
 

@@ -146,7 +146,7 @@ library has returned `ABSP_STOPPED`: so do the Python package and, with `R_Unwin
 * **Inputs are never modified**, unlike in LAPACK, so a binding needs no defensive copies.
 * **Status codes.** `0` success; `-i` the i-th argument is invalid, as LAPACK's `INFO`; positive values describe
   the problem (`1` incompatible, `2` singular, `3` not converged, `4` not positive definite, `5` no integer
-  solution, `6` too large for 64 bits, `7` stopped by a function of the caller); `-1000` no memory, `-1001` internal error.
+  solution, `6` too large for 64 bits, `7` stopped by a function of the caller, `8` objective without a minimum); `-1000` no memory, `-1001` internal error.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
@@ -199,19 +199,21 @@ n x n systems, the last two are 2n x n least squares:
 
 | n, threads | `absp_dsolve` | `absp_dminnorm` | LAPACK `dgesv` | `absp_dlstsq` | LAPACK `dgels` |
 |---|---|---|---|---|---|
-| 1000, 1 thread | 0.054 | 0.22 | 0.036 | 0.42 | 0.18 |
-| 2000, 1 thread | 0.22 | 1.13 | 0.14 | 2.6 | 1.1 |
-| 1000, 4 threads | 0.040 | 0.12 | 0.035 | 0.18 | 0.085 |
-| 2000, 4 threads | 0.17 | 0.59 | 0.16 | 0.99 | 0.52 |
-| 1000, 1 thread, built-in product | 0.076 | 0.46 | | 0.98 | |
+| 1000, 1 thread | 0.032 | 0.11 | 0.024 | 0.14 | 0.11 |
+| 2000, 1 thread | 0.21 | 0.80 | 0.14 | 1.1 | 0.87 |
+| 1000, 4 threads | 0.028 | 0.056 | 0.025 | 0.071 | 0.060 |
+| 2000, 4 threads | 0.13 | 0.32 | 0.15 | 0.47 | 0.38 |
+| 1000, 1 thread, built-in product | 0.076 | 0.32 | | 0.54 | |
+
+Before 2.2.0, on the same machine, `absp_dlstsq` took 0.27 and 2.1 s on one thread, 0.12 and 0.82 s on four.
 
 Relative error of the solution, n = 200 (least squares 400 x 200):
 
 | cond(A) | `absp_dsolve` | `absp_dminnorm` | `dgesv` | `absp_dlstsq` | `dgels` |
 |---|---|---|---|---|---|
-| 1e2 | 3.5e-15 | 4.1e-15 | 3.1e-15 | 2.1e-15 | 1.6e-15 |
-| 1e6 | 9.9e-12 | 1.1e-11 | 7.5e-12 | 8.6e-12 | 4.0e-12 |
-| 1e10 | 4.1e-08 | 6.1e-08 | 2.8e-08 | 2.7e-08 | 2.8e-08 |
+| 1e2 | 3.5e-15 | 3.2e-15 | 5.1e-15 | 2.0e-15 | 1.7e-15 |
+| 1e6 | 7.9e-12 | 1.0e-11 | 6.4e-12 | 4.4e-12 | 3.3e-12 |
+| 1e10 | 3.3e-08 | 4.8e-08 | 2.0e-08 | 2.9e-08 | 2.5e-08 |
 | 1e13 | 6.6e-05 | 3.7e-05 | 4.5e-05 | 1.7e-05 | 3.1e-05 |
 
 The last row needs `dep_tol = 1e-14`. With the default, `1e-11`, a matrix with a condition number above about 1e12
@@ -222,17 +224,33 @@ to the machine precision takes rounding noise for new equations, and the "soluti
 Since 2.1.0 the equations whose new part is small are examined last, which makes the rank reliable (`docs/ROBUSTNESS.md`).
 
 With BLAS the implicit LX is about 1.5 times slower than LAPACK's LU on one thread and equivalent on four; least
-squares is 2 to 2.5 times slower than Householder QR. The accuracy is the same.
+squares with twice as many equations as unknowns is 1.2 to 1.3 times slower than Householder QR, up to 2.2 times when the matrix is square,
+and faster up to about 200 unknowns. The accuracy is the same.
 
 `absp_dlstsq_refined` takes 25 to 40% more time than `absp_dlstsq` (n = 500 and 1000, one thread) and removes the growth of the
 error with cond(A): on an integer problem with condition number 1.5e10 the error goes from 5e-7 to zero. The result is exact
 for the numbers stored in `A` and `B`, which does not help when the data themselves have few correct digits.
+
+The functions that take one constraint or one equation at a time, and `absp_dlp`, use the BLAS since 2.2.0. Milliseconds before and after,
+OpenBLAS on one thread, `benchmark_blas_level2` (n unknowns; n/2 equations, or 2n inequalities for `absp_dqp` and `absp_dfeasible`):
+
+| n | `absp_dlp` | `absp_dqp` | `absp_dfeasible` | `absp_dstochastic` | stream, basic | stream, minimum norm | stream, editable |
+|---|---|---|---|---|---|---|---|
+| 10 | 0.012, 0.012 | 0.008, 0.008 | 0.008, 0.007 | 0.006, 0.006 | 0.001, 0.001 | 0.001, 0.001 | 0.001, 0.001 |
+| 30 | 0.107, 0.102 | 0.13, 0.11 | 0.12, 0.07 | 0.063, 0.052 | 0.004, 0.005 | 0.007, 0.005 | 0.005, 0.006 |
+| 100 | 2.6, 1.6 | 4.6, 2.7 | 6.4, 2.6 | 2.0, 0.83 | 0.080, 0.069 | 0.20, 0.07 | 0.11, 0.10 |
+| 400 | 245, 74 | 297, 180 | 437, 184 | 136, 51 | 4.8, 2.6 | 13, 4.5 | 6.6, 4.0 |
+| 800 | 2206, 496 | 3816, 2448 | 5270, 2811 | 1317, 891 | 41, 21 | 108, 56 | 71, 44 |
+
+On four threads, n = 800: `absp_dlp` 341, `absp_dqp` 1837, `absp_dfeasible` 1459, `absp_dstochastic` 565. Without an external BLAS the
+gain is smaller, from nothing to 2 times (for example `absp_dlp` 2219 to 1049 and `absp_dqp` 3861 to 3549).
 
 ## Known limits
 
 * Only double precision (and exact integers). The letter `d` in the names leaves room for `s`, `c`, `z`.
 * `absp_dsparse_solve` is not a competitor of sparse LU for large square systems (20 to 140 times slower than UMFPACK in our
   tests). It is meant for rectangular or rank-deficient ones of moderate size.
-* `absp_dlp`, `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams use the plain loops of the header-only core, not the BLAS.
+* `absp_dqp`, `absp_dfeasible`, `absp_dstochastic` and the streams take one constraint or equation at a time, so they use matrix-vector operations of
+  the BLAS, not matrix products: for large problems the limit is the speed of the memory. The factorisation inside `absp_dlp` uses products.
 * The least-squares and minimum-norm functions examine columns (or equations) in the given order, without
   pivoting. On matrices whose rank is not clear-cut an SVD is a safer judge.
