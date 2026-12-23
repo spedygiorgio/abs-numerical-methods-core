@@ -65,9 +65,14 @@ double default_dep_tol(double tol) { return tol >= 0 ? tol : 1e-11; }
 // contains the same information in a much larger amount.
 // Hence an equation (for Huang, a column) whose relative new part is above dep_tol but below a first threshold
 // is not used at once.  It waits until all the others have been processed, and is then examined again with the
-// next, smaller threshold.  Its new part can only decrease: if it was noise or an accident of the order it is
-// now below dep_tol.  Equations below dep_tol are dependent and never come back, so the additional work is only
-// that for the few which had to wait.
+// next, smaller threshold.
+//   For Huang the new part can only decrease, because the projection is orthogonal.  For implicit LX it is an
+// oblique projection and the new part can also GROW; since the pivot is the largest entry, each entry changes by at
+// most the entry eliminated.  Nothing here assumes that it decreases: an equation is discarded or accepted only by
+// comparing the part it has at that moment.  What helps is that the equations with a large new part come first, and
+// so the noise that reaches the doubtful ones is small.  That this is enough is a measure, not a theorem.
+//   Equations below dep_tol are dependent and never come back, so the additional work is only that for the few
+// which had to wait.
 // Implicit LX needs a higher first threshold because it has no reprojection to remove the noise.
 // Measures: docs/ROBUSTNESS.md.
 constexpr double kDeferLx[] = {0.3, 0.1, 1e-2, 1e-4, 1e-6, 0.0};   // 0: the last time only dep_tol counts

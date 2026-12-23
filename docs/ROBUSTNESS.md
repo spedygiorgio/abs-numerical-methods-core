@@ -22,8 +22,12 @@ eps / 1e-5 = 2e-11 e supera la soglia di 1e-11: il rumore viene preso per un'equ
 
 Alzare la soglia sposta il problema sulle matrici mal condizionate. Il rimedio è l'**ordine**: una parte nuova
 piccola è spesso un caso dovuto all'ordine. L'equazione aspetta che siano elaborate tutte le altre, poi viene
-riesaminata con soglie via via minori (`kDeferLx` in `cpp/src/kernels.cpp`). Dopo le altre, la sua parte nuova può
-solo diminuire: se era rumore, ora è sotto la soglia.
+riesaminata con soglie via via minori (`kDeferLx` in `cpp/src/kernels.cpp`). Così le equazioni
+con una parte nuova grande vengono prima, e il rumore che arriva a quelle dubbie resta piccolo.
+
+Per Huang la parte nuova può solo diminuire, perché la proiezione è ortogonale. Per l'implicit LX la proiezione è
+obliqua e la parte nuova può anche crescere. Il codice non presuppone che diminuisca: ogni equazione viene accettata
+o scartata secondo la parte nuova che ha in quel momento. Che questo basti è una misura (sotto), non un teorema.
 
 Ranghi sbagliati su matrici casuali n x n di rango 2n/3, con la soglia predefinita:
 
@@ -42,6 +46,15 @@ I flussi di equazioni non possono riordinare. Lì la soglia predefinita passa a 
 |---|---|---|---|---|
 | n = 100, 3000 matrici | 6 | 0 | 2 | 0 |
 | n = 200, 500 matrici | 3 | 1 | 1 | 1 |
+
+Il controllo della tabella dei flussi modificabili dopo ogni modifica costa poco. Sostituire una riga, un thread,
+millisecondi (mediana di 40):
+
+| m x n | senza controllo (prima) | con il controllo |
+|---|---|---|
+| 400 x 400 | 0,7 | 0,8-0,9 |
+| 800 x 800 | 2,9 | 3,0-3,4 |
+| 800 x 1600 | 4,5 | 5,7-6,0 |
 
 L'errore dei flussi diventa quindi raro, ma non impossibile. Chi ha già tutte le equazioni usi `absp_dsolve`.
 
