@@ -13,10 +13,18 @@
 // Some structures exist only for particular n: the constructor lowers n to the nearest size that fits
 // (for example n = 98 for problem 22), so always read the size from the result.
 //
-// CHOICES OF OURS.  The report gives the differential equations 54-62 but not the scaling of the difference
-// formulas.  Here every equation is multiplied by the power of the step that makes the leading difference free of
-// h: h^4 for 54, 61 and 62, h^2 for the others (55: h^4 for u, h^2 for v).  The scaling matters: it changes the
-// least-squares problem along the way, though not its zeros.
+// DIFFERENCES BETWEEN THE REPORT AND THE CODE.  The report was made with the Fortran subroutines TEST15 (problems
+// 11-32) and TEST18 (33-62) of L. Luksan, https://www.cs.cas.cz/~luksan/test.html.  Where the printed formulas are
+// different from those subroutines, or incomplete, this file follows the subroutines, because the tables of the
+// report agree with them.  The numerical values were compared with the Fortran ones at x0 and at another point.
+//   8, 30, 51  the cube contains x_k + hk + 1, not x_k + hk (as in More, Garbow and Hillstrom)
+//   31         another function: the printed one is not in TEST15
+//   34         signs of (1 - x_1) x_{k+2} and of the last term for k = n-1
+//   49         20.2 instead of 20 in the second equation
+//   50         k instead of h inside the cosine
+//   54-62      the scaling of the differences, and: 54 has u_{k-1} + u_{k+1} in the place of the second difference;
+//              55 has no boundary values in the second difference of v; 56 has R = 6.7; 58 has 10^4 instead of
+//              1000; 60 has twice the convection term; 61 and 62 are on a grid of step 1/(N+2) with two outer layers.
 #pragma once
 #include <cmath>
 #include <cstddef>
@@ -151,15 +159,13 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
             ABSLA_R(n) = p - 1.0;
         });
         break;
-    case 8: case 30: case 31: case 51: {
-        // The cubic boundary value problem and its two variants: a constant added to every equation (30, 31)
-        // and to the argument of the cube (31).
-        const double h = 1.0 / (n + 1), shift = number == 30 || number == 31 ? 1.0 : 0.0, inner = number == 31 ? 1.0 : 0.0;
-        finish(number == 30 ? "shifted boundary value" : number == 31 ? "modified boundary value" : "discrete boundary value",
-               n, n, [=](int l) { return number == 31 ? -1.0 : l * h * (l * h - 1.0); }, ABSLA_BODY {
+    case 8: case 30: case 51: {
+        const double h = 1.0 / (n + 1), shift = number == 30 ? 1.0 : 0.0;
+        finish(number == 30 ? "shifted boundary value" : "discrete boundary value", n, n,
+               [h](int l) { return l * h * (l * h - 1.0); }, ABSLA_BODY {
             ABSLA_T;
             for (int k = 1; k <= n; ++k) {
-                T s = 2.0 * ABSLA_X(k) + 0.5 * h * h * cube(ABSLA_X(k) + (h * k + inner)) + shift;
+                T s = 2.0 * ABSLA_X(k) + 0.5 * h * h * cube(ABSLA_X(k) + (h * k + 1.0)) + shift;
                 if (k > 1) s -= ABSLA_X(k - 1);
                 if (k < n) s -= ABSLA_X(k + 1);
                 ABSLA_R(k) = s;
@@ -347,6 +353,22 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
             }
         });
         break;
+    case 31:
+        n -= (n - 2) % 3;
+        finish("chained HS53", 7 * ((n - 2) / 3), n, constant(-1.0), ABSLA_BODY {
+            int k = 0;
+            for (int i = 1; i <= n - 4; i += 3, k += 7) {
+                const auto a = ABSLA_X(i), b = ABSLA_X(i + 1), c = ABSLA_X(i + 2), d = ABSLA_X(i + 3), e = ABSLA_X(i + 4);
+                ABSLA_R(k + 1) = 10.0 * (sq(a) - b);
+                ABSLA_R(k + 2) = b + c - 2.0;
+                ABSLA_R(k + 3) = d - 1.0;
+                ABSLA_R(k + 4) = e - 1.0;
+                ABSLA_R(k + 5) = a + 3.0 * b;
+                ABSLA_R(k + 6) = c + d - 2.0 * e;
+                ABSLA_R(k + 7) = 10.0 * (sq(b) - e);
+            }
+        });
+        break;
     case 24: case 25: case 26: {
         n -= n % 2;
         // Data y_j, j = 1..4, of the three functions.
@@ -403,8 +425,8 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
                 ABSLA_R(2) = -(1.0 - u) * ABSLA_X(4) - a * (1.0 + 4.0 * ABSLA_X(2));
                 ABSLA_R(3) = a * u - (1.0 - u) * ABSLA_X(5) - ABSLA_X(3) * (1.0 + 4.0 * ABSLA_X(2));
                 for (int k = 4; k < n - 1; ++k)
-                    ABSLA_R(k) = u * ABSLA_X(k - 2) + (1.0 - u) * ABSLA_X(k + 2) - ABSLA_X(k) * (1.0 + 4.0 * ABSLA_X(k - 1));
-                ABSLA_R(n - 1) = u * ABSLA_X(n - 3) + ABSLA_X(n - 1) * (1.0 + 4.0 * ABSLA_X(n - 2));
+                    ABSLA_R(k) = u * ABSLA_X(k - 2) - (1.0 - u) * ABSLA_X(k + 2) - ABSLA_X(k) * (1.0 + 4.0 * ABSLA_X(k - 1));
+                ABSLA_R(n - 1) = u * ABSLA_X(n - 3) - ABSLA_X(n - 1) * (1.0 + 4.0 * ABSLA_X(n - 2));
                 ABSLA_R(n) = u * ABSLA_X(n - 2) - (1.0 - u) - ABSLA_X(n) * (1.0 + 4.0 * ABSLA_X(n - 1));
             });
         }
@@ -564,12 +586,11 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
     case 50:
         finish("tridiagonal exponential", n, n, constant(1.5), ABSLA_BODY {
             ABSLA_T;
-            const double h = 1.0 / (n + 1);
             for (int k = 1; k <= n; ++k) {
                 T s = ABSLA_X(k);
                 if (k > 1) s += ABSLA_X(k - 1);
                 if (k < n) s += ABSLA_X(k + 1);
-                ABSLA_R(k) = ABSLA_X(k) - exp(cos(h * s));
+                ABSLA_R(k) = ABSLA_X(k) - exp(cos(double(k) * s));
             }
         });
         break;
@@ -596,20 +617,15 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
         break;
     // ------------------------------------------------------------------ discretised differential equations
     case 54: {
-        const double h = 1.0 / (n + 1);
-        finish("flow in a channel", n, n, [h](int l) { return sq(l * h - 0.5); }, ABSLA_BODY {
+        const double h = 1.0 / (n + 2);
+        finish("flow in a channel", n, n, [h](int l) { return sq((l + 0.5) * h - 0.5); }, ABSLA_BODY {
             ABSLA_T;
-            // u'''' = R (u' u'' - u u'''), times h^4.  Outside the interval the condition on u' gives u_{-1} = u_1 and
-            // u_{n+2} = u_n (central difference); u_0 = 0, u_{n+1} = 1.
-            auto u = [&](int k) -> T {
-                if (k == -1) return ABSLA_X(1);
-                if (k == n + 2) return ABSLA_X(n);
-                return k == 0 ? T(0.0) : k == n + 1 ? T(1.0) : T(ABSLA_X(k));
-            };
+            // u'''' = R (u' u'' - u u'''), times h^4; u = 0 in the two nodes on the left, 1 in the two on the right.
+            auto u = [&](int k) -> T { return k < 1 ? T(0.0) : k > n ? T(1.0) : T(ABSLA_X(k)); };
             for (int k = 1; k <= n; ++k) {
                 const T a = u(k - 2), b = u(k - 1), c = u(k), d = u(k + 1), e = u(k + 2);
                 ABSLA_R(k) = a - 4.0 * b + 6.0 * c - 4.0 * d + e -
-                             0.5 * 500.0 * h * ((d - b) * (b - 2.0 * c + d) - c * (e - 2.0 * d + 2.0 * b - a));
+                             0.5 * 500.0 * h * ((d - b) * (b + d) - c * (e - 2.0 * d + 2.0 * b - a));
             }
         });
         break;
@@ -618,22 +634,21 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
         n -= n % 2;
         const int N = n / 2;
         const double h = 1.0 / (N + 1);
-        // Unknowns interleaved: x_{2k-1} = u_k, x_{2k} = v_k.
-        finish("swirling flow", n, n, [h](int l) { const double t = (l + 1) / 2 * h - 0.5; return l % 2 ? t * t : t; }, ABSLA_BODY {
+        // Unknowns: x_k = u_k, x_{N+k} = v_k, k = 1..N.
+        finish("swirling flow", n, n, [=](int l) { return l <= N ? sq(l * h - 0.5) : (l - N) * h - 0.5; }, ABSLA_BODY {
             ABSLA_T;
-            auto u = [&](int k) -> T {
-                if (k == -1) k = 1;
-                if (k == N + 2) k = N;
-                return k == 0 || k == N + 1 ? T(0.0) : T(ABSLA_X(2 * k - 1));
-            };
-            auto v = [&](int k) -> T { return k == 0 ? T(-1.0) : k == N + 1 ? T(1.0) : T(ABSLA_X(2 * k)); };
+            auto u = [&](int k) -> T { return k < 1 || k > N ? T(0.0) : T(ABSLA_X(k)); };
+            auto v = [&](int k) -> T { return k < 1 ? T(-1.0) : k > N ? T(1.0) : T(ABSLA_X(N + k)); };
             const double R = 500.0;
             for (int k = 1; k <= N; ++k) {
                 const T a = u(k - 2), b = u(k - 1), c = u(k), d = u(k + 1), e = u(k + 2);
                 const T p = v(k - 1), q = v(k), s = v(k + 1);
-                ABSLA_R(2 * k - 1) = a - 4.0 * b + 6.0 * c - 4.0 * d + e +
-                                     0.5 * R * h * (c * (e - 2.0 * d + 2.0 * b - a) + h * h * q * (s - p));
-                ABSLA_R(2 * k) = p - 2.0 * q + s + 0.5 * R * h * (c * (s - p) + (d - b) * q);
+                ABSLA_R(k) = a - 4.0 * b + 6.0 * c - 4.0 * d + e +
+                             0.5 * R * h * (c * (e - 2.0 * d + 2.0 * b - a) + h * h * q * (s - p));
+                T second = -2.0 * q;
+                if (k > 1) second += p;
+                if (k < N) second += s;
+                ABSLA_R(N + k) = second + 0.5 * R * h * (c * (s - p) + (d - b) * q);
             }
         });
         break;
@@ -641,7 +656,7 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
     default: {   // 56-62: partial differential equations on the unit square, N x N internal nodes
         const int N = static_cast<int>(std::floor(std::sqrt(double(n)) + 1e-9));
         n = N * N;
-        const double h = 1.0 / (N + 1), pi = 3.14159265358979323846;
+        const double h = 1.0 / (number >= 61 ? N + 2 : N + 1), pi = 3.14159265358979323846;
         const char* names[] = {"Bratu", "Poisson 1", "Poisson 2", "porous medium", "convection-diffusion",
                                "nonlinear biharmonic", "driven cavity"};
         auto start = [=](int l) {
@@ -650,16 +665,12 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
         };
         finish(names[number - 56], n, n, start, ABSLA_BODY {
             ABSLA_T;
-            // Value at node (i, j), i, j = -1..N+2; the outer layers carry the boundary conditions.
+            // Value at node (i, j), i, j = -1..N+2; outside 1..N the values given by the boundary conditions.
             auto u = [&](int i, int j) -> T {
                 if (i >= 1 && i <= N && j >= 1 && j <= N) return ABSLA_X((j - 1) * N + i);
-                if (number >= 61) {     // u = 0 on the boundary; the normal derivative fixes the second layer
-                    if (i == -1) return j >= 1 && j <= N ? T(ABSLA_X((j - 1) * N + 1)) : T(0.0);
-                    if (i == N + 2) return j >= 1 && j <= N ? T(ABSLA_X((j - 1) * N + N)) : T(0.0);
-                    if (j == -1) return i >= 1 && i <= N ? T(ABSLA_X(i)) : T(0.0);
-                    if (j == N + 2) return i >= 1 && i <= N ? T(ABSLA_X((N - 1) * N + i)) + T(number == 62 ? 2.0 * h : 0.0) : T(0.0);
-                    return T(0.0);
-                }
+                if (number == 62 && i >= 1 && i <= N && j > N)       // the moving side: two layers, opposite values
+                    return T(j == N + 1 ? -0.5 * h : 0.5 * h);
+                if (number >= 61) return T(0.0);
                 const double px = i * h, py = j * h;
                 if (number == 57) return T(i == 0 || j == 0 ? 1.0 : i == N + 1 ? 2.0 - std::exp(py) : 2.0 - std::exp(px));
                 if (number == 59) return T(i == N + 1 || j == N + 1 ? 0.0 : 1.0);
@@ -672,18 +683,19 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
                     T v = 0.0;
                     if (number <= 60 && number != 59) v = w + e + s + t - 4.0 * c;      // h^2 times the Laplacian
                     switch (number) {
-                    case 56: v += 6.8 * h * h * exp(c); break;
+                    case 56: v += 6.7 * h * h * exp(c); break;
                     case 57: v -= h * h * cube(c) / (1.0 + px * px + py * py); break;
                     case 58:
                         v += h * h * (sin(2.0 * pi * c) + sin(pi / h * (e - w)) + sin(pi / h * (t - s)) +
-                                      1000.0 * (sq(px - 0.25) + sq(py - 0.75)));
+                                      10000.0 * (sq(px - 0.25) + sq(py - 0.75)));
                         break;
                     case 59:
-                        v = sq(w) + sq(e) + sq(s) + sq(t) - 4.0 * sq(c) + 50.0 * (0.5 * h * (cube(e) - cube(w)));
+                        // Laplacian of u^2 = 2 u (Laplacian of u) + 2 |grad u|^2, derivative of u^3 = 3 u^2 u_x
+                        v = 2.0 * c * (w + e + s + t - 4.0 * c) + 0.5 * (sq(e - w) + sq(t - s)) + 75.0 * h * sq(c) * (e - w);
                         if (i == 1 && j == 1) v += 50.0 * h * h;
                         break;
                     case 60:
-                        v += -20.0 * 0.5 * h * c * (e - w + t - s) + 2000.0 * h * h * px * (1.0 - px) * py * (1.0 - py);
+                        v += -20.0 * h * c * (e - w + t - s) + 2000.0 * h * h * px * (1.0 - px) * py * (1.0 - py);
                         break;
                     default: {
                         // 13-point formula: h^4 times the biharmonic operator.
@@ -691,13 +703,13 @@ inline LargeLsProblem large_problem(int number, std::size_t n_wanted) {
                         const T sw = u(i - 1, j - 1), se = u(i + 1, j - 1), nw = u(i - 1, j + 1), ne = u(i + 1, j + 1);
                         v = 20.0 * c - 8.0 * (w + e + s + t) + 2.0 * (sw + se + nw + ne) + ww + ee + ss + tt;
                         if (number == 61) {
-                            const double g = px > 0.5 ? 1.0 : px < 0.5 ? -1.0 : 0.0;
-                            v += 500.0 * h * h * h * h * ((value_of(c) > 0.0 ? c : T(0.0)) + g);
+                            const double g = px >= 0.5 ? 1.0 : -1.0;
+                            v -= 500.0 * h * h * h * h * ((value_of(c) > 0.0 ? c : T(0.0)) + g);
                         } else {
                             // Laplacians (times h^2) at the four neighbours; the two central differences give 1/(4 h^2).
                             const T lw = ww + c + sw + nw - 4.0 * w, le = ee + c + se + ne - 4.0 * e;
                             const T ls = ss + c + sw + se - 4.0 * s, lt = tt + c + nw + ne - 4.0 * t;
-                            v += 500.0 / 4.0 * ((t - s) * (le - lw) - (e - w) * (lt - ls));
+                            v -= 500.0 / 4.0 * ((t - s) * (le - lw) - (e - w) * (lt - ls));
                         }
                     }
                     }

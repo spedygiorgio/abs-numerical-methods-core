@@ -18,7 +18,7 @@ test problems in `nonlinear_ls_problems.hpp`, test `cpp/tests/test_nonlinear_lea
 - Without damping the cheapest ABS variants are less robust than Gauss-Newton (14 and 13 problems solved against 16).
   With damping all the methods solve 23 out of 23.
 - On the 62 problems of the Bergamo report 27/2001, with 100 variables, the original ABS codes solved 29 or 30. Our damped
-  versions solve 48 (`Predicted`) and 54 (`Columns`), Levenberg-Marquardt 54.
+  versions solve 48 (`Predicted`) and 55 (`Columns`), Levenberg-Marquardt 56.
 
 ## Sources, and what we derived ourselves
 
@@ -147,18 +147,22 @@ they give the same points. New with respect to the 1992 paper is the safeguard: 
 10 times.
 
 **The results can be repeated.** `benchmark_large_ls` contains the 62 problems and the method as the report describes it. For
-`nlls_huang` with 100 variables, 35 rows of the table out of 62 agree exactly in the number of iterations and of evaluations of f. The others are
-mostly runs that end in overflow or without a decrease, which depend on rounding, and differential equations,
-for which the report does not give the scaling of the formulas. Reported solved: 29; here: 30.
+`nlls_huang` with 100 variables, 42 rows of the table out of 62 agree in the number of iterations, in the evaluations of f and in the
+printed digit of F. Most of the others are runs that end in overflow or without a decrease, which depend on rounding. Solved: 29 there and 29 here,
+the same problems except two (5 only there, 18 only here).
+
+The problems were compared with L. Lukšan's Fortran subroutines TEST15 and TEST18 (https://www.cs.cas.cz/~luksan/test.html), which the authors
+used: for all of 11-62 the starting point and the values of f agree to rounding, apart from the sign of some equations. This was
+necessary because the report prints some formulas differently from the code, or without the scaling: see the list in `large_ls_problems.hpp`.
 
 | 100 variables | solved | 200 variables | solved |
 |---|---|---|---|
 | report, Huang / implicit QR | 29 / 30 | report | 28 / 28 |
-| the same methods, our code | 30 / 30 | our code | 30 / 30 |
-| Gauss-Newton with the same halving | 45 | | 44 |
-| Levenberg-Marquardt (`Frozen`, damped) | 54 | | 52 |
-| ABS predicted, damped | 48 | | 47 |
-| ABS columns, damped | 54 | | 54 |
+| the same methods, our code | 29 / 29 | our code | 28 / 28 |
+| Gauss-Newton with the same halving | 46 | | 44 |
+| Levenberg-Marquardt (`Frozen`, damped) | 56 | | 55 |
+| ABS predicted, damped | 48 | | 49 |
+| ABS columns, damped | 55 | | 54 |
 | MINPACK `lmder`, from the report | 61 | | 61 |
 
 The rows do not use the same definition of "solved": the report and the halving methods accept F <= 1e-8 or a gradient below 1e-8, our
@@ -167,21 +171,18 @@ damped solvers use their own stricter tests, with at most 300 iterations. So the
 What we learn:
 
 - **The weak point is the start, not the linear algebra.** The report explains the failures with values of f computed far from the
-  best estimate, and overflow. We confirm it: 25 of our 32 failures with Huang end in a value that is not a number. Correcting the
+  best estimate, and overflow. We confirm it: 25 of our 33 failures with Huang end in a value that is not a number. Correcting the
   orthogonality does not help, as the report says.
-- **With the same halving, plain Gauss-Newton solves 45 problems and the ABS sweep 30.** Moving the point inside the iteration makes the
+- **With the same halving, plain Gauss-Newton solves 46 problems and the ABS sweep 29.** Moving the point inside the iteration makes the
   method more fragile far from the solution. The advantage of ABS is local (see above).
-- **Damping repairs most of it**: from 30 to 54 for the same sweep, because it also shortens the n steps inside the iteration, while halving acts
+- **Damping repairs most of it**: from 29 to 55 for the same sweep, because it also shortens the n steps inside the iteration, while halving acts
   only when the iteration is over.
-- `Predicted` fails on some problems that `Columns` solves (28, 39, 40, 45), and both fail on the variably dimensioned problem (5), which
+- `Predicted` fails on some problems that `Columns` solves (22, 28, 32, 39, 40, 45, 55), and both fail on the variably dimensioned problem (5), which
   Levenberg-Marquardt solves in 17 iterations.
 
 The experiment also showed a defect of ours, now corrected. When f(x*) = 0 but its terms are large, ||f|| cannot fall below 1e-14.
 The solver stopped at the solution, with F about 1e-27, and declared that it had not converged. Now a small step with f equal to zero up to
-rounding (`||f|| <= 10 eps sum_k ||a_k|| |x_k|`) is a success. Before the correction the last three numbers of the first column were 43, 39 and 44.
-
-Misprints found by comparing with the table: in problem 49 the coefficient 20 must be 20.2 (then the row agrees exactly). Problems
-29 and 42 have the same formula and starting point but different results, so one of the two is not as printed.
+rounding (`||f|| <= 10 eps sum_k ||a_k|| |x_k|`) is a success. Before the correction the numbers of our damped solvers with 100 variables were 46, 40 and 46.
 
 ## Use
 
