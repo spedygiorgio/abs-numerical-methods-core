@@ -180,7 +180,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--sizes", type=int, nargs="+", default=[2000, 4000, 8000, 12000])
     p.add_argument("--blocks", type=int, nargs="+", default=[32, 128, 256, 512])
+    p.add_argument("--panel-blocks", type=int, nargs="+", default=[128, 256, 512], help="blocks of the LX prototype")
     p.add_argument("--repetitions", type=int, default=3)
+    p.add_argument("--no-emulated", action="store_true", help="skip the second run with emulated double precision")
     p.add_argument("--cpu", action="store_true", help="no GPU: check of the program")
     p.add_argument("--emulated-part", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--out", default="results.json")
@@ -193,8 +195,13 @@ def main():
         g = xp.cuda.runtime.getDeviceProperties(0)
         free, total = xp.cuda.runtime.memGetInfo()
         res = dict(card=g["name"].decode(), capability=f'{g["major"]}.{g["minor"]}', memory=total, free=free,
-                   driver=xp.cuda.runtime.driverGetVersion(), cuda=xp.cuda.runtime.runtimeGetVersion())
-    res.update(system=platform.platform(), cpu=platform.processor(), cores=os.cpu_count(), numpy=np.__version__)
+                   driver=xp.cuda.runtime.driverGetVersion(), cuda=xp.cuda.runtime.runtimeGetVersion(),
+                   cards=xp.cuda.runtime.getDeviceCount())             # only the first one is measured
+    cpu = platform.processor()
+    if os.path.exists("/proc/cpuinfo"):                                  # on Linux processor() says only x86_64
+        with open("/proc/cpuinfo") as f:
+            cpu = next((line.split(":", 1)[1].strip() for line in f if line.startswith("model name")), cpu)
+    res.update(system=platform.platform(), cpu=cpu, cores=os.cpu_count(), numpy=np.__version__)
     print(res, flush=True)
 
     # In the process with the emulated double precision only what uses double products on the card is repeated.
@@ -230,7 +237,7 @@ def main():
                 xp.get_default_memory_pool().free_all_blocks()
 
         for dtype in doubles:
-            for k in (128, 256, 512):
+            for k in a.panel_blocks:
                 record("LX prototype", lambda: solve_lx(xp, A, b, dtype, k), dtype=dtype, block=k)
         if xp is not np:
             for dtype in doubles:
@@ -248,10 +255,11 @@ def main():
         with open(a.out, "w") as f:                                      # saved after each size
             json.dump(res, f, indent=1)
 
-    if not a.cpu and not a.emulated_part:
+    if not a.cpu and not a.emulated_part and not a.no_emulated:
         part = a.out + ".emulated"
         subprocess.run([sys.executable, __file__, "--emulated-part", "--out", part, "--repetitions", str(a.repetitions),
-                        "--sizes", *map(str, a.sizes), "--blocks", *map(str, a.blocks)],
+                        "--sizes", *map(str, a.sizes), "--blocks", *map(str, a.blocks),
+                        "--panel-blocks", *map(str, a.panel_blocks)],
                        env={**os.environ, "CUBLAS_EMULATE_DOUBLE_PRECISION": "1"}, check=False)
         if os.path.exists(part):
             with open(part) as f:
