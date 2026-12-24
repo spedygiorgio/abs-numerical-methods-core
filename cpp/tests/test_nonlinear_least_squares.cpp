@@ -492,12 +492,25 @@ int main() {
         check(sizes, "62 problems: sizes");
         check(worst < 1e-5, "62 problems: derivatives, rel. diff " + num(worst));
 
+        // The default is Levenberg-Marquardt.  On problem 5 the ABS sweeps do not arrive, from the published start.
+        {
+            const auto P = nlsproblems::large_problem(5, 100);
+            check(NonlinearLsOptions{}.sweep == LsSweep::Frozen, "the default method is Levenberg-Marquardt");
+            const auto r = solve_nonlinear_least_squares(P.prob, P.x0);
+            check(r.converged && r.F < 1e-20, "default method, far start: " + P.name + ", F = " + num(r.F));
+        }
+
         // f(x*) = 0, but with terms so large that ||f|| cannot fall below 1e-14: the end is a small step with
         // cosines made of rounding errors, and it is a success.
         for (int k : {12, 49, 52, 60}) {
             const auto P = nlsproblems::large_problem(k, 100);
-            const auto r = solve_nonlinear_least_squares(P.prob, P.x0);
-            check(r.converged && r.F < 1e-20, "zero to rounding is recognised: " + P.name + ", F = " + num(r.F));
+            for (LsSweep s : {LsSweep::Frozen, LsSweep::Predicted}) {
+                NonlinearLsOptions o;
+                o.sweep = s;
+                o.max_iter = 300;
+                const auto r = solve_nonlinear_least_squares(P.prob, P.x0, o);
+                check(r.converged && r.F < 1e-20, "zero to rounding is recognised: " + P.name + ", " + to_string(s) + ", F = " + num(r.F));
+            }
         }
         // A run that ends without a solution must not be reported as solved.
         const auto P = nlsproblems::large_problem(21, 100);

@@ -213,7 +213,10 @@ inline const char* to_string(LsStop s) {
 }
 
 struct NonlinearLsOptions {
-    LsSweep sweep = LsSweep::Predicted;   // the cheapest ABS variant
+    // Frozen + Damped = Levenberg-Marquardt.  It is the default because it is the most reliable far from the solution: of
+    // the 62 problems of benchmark_large_ls (n = 100) it solves 56, Predicted 48.  Predicted costs the same per sweep and
+    // is worth trying when the residual at the minimum is large and second_order is off.
+    LsSweep sweep = LsSweep::Frozen;
     LsGlobalization globalization = LsGlobalization::Damped;
     bool second_order = false;  // learn the term S (Frozen and Predicted with a jvp only); see the header
     bool reproject = true;      // second Gram-Schmidt pass (same x in exact arithmetic)
@@ -560,8 +563,8 @@ inline SweepOutcome sweep(Evaluator& ev, const NonlinearLsOptions& opt, const Ve
 // ------------------------------------------------------------------------------------------------
 // The solver.
 //     NonlinearLsResult r = solve_nonlinear_least_squares(problem, x0);
-// By default: ABS predicted, with damping.  opt.sweep = LsSweep::Frozen gives Levenberg-Marquardt, or
-// Gauss-Newton with globalization = None.
+// By default: Levenberg-Marquardt (opt.sweep = LsSweep::Frozen, damped); with globalization = None it is
+// Gauss-Newton.  The ABS sweeps are chosen with opt.sweep, for example LsSweep::Predicted.
 // ------------------------------------------------------------------------------------------------
 inline NonlinearLsResult solve_nonlinear_least_squares(const LeastSquaresProblem& prob, Vector x0,
                                                        const NonlinearLsOptions& opt = {}) {

@@ -13,6 +13,8 @@ test problems in `nonlinear_ls_problems.hpp`, test `cpp/tests/test_nonlinear_lea
 - The "predicted" ABS method costs per iteration as much as Gauss-Newton: one evaluation of f and one Jacobian. When the
   residual at the minimum is large it converges in fewer iterations: in the random problems with n = 10 the median work
   falls from 298 to 188 and from 1193 to 650 evaluations.
+- **The default method is Levenberg-Marquardt** (`Frozen`, damped), the most reliable of ours far from the solution. The ABS
+  variants are chosen with `opt.sweep`.
 - With a zero or small residual there is no advantage. On the 23 classical problems of Moré, Garbow and Hillstrom the
   work is on average 6% more than Levenberg-Marquardt.
 - Without damping the cheapest ABS variants are less robust than Gauss-Newton (14 and 13 problems solved against 16).
@@ -39,7 +41,7 @@ The paragraph says that:
   iterate: they differ by less than 1e-12.
 - They use the classical Gram-Schmidt process and advise the modified or reorthogonalised one for accuracy. Ours is the modified one, repeated.
 - Their Theorems 3.1 and 3.2 agree with the tests: Q-quadratic convergence with zero residual, Q-linear with a small one.
-- `Predicted`, which is our default and saves n - 1 evaluations of f per iteration, `Refreshed`, the condition for local convergence, the
+- `Predicted`, which saves n - 1 evaluations of f per iteration, `Refreshed`, the condition for local convergence, the
   damping and the term S are not in the paper: they are our derivations.
 - The paper has no numerical experiments that we could repeat.
 
@@ -59,8 +61,8 @@ is enough to compute it once, at `y_i`. Hence the variants:
 
 | variant | where the derivatives are computed | directional derivatives | evaluations of f |
 |---|---|---|---|
-| `Frozen` | all at `x_k` (= Gauss-Newton) | n | 1 |
-| `Predicted` (default) | column i at `y_i`; f predicted by the linear model | n | 1 |
+| `Frozen` (default) | all at `x_k` (= Gauss-Newton) | n | 1 |
+| `Predicted` | column i at `y_i`; f predicted by the linear model | n | 1 |
 | `Columns` (QR-LSQ of 1992) | column i at `y_i`; f computed at `y_i` | n | n |
 | `Refreshed` | as above, plus the exact `J(y_i) p_i` | 2n - 1 | n |
 | `Full` | all of J at every `y_i` (the literal definition) | n² | n |
@@ -180,6 +182,12 @@ What we learn:
 - `Predicted` fails on some problems that `Columns` solves (22, 28, 32, 39, 40, 45, 55), and both fail on the variably dimensioned problem (5), which
   Levenberg-Marquardt solves in 17 iterations.
 
+**Which default.** Until these experiments our default was `Predicted`. It is now Levenberg-Marquardt, which solves more problems with
+both sizes. We also tried to rescue `Predicted` with a hybrid method, in the spirit of the switch between Gauss-Newton and BFGS in Luksan's
+PHYB. It solved 51 problems with 100 variables instead of 49 (the prototype was compiled with other options, which moves one problem). With
+the same switch Levenberg-Marquardt solved 57, as many as with our option `second_order`. So we did not add it. Going from `Predicted` to
+Levenberg-Marquardt when progress is slow solved 56, but only because it then used Levenberg-Marquardt nearly always.
+
 The experiment also showed a defect of ours, now corrected. When f(x*) = 0 but its terms are large, ||f|| cannot fall below 1e-14.
 The solver stopped at the solution, with F about 1e-27, and declared that it had not converged. Now a small step with f equal to zero up to
 rounding (`||f|| <= 10 eps sum_k ||a_k|| |x_k|`) is a success. Before the correction the numbers of our damped solvers with 100 variables were 46, 40 and 46.
@@ -191,9 +199,13 @@ rounding (`||f|| <= 10 eps sum_k ||a_k|| |x_k|`) is a success. Before the correc
     });
     auto res = absla::solve_nonlinear_least_squares(P, x0);   // res.x, res.F, res.converged
 
+    absla::NonlinearLsOptions opt;                            // the ABS variant instead of Levenberg-Marquardt:
+    opt.sweep = absla::LsSweep::Predicted;                    // worth trying when the residual at the minimum is large
+    auto abs = absla::solve_nonlinear_least_squares(P, x0, opt);
+
 The derivatives are automatic. Alternatively `f` and `jvp` can be supplied by hand. Without `jvp` finite differences are
 used, and then `Predicted` behaves like `Columns`: it costs about twice as much as Levenberg-Marquardt per iteration, and
-`LsSweep::Frozen` is preferable.
+the default is preferable.
 
 ## Learning the neglected term S
 
@@ -246,6 +258,5 @@ permute the variables. The tables come from parts 6 and 7 of `benchmark_nonlinea
 - If J loses rank the dependent direction is skipped: the solution is not of minimum norm.
 - Possible developments: a sparse version, constraints.
 - `second_order` keeps an n x n matrix and the columns of two sweeps: about twice the memory.
-- A better start for `Predicted` far from the solution; the 62 problems are a test for it.
 - To be found: Giudici-Vespucci 1993 (report DMSIA 24/93), Huang 1992 (3/92), and Bodon 2001, *ABS codes for nonlinear least squares
   problems*, a Bergamo preprint with the Fortran listings of the three codes; see `papers/WISHLIST.md`.
