@@ -262,6 +262,48 @@ void test_degenerate_systems() {
     check(null_errors == 0, name + "null spaces: " + std::to_string(null_errors));
 }
 
+// The default tolerance of absp_dsolve and absp_dnullspace must not depend on the units of the unknowns ("A SECOND OPINION"
+// in kernels.cpp).  Multiplying rows and columns by powers of 2 is exact, so the rank does not change.
+void test_units_of_the_unknowns() {
+    auto ranks = [](const Matrix& A, double dep_tol) {        // of the two functions
+        const Vector a = columns(A);
+        absp_int r = -1;
+        absp_dnullspace(absp_int(A.rows), absp_int(A.cols), a.data(), ld(A.rows), dep_tol, nullptr, ld(A.cols), &r);
+        return std::pair<absp_int, absp_int>(solve(Basic, A, Vector(A.rows, 1.0), dep_tol).rank, r);
+    };
+    const std::pair<absp_int, absp_int> one{1, 1}, two{2, 2};
+    // The new part of the second row is exact, and 1e-13 of its norm.
+    Matrix A(2, 2);
+    A(0, 0) = A(1, 0) = 1e13, A(1, 1) = 1;
+    check(ranks(A, -1) == two, "units: a large coefficient on another unknown does not hide an equation");
+    check(ranks(A, 1e-11) == one, "units: a tolerance given by the caller is applied as it is");
+    // Below 1e-15 of its row a coefficient may be the rounding error of the computation that produced the matrix.
+    A(0, 0) = A(1, 0) = 1, A(1, 1) = 1e-17;
+    check(ranks(A, -1) == one, "units: a column of rounding errors is not a column in small units");
+    // Nor can the extreme values of double precision mislead it.
+    A(0, 0) = A(1, 0) = 1e300, A(1, 1) = 1e-300;
+    check(ranks(A, -1) == one, "units: entries near the limits of double precision");
+
+    Dice dice(77);
+    int too_high = 0, too_low = 0;
+    const int trials = 4000;
+    for (int trial = 0; trial < trials; ++trial) {
+        const std::size_t m = 1 + std::size_t(dice.below(20)), n = 1 + std::size_t(dice.below(20));
+        const std::size_t r = 1 + std::size_t(dice.below(int(std::min(m, n))));
+        Matrix M = absla::matmul(dice.matrix(m, r, 2), dice.matrix(r, n, 2));
+        const absp_int rank = absp_int(exact_rank(M));
+        for (std::size_t j = 0; j < n; ++j) {
+            const int unit = dice.below(41) - 20;
+            for (std::size_t i = 0; i < m; ++i) M(i, j) = std::ldexp(M(i, j), unit);
+        }
+        const auto found = ranks(M, -1);
+        too_high += found.first > rank || found.second > rank;
+        too_low += found.first < rank || found.second < rank;
+    }
+    check(too_high == 0 && too_low == 0, "units: " + std::to_string(trials) + " integer systems with unknowns in units from 2^-20 to 2^20, rank too high "
+                                             + std::to_string(too_high) + ", too low " + std::to_string(too_low));
+}
+
 // Random matrices of deficient rank.  In the order given, some equation is almost a combination of the previous
 // ones and amplifies the rounding errors of the next: see "the order of the equations" in src/kernels.cpp.
 // The tolerance is ten times smaller than the default, so that a few hundred matrices are enough.
@@ -778,6 +820,7 @@ int main() {
     test_header_methods();
     test_degenerate_systems();
     test_hidden_rank();
+    test_units_of_the_unknowns();
     test_far_start();
     test_changing_streams();
     test_stream_after_ill_conditioning();

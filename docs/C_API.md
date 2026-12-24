@@ -198,7 +198,8 @@ library has returned `ABSP_STOPPED`: so do the Python package and, with `R_Unwin
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.
 * **Tolerances.** A negative value selects the default: `1e-11` for dependence (`1e-10` in the functions
   that must take the equations in the order given: streams, `absp_dstochastic`, `absp_dqp`, `absp_dfeasible`, `absp_dsparse_*`),
-  `1e-8` for compatibility.
+  `1e-8` for compatibility. With the default, `absp_dsolve` and `absp_dnullspace` also recognise equations that look
+  dependent only because of the units of the unknowns (`docs/ROBUSTNESS.md`, section 2).
 * **64-bit integers** (`absp_int`) on every platform. The BLAS must have the usual 32-bit integers.
 * **No struct crosses the interface**, only numbers, arrays and two kinds of opaque handle.
 

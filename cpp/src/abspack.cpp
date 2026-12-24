@@ -84,7 +84,8 @@ int solve(Int m, Int n, Int nrhs, const T* A, Int lda, const T* B,
         check_output(X, n, nrhs, 10, "X is NULL");
         check_ld(ldx, n, 11, "ldx must be >= max(1,n)");
         const abspack::LxOf<T> f =
-            abspack::implicit_lx(m, n, nrhs, A, lda, B, ldb, abspack::default_lx_tol<T>(dep_tol, m, n));
+            abspack::implicit_lx(m, n, nrhs, A, lda, B, ldb, abspack::default_lx_tol<T>(dep_tol, m, n), nullptr,
+                                 dep_tol < 0);     // a tolerance chosen by the caller is applied as it is
         f.solution(X, ldx);
         if (rank) *rank = f.rank;
         return abspack::compatible(f.dependent_rows, n, nrhs, A, lda, B, ldb, X, ldx,
@@ -135,7 +136,8 @@ int nullspace(Int m, Int n, const T* A, Int lda, double dep_tol, T* Z,
         require(!std::isnan(dep_tol), 5, "dep_tol is NaN");
         if (Z) check_ld(ldz, n, 7, "ldz must be >= max(1,n)");
         const abspack::LxOf<T> f =
-            abspack::implicit_lx(m, n, 0, A, lda, nullptr, 1, abspack::default_lx_tol<T>(dep_tol, m, n));
+            abspack::implicit_lx(m, n, 0, A, lda, nullptr, 1, abspack::default_lx_tol<T>(dep_tol, m, n), nullptr,
+                                 dep_tol < 0);
         if (Z) f.null_space(Z, ldz);
         if (rank) *rank = f.rank;
         return ABSP_OK;
