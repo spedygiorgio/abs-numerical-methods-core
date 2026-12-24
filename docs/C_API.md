@@ -33,6 +33,8 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dstream_remove`, `_rank_one`, `_set_rhs` (2.1) | equations removed, `A` changed to `A + u v'`, new right-hand sides | exchange steps on the implicit LX |
 | `absp_isolve` (2.1) | all the integer solutions of `A x = b` | integer ABS method, exact |
 | `absp_ihermite` (2.1) | Hermite normal form | integer ABS method, exact |
+| `absp_iinequalities` (2.2) | all the integer solutions of `A x <= b`, m <= n | integer ABS method, exact; see `INTEGER_ABS.md` |
+| `absp_ilp` (2.2) | minimise `c'x` with `A x <= b`, x integer, m <= n | integer ABS method, then search or shortest path in a group, exact |
 | `absp_integers_*` (2.1) | reading results made of integers of any size | |
 | `absp_dsparse_solve` (2.2) | `A x = b`, sparse `A` of any shape and rank | implicit LX on sparse rows |
 | `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms |
@@ -41,6 +43,8 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |
 | `absp_dnonlinear_lstsq` (2.2) | minimise `||f(x)||^2` | orthogonally scaled ABS, Levenberg-Marquardt; see `NONLINEAR_LEAST_SQUARES.md` |
 | `absp_dminimize` (2.2) | minimise a smooth `f(x)` with `A x = b`, `C x <= d` | active set, quasi-Newton on Xia's Abaffian; see `XIA_FEASIBLE_DIRECTIONS.md` |
+| `absp_dsparse_secant` (2.2) | sparse symmetric `B` with `B d = y` (quasi-Newton update) | explicit ABS formula, or least change; see `SPARSE_SECANT.md` |
+| `absp_dsparse_minimize` (2.2) | minimise a smooth `f(x)` of many unknowns with a sparse Hessian | trust region with the updates above, or differences of gradients |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
 Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, and those marked 2.2 from 2.2.0, `>= 20200`.
@@ -166,7 +170,7 @@ methods, 10 times the tolerance).
 
 ### Functions of the caller
 
-`absp_dkrylov`, `absp_dnonlinear`, `absp_dnonlinear_lstsq` and `absp_dminimize` call functions of the program that uses them. Each returns 0 to go on and
+`absp_dkrylov`, `absp_dnonlinear`, `absp_dnonlinear_lstsq`, `absp_dminimize` and `absp_dsparse_minimize` call functions of the program that uses them. Each returns 0 to go on and
 another number to stop, and receives an address `data` that the library does not touch:
 
 ```c
@@ -188,7 +192,7 @@ library has returned `ABSP_STOPPED`: so do the Python package and, with `R_Unwin
 * **Inputs are never modified**, unlike in LAPACK, so a binding needs no defensive copies.
 * **Status codes.** `0` success; `-i` the i-th argument is invalid, as LAPACK's `INFO`; positive values describe
   the problem (`1` incompatible, `2` singular, `3` not converged, `4` not positive definite, `5` no integer
-  solution, `6` too large for 64 bits, `7` stopped by a function of the caller, `8` objective without a minimum); `-1000` no memory, `-1001` internal error.
+  solution, `6` too large for 64 bits, `7` stopped by a function of the caller, `8` objective without a minimum, `9` dependent rows); `-1000` no memory, `-1001` internal error.
   NaN and infinity in the input are reported as invalid arguments. `absp_last_error()` adds a sentence.
 * **Rank.** An underdetermined or rank-deficient system is not an error for an ABS method: the functions
   return `0` and the rank. A caller that expects a nonsingular matrix must compare the rank with `n`.

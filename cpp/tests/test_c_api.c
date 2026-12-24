@@ -531,6 +531,174 @@ static void test_integers_arguments(void) {
     absp_integers_free(Z);
 }
 
+static void test_integer_inequalities(void) {
+    /* 6x + 10y + 15z <= 7,  x + 3z <= 4: every solution is X_k - M eta + N q */
+    enum { M = 2, N = 3, LDA = 3 };
+    const int64_t A[] = {6, 1, 99, 10, 0, 99, 15, 3, 99}, b[] = {7, 4}, c[] = {-7, -10, -18}, free_c[] = {1, 0, 0};
+    const int64_t two[] = {2, 0, 0, 2}, odd[] = {3, 5}, minus[] = {-1, -1}, same[] = {1, 2, 2, 4}, big[] = {1000003, 0, 1, 999983};
+    int64_t x[64], S[M * N], Z[N], v, w, r[N];
+    absp_integers *X = NULL, *T = NULL, *K = NULL, *V = NULL, *R = NULL, *B = NULL;
+    absp_int rows = 0, points = 0;
+    int i, j, k, ok, complete = -1, st = absp_iinequalities(M, N, A, LDA, b, 0, 20, &X, &T, &K, &complete);
+    ok = st == 0 && complete == 1 && absp_integers_size(X, &rows, &points) == 0 && rows == N && points >= 1 && points <= 20 &&
+         absp_integers_get(X, x, N) == 0 && absp_integers_get(T, S, N) == 0 && absp_integers_get(K, Z, N) == 0;
+    for (i = 0; i < M && ok; ++i) {
+        int64_t s = 0;
+        for (j = 0; j < N; ++j) s += A[i + j * LDA] * Z[j];
+        ok = ok && s == 0;
+        for (k = 0; k < points; ++k) {
+            for (s = 0, j = 0; j < N; ++j) s += A[i + j * LDA] * x[j + k * N];
+            ok = ok && s <= b[i];
+        }
+        for (k = 0; k < M; ++k) {
+            for (s = 0, j = 0; j < N; ++j) s += A[i + j * LDA] * S[j + k * N];
+            ok = ok && (i == k ? s > 0 : s == 0);
+        }
+    }
+    check(ok, "integer inequalities");
+    absp_integers_free(X), absp_integers_free(T), absp_integers_free(K);
+    /* a diagonal matrix: the cell is made of one point; for "big" it has 1000003 points and one is given */
+    st = absp_iinequalities(2, 2, two, 2, b, 0, 1, &X, NULL, NULL, &complete);
+    ok = st == 0 && complete == 1 && absp_integers_size(X, &rows, &points) == 0 && rows == 2 && points == 1;
+    absp_integers_free(X);
+    st = absp_iinequalities(2, 2, big, 2, b, 0, 1000, &X, NULL, NULL, &complete);
+    ok = ok && st == 0 && complete == 0 && absp_integers_size(X, &rows, &points) == 0 && rows == 2 && points == 1;
+    check(ok, "  one point in the cell, too many points in the cell");
+    absp_integers_free(X);
+    X = T = (absp_integers *)&st;
+    check(absp_iinequalities(2, 2, same, 2, b, 0, 1, &X, NULL, NULL, &complete) == ABSP_DEPENDENT_ROWS && X == NULL && complete == 0 &&
+          absp_iinequalities(3, 1, A, 3, A, 0, 1, NULL, &T, NULL, NULL) == ABSP_DEPENDENT_ROWS && T == NULL, "  dependent rows");
+    check(absp_iinequalities(2, 2, same, 2, NULL, 0, 1, &X, NULL, NULL, NULL) == -5 &&
+          absp_iinequalities(2, 2, same, 2, b, 5, 1, &X, NULL, NULL, NULL) == -6 &&
+          absp_iinequalities(2, 2, same, 2, b, 0, 0, &X, NULL, NULL, NULL) == -7, "  invalid arguments");
+
+    /* c = - row 0 - row 1: the smallest c'x is -11 if both can be equations */
+    st = absp_ilp(M, N, c, A, LDA, b, 0, &X, &V, &R, &B);
+    ok = st == 0 && absp_integers_get(X, x, N) == 0 && absp_integers_get(V, &v, 1) == 0 && absp_integers_get(B, &w, 1) == 0 && R == NULL;
+    check(ok && -7 * x[0] - 10 * x[1] - 18 * x[2] == v && v == w && v == -11 && 6 * x[0] + 10 * x[1] + 15 * x[2] == 7 &&
+          x[0] + 3 * x[2] == 4, "ilp: optimum");
+    absp_integers_free(X), absp_integers_free(V), absp_integers_free(B);
+    /* 2x <= 3, 2y <= 5, minimise -x - y: (1, 2), above the real bound -4 */
+    st = absp_ilp(2, 2, minus, two, 2, odd, 0, &X, &V, NULL, &B);
+    ok = st == 0 && absp_integers_get(X, x, 2) == 0 && absp_integers_get(V, &v, 1) == 0 && absp_integers_get(B, &w, 1) == 0;
+    check(ok && x[0] == 1 && x[1] == 2 && v == -3 && w == -4, "  an optimum different from the bound");
+    absp_integers_free(X), absp_integers_free(V), absp_integers_free(B);
+    st = absp_ilp(M, N, free_c, A, LDA, b, 0, &X, NULL, &R, &B);
+    ok = st == ABSP_UNBOUNDED && B == NULL && absp_integers_get(X, x, N) == 0 && absp_integers_get(R, r, N) == 0;
+    check(ok && r[0] < 0 && 6 * r[0] + 10 * r[1] + 15 * r[2] <= 0 && r[0] + 3 * r[2] <= 0, "  unbounded, with a direction");
+    absp_integers_free(X), absp_integers_free(R);
+    X = V = R = B = (absp_integers *)&st;
+    check(absp_ilp(2, 2, minus, same, 2, odd, 0, &X, &V, &R, &B) == ABSP_DEPENDENT_ROWS && !X && !V && !R && !B, "  dependent rows");
+    /* minimise -(1 1) A x with det A about 10^12: with one step only the first point is known */
+    {
+        const int64_t cost[] = {-1000003, -999984};
+        st = absp_ilp(2, 2, cost, big, 2, b, 1, &X, NULL, NULL, &B);
+        ok = st == ABSP_NOT_CONVERGED && strstr(absp_last_error(), "max_steps") != NULL && absp_integers_get(X, x, 2) == 0;
+        check(ok && big[0] * x[0] + big[2] * x[1] <= b[0] && big[3] * x[1] <= b[1], "  max_steps");
+        absp_integers_free(X), absp_integers_free(B);
+    }
+    check(absp_ilp(1, 2, NULL, A, 1, b, 0, NULL, NULL, NULL, NULL) == -3 && absp_ilp(1, 2, c, NULL, 1, b, 0, NULL, NULL, NULL, NULL) == -4 &&
+          absp_ilp(1, 2, c, A, 0, b, 0, NULL, NULL, NULL, NULL) == -5 && absp_ilp(1, 2, c, A, 1, NULL, 0, NULL, NULL, NULL, NULL) == -6 &&
+          absp_ilp(1, 2, c, A, 1, b, 0, NULL, NULL, NULL, NULL) == ABSP_UNBOUNDED, "  invalid arguments, no outputs");
+}
+
+/* Largest |B d - y| for a sparse B. */
+static double secant_error(int m, const absp_int *ptr, const absp_int *col, const double *val, const double *d, const double *y) {
+    double worst = 0;
+    int i;
+    absp_int q;
+    for (i = 0; i < m; ++i) {
+        double s = -y[i];
+        for (q = ptr[i]; q < ptr[i + 1]; ++q) s += val[q] * d[col[q]];
+        if (!(fabs(s) <= worst)) worst = fabs(s);
+    }
+    return worst;
+}
+
+static void test_sparse_secant(void) {
+    /* 3 x 3 tridiagonal; the columns of the second row are not in order, and one stored element is zero */
+    const absp_int ptr[] = {0, 2, 5, 7}, col[] = {0, 1, 2, 1, 0, 1, 2}, twice[] = {0, 1, 1, 1, 0, 1, 2}, lower[] = {0, 2, 2, 1, 0, 1, 2};
+    const double val[] = {1, 0, 2, 1, 0, 2, 1}, d[] = {1, 0, -2}, y[] = {1, 1, -1}, bad[] = {1, 5, 2, 1, 0, 2, 1};
+    const int fixed[] = {0, 1, 0, 0, 1, 0, 0};
+    const double step[] = {1, 1}, change[] = {1, -3};
+    const absp_int ptr2[] = {0, 1, 2}, col2[] = {0, 1};
+    double v[7], keep[7];
+    absp_int failed = 7;
+    int k, ok = 1;
+    for (k = 0; k <= 3; ++k) {
+        int st = absp_dsparse_secant(k, 3, 3, ptr, col, val, NULL, d, y, v, &failed);
+        ok = ok && st == 0 && failed == -1 && secant_error(3, ptr, col, v, d, y) < 1e-14;
+        if (k != ABSP_SECANT_GENERAL) ok = ok && v[1] == v[4] && v[2] == v[5];
+    }
+    check(ok, "sparse secant: four methods, d with a zero");
+    check(absp_dsparse_secant(ABSP_SECANT_EXPLICIT, 3, 3, ptr, col, val, fixed, d, y, v, &failed) == 0 && v[1] == 0 && v[4] == 0 &&
+          secant_error(3, ptr, col, v, d, y) < 1e-14, "  prescribed elements");
+    memcpy(keep, val, sizeof keep);
+    check(absp_dsparse_secant(ABSP_SECANT_LEAST_CHANGE, 3, 3, ptr, col, keep, NULL, d, y, keep, NULL) == 0 &&
+          secant_error(3, ptr, col, keep, d, y) < 1e-14, "  in place");
+    v[0] = v[1] = 1;
+    check(absp_dsparse_secant(ABSP_SECANT_GENERAL, 2, 2, ptr2, col2, v, NULL, d, change, v, &failed) == ABSP_INCOMPATIBLE &&
+          failed == 1 && v[0] == 1, "  impossible row");
+    v[0] = v[1] = 1;
+    check(absp_dsparse_secant(ABSP_SECANT_DEFINITE, 2, 2, ptr2, col2, v, NULL, step, change, v, &failed) ==
+          ABSP_NOT_POSITIVE_DEFINITE && v[0] == 1 && v[1] == -3, "  no definite matrix");
+    check(absp_dsparse_secant(9, 3, 3, ptr, col, val, NULL, d, y, v, NULL) == -1 &&
+          absp_dsparse_secant(0, 2, 3, ptr, col, val, NULL, d, y, v, NULL) == -3 &&
+          absp_dsparse_secant(0, 3, 3, ptr, twice, val, NULL, d, y, v, NULL) == -5 &&
+          absp_dsparse_secant(0, 3, 3, ptr, lower, val, NULL, d, y, v, NULL) == -5 &&
+          absp_dsparse_secant(0, 3, 3, ptr, col, bad, NULL, d, y, v, NULL) == -6 &&
+          absp_dsparse_secant(0, 3, 3, ptr, col, val, NULL, NULL, y, v, NULL) == -8 &&
+          absp_dsparse_secant(0, 3, 3, ptr, col, val, NULL, d, y, NULL, NULL) == -10, "  invalid arguments");
+}
+
+/* f = sum (x_i^2 + x_{i+1}^2)^2 - 4 x_i + 3, Hessian tridiagonal; data: calls left before stopping. */
+enum { ENGVAL = 200 };
+static int engval(const double *x, double *f, double *g, void *data) {
+    int i, *left = data;
+    if ((*left)-- == 0) return 1;
+    for (i = 0; i < ENGVAL; ++i) g[i] = 0;
+    for (*f = 0, i = 0; i + 1 < ENGVAL; ++i) {
+        const double t = x[i] * x[i] + x[i + 1] * x[i + 1];
+        *f += t * t - 4 * x[i] + 3;
+        g[i] += 4 * t * x[i] - 4;
+        g[i + 1] += 4 * t * x[i + 1];
+    }
+    return 0;
+}
+static void test_sparse_minimize(void) {
+    static absp_int ptr[ENGVAL + 1], col[2 * ENGVAL];
+    static double x0[ENGVAL], x[ENGVAL], g[ENGVAL];
+    const int methods[] = {ABSP_SECANT_EXPLICIT, ABSP_SECANT_LEAST_CHANGE, ABSP_HESSIAN_DIFFERENCES};
+    double value, first = 0;
+    absp_int iterations, evaluations, q = 0;
+    int i, k, left;
+    for (i = 0; i < ENGVAL; ++i) {                  /* the diagonal is not given */
+        if (i > 0) col[q++] = i - 1;
+        if (i + 1 < ENGVAL) col[q++] = i + 1;
+        ptr[i + 1] = q;
+        x0[i] = 2;
+    }
+    for (k = 0; k < 3; ++k) {
+        double worst = 0;
+        char name[60];
+        int st;
+        left = -1;
+        st = absp_dsparse_minimize(methods[k], ENGVAL, ptr, col, engval, &left, x0, 0, 0, x, &value, g, &iterations, &evaluations);
+        for (i = 0; i < ENGVAL; ++i) worst = fabs(g[i]) > worst ? fabs(g[i]) : worst;
+        if (k == 0) first = value;
+        sprintf(name, "sparse minimize, method %d: %d evaluations", methods[k], (int)evaluations);
+        check(st == 0 && worst < 1e-3 && fabs(value - first) < 1e-6 * first && evaluations == -1 - left && evaluations < 200, name);
+    }
+    left = 5, x[0] = 77;
+    check(absp_dsparse_minimize(0, ENGVAL, ptr, col, engval, &left, x0, 0, 0, x, NULL, NULL, NULL, NULL) == ABSP_STOPPED && x[0] == 77,
+          "  the callback stops");
+    left = -1;
+    check(absp_dsparse_minimize(0, ENGVAL, ptr, col, engval, &left, x0, 0, 2, x, NULL, NULL, NULL, NULL) == ABSP_NOT_CONVERGED, "  max_iter");
+    check(absp_dsparse_minimize(ABSP_SECANT_GENERAL, ENGVAL, ptr, col, engval, &left, x0, 0, 0, x, NULL, NULL, NULL, NULL) == -1 &&
+          absp_dsparse_minimize(0, ENGVAL, ptr, col, NULL, &left, x0, 0, 0, x, NULL, NULL, NULL, NULL) == -5 &&
+          absp_dsparse_minimize(0, ENGVAL, ptr, col, engval, &left, NULL, 0, 0, x, NULL, NULL, NULL, NULL) == -7, "  invalid arguments");
+}
+
 static void test_stochastic(void) {
     /* x + y = b with b ~ N(2, 4): the minimum-variance solution is (b/2, b/2). */
     const double A[2] = {1, 1}, mean = 2, var = 4, prior[4] = {1, 0, 0, 3};
@@ -948,6 +1116,9 @@ int main(void) {
     test_integers(ABSP_REDUCE_AT_END);
     test_integers(ABSP_REDUCE_NEVER);
     test_integers_arguments();
+    test_integer_inequalities();
+    test_sparse_secant();
+    test_sparse_minimize();
     test_stochastic();
     test_sparse();
     test_krylov();
