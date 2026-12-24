@@ -138,7 +138,7 @@ ABSP_API int absp_dlstsq(absp_int m, absp_int n, absp_int nrhs,
  * condition number of about 1e14.  Square systems are the case m = n; if m < n, X has minimum norm.
  *   dep_tol  negative: about 1e-14, much less than elsewhere, because here A is supposed of full rank.
  *   change   (nrhs elements, may be NULL) receives the first relative correction ||d|| / ||x|| of each column:
- *            an estimate of the error of the solution without refinement.
+ *            an estimate of the error of the solution without refinement.  About 1: no correct digit without it.
  * ABSP_NOT_CONVERGED: A is not of full rank (X is then the one of absp_dlstsq and change is NaN) or is too ill
  *   conditioned; X has the accuracy of an ordinary method. */
 ABSP_API int absp_dlstsq_refined(absp_int m, absp_int n, absp_int nrhs,

@@ -183,6 +183,25 @@ int main() {
         o.gmres_iterations = 50;
         check(solve_refined(A, matvec(A, Vector(9, 1.0)), o).rank == 8, "rank 8 found although one random vector is not enough");
     }
+    // The last row and column are 2^-100 times the others, so the last unknown disappears from the norm of the scaled x, but it is
+    // the largest of the solution.  Looking only at the scaled x, the iteration stopped while that unknown was still wrong.
+    // The solution is (1, ..., 1, (1 - n(n+1)/2) / 3) apart from terms of the order of 2^-100.
+    for (std::size_t n : {5, 7, 8, 9}) {
+        const double tiny = std::ldexp(1.0, -100);
+        const Matrix H = integer_hilbert(n);
+        Matrix A(n + 1, n + 1);
+        Vector b(n + 1, tiny), x(n + 1, 1.0);
+        for (std::size_t i = 0; i < n; ++i) {
+            b[i] = 0;
+            for (std::size_t j = 0; j < n; ++j) A(i, j) = H(i, j), b[i] += H(i, j);
+            A(i, n) = A(n, i) = tiny * static_cast<double>(i + 1);
+        }
+        A(n, n) = 3 * tiny;
+        x[n] = (1.0 - static_cast<double>(n * (n + 1) / 2)) / 3.0;
+        const RefinedResult r = least_squares_refined(A, b);
+        check((n > 5 && !r.converged) || rel(r.x, x) < 1e-14, "row and column of 1e-30, n = " + std::to_string(n) + ": " +
+              (r.converged ? "error " + num(rel(r.x, x)) : "not converged, and it says so"));
+    }
     // The sum in twice the working precision: 1e16 + 1 - 1e16 = 1.
     {
         detail::TwofoldSum s;

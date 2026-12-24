@@ -453,10 +453,9 @@ Refined least_squares_refined(Int m, Int n, Int nrhs, const double* A, Int lda, 
         else for (Int j = 0; j < q; ++j) c[j] = bk[j] * scale[j];
         solve(b, c);
         x = dx, r = dr;
-        const absla::Vector& wanted = tall ? x : r;
         absla::Vector changes;
         std::size_t iterations = 0;
-        out.converged[k] = absla::detail::refine_loop(opt, wanted, changes, iterations, [&] {
+        out.converged[k] = absla::detail::refine_loop(opt, changes, iterations, [&] {
             for (Int i = 0; i < p; ++i) s[i] = {}, s[i].add(b[i]), s[i].add(-r[i]);
             for (Int j = 0; j < q; ++j) {
                 absla::detail::TwofoldSum t;
@@ -467,7 +466,7 @@ Refined least_squares_refined(Int m, Int n, Int nrhs, const double* A, Int lda, 
             }
             for (Int i = 0; i < p; ++i) f[i] = s[i].result();
             solve(f, g);
-            return absla::norm(tall ? dx : dr);
+            return tall ? absla::detail::relative_change(dx, x, scale) : absla::detail::relative_change(dr, r);
         }, [&] {
             for (Int j = 0; j < q; ++j) x[j] += dx[j];
             for (Int i = 0; i < p; ++i) r[i] += dr[i];
