@@ -4,7 +4,7 @@ Problem: minimise `F(x) = f(x)^T f(x)`, with `f: R^n -> R^m`, usually `m >= n`.
 
 Code: `cpp/include/absla/nonlinear_least_squares.hpp`, automatic derivatives in `forward_ad.hpp`,
 test problems in `nonlinear_ls_problems.hpp`, test `cpp/tests/test_nonlinear_least_squares.cpp`
-(54 checks), benchmark `cpp/examples/benchmark_nonlinear_ls.cpp` (output in
+(66 checks), benchmark `cpp/examples/benchmark_nonlinear_ls.cpp` (output in
 `docs/results/benchmark_nonlinear_ls.txt`).
 
 ## In short
@@ -21,17 +21,26 @@ test problems in `nonlinear_ls_problems.hpp`, test `cpp/tests/test_nonlinear_lea
 
 The method is due to Z. Huang (*A class of ABS methods for nonlinear least squares problems*, 1992) and to Spedicato and
 Huang (*An orthogonally scaled ABS method for nonlinear least squares problems*, Optim. Methods Softw. 1, 1992, 233-242),
-with experiments by S. Giudici (thesis, Bergamo 1993). **We have none of these texts.** We only have the paragraph that
-summarises them in Spedicato-Xia (NATO ASI 434, 1994, chapter 11, section 6). The paragraph says that:
+with experiments by S. Giudici (thesis, Bergamo 1993). This code was first written without these texts, from the
+definition of the class and from the paragraph that summarises them in Spedicato-Xia (NATO ASI 434, 1994, chapter 11, section 6).
+The paragraph says that:
 
 1. the subclass applies to overdetermined nonlinear systems and converges locally to a minimum of `f^T f`;
 2. convergence is Q-linear if `F(x*) > 0`, Q-quadratic if `F(x*) = 0`;
 3. Spedicato-Huang modifies the implicit QR, reducing its cost;
 4. according to Giudici the method is very fast when it converges, and usually beats pure Gauss-Newton.
 
-The formulas below are therefore **reconstructed from the definition of the class**. Points 1 and 2 are verified by the
-tests. The cheap variants, the condition for local convergence and the damping are our derivations, to be compared with
-the 1992 papers if we find them.
+**Comparison with Spedicato-Huang 1992**, which we have since 2026-12-24:
+
+- Their Algorithm QR-LSQ is our variant `Columns` without damping. The test writes it as in the paper and compares the points iterate by
+  iterate: they differ by less than 1e-12.
+- They use the classical Gram-Schmidt process and advise the modified or reorthogonalised one for accuracy. Ours is the modified one, repeated.
+- Their Theorems 3.1 and 3.2 agree with the tests: Q-quadratic convergence with zero residual, Q-linear with a small one.
+- `Predicted`, which is our default and saves n - 1 evaluations of f per iteration, `Refreshed`, the condition for local convergence, the
+  damping and the term S are not in the paper: they are our derivations.
+- The paper has no numerical experiments that we could repeat.
+
+Huang's report and Giudici's thesis are still missing.
 
 ## The method
 
@@ -49,7 +58,7 @@ is enough to compute it once, at `y_i`. Hence the variants:
 |---|---|---|---|
 | `Frozen` | all at `x_k` (= Gauss-Newton) | n | 1 |
 | `Predicted` (default) | column i at `y_i`; f predicted by the linear model | n | 1 |
-| `Columns` | column i at `y_i`; f computed at `y_i` | n | n |
+| `Columns` (QR-LSQ of 1992) | column i at `y_i`; f computed at `y_i` | n | n |
 | `Refreshed` | as above, plus the exact `J(y_i) p_i` | 2n - 1 | n |
 | `Full` | all of J at every `y_i` (the literal definition) | n² | n |
 
@@ -186,4 +195,4 @@ permute the variables. The tables come from parts 6 and 7 of `benchmark_nonlinea
 - If J loses rank the dependent direction is skipped: the solution is not of minimum norm.
 - Possible developments: a sparse version, constraints.
 - `second_order` keeps an n x n matrix and the columns of two sweeps: about twice the memory.
-- To be found: Spedicato-Huang 1992 and Huang 1992, to compare the formulas.
+- To be found: Huang 1992 (report DMSIA 3/92) and Giudici's thesis, for the experiments.
