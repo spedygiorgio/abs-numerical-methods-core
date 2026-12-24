@@ -54,6 +54,7 @@
 //   nonlinear_least_squares.hpp  min ||f(x)||^2: orthogonally scaled ABS sweeps, Gauss-Newton, damping
 //   forward_ad.hpp     automatic directional derivatives for the residuals written as a template
 //   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
+//   large_ls_problems.hpp  62 least-squares problems with any number of variables (Luksan and others)
 //   bigint.hpp         integers of arbitrary size (no external library), integer matrices
 //   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
 //   integer_inequalities.hpp  all the integer solutions of A x <= b (m <= n), integer linear programming
@@ -101,6 +102,7 @@
 #include "least_squares.hpp"
 #include "matrix.hpp"
 #include "mps.hpp"
+#include "large_ls_problems.hpp"
 #include "nonlinear.hpp"
 #include "nonlinear_difference.hpp"
 #include "nonlinear_hard_problems.hpp"

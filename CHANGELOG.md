@@ -4,6 +4,13 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not yet released
+
+* `absp_dnonlinear_lstsq` and `solve_nonlinear_least_squares`: a solution where f is zero up to rounding, but not below 1e-14 because its
+  terms are large, is now reported as converged. Before, the result was `ABSP_NOT_CONVERGED` with an exact solution.
+* C++: `large_ls_problems.hpp`, 62 nonlinear least-squares problems with any number of variables, and `benchmark_large_ls`, which
+  repeats the experiments of Bodon, Luksan and Spedicato (2001).
+
 ## 2.2.0
 
 The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
