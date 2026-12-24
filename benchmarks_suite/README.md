@@ -71,8 +71,8 @@ The tables are in [RESULTS.md](RESULTS.md), measured with the default tolerances
 * **Constraints one at a time.** In the FTSE 100 portfolios the last constraint costs 8 to 11 times less than a new
   LU factorization. A QR factorization updated
   by SciPy costs about the same as the ABS stream, but the test on the dependent rows must be written by hand.
-* **Refinement.** `lstsq_refined` reaches the floor on every problem of full rank that it accepts, except the normal equations of
-  ADLITTLE (see below). It refuses 14, all with a condition number above 1e17.
+* **Refinement.** `lstsq_refined` reaches the floor on every problem of full rank that it accepts. It refuses 19, all with a condition
+  number above 1e17.
 * **Integer systems.** All twelve answers are right, including the three systems that have only real solutions. Rounding the real
   solution works on two of the nine that have integer ones.
 
@@ -82,10 +82,11 @@ The tables are in [RESULTS.md](RESULTS.md), measured with the default tolerances
   needed: the methods fail on four systems of ten, LU on none. With `dep_tol=1e-30` implicit LX solves them all.
 * **Nearly dependent rows.** On IR500R with 2^-20 and on Pei's matrix with alpha = 1e-12 ABS declares a smaller rank, while LU keeps a few
   digits. `lstsq_refined` solves both.
-* **A wrong answer without a warning.** On the normal equations of ADLITTLE with mu = 1e-8 (condition number 6e34) `lstsq_refined` reports
-  success, but its error is 0.1. With mu = 1e-4 the error is 2e-9, a thousand times the floor.
+* **Refinement of the normal equations.** `lstsq_refined` refuses five of the ten interior point systems of full rank, with condition numbers from 1e22,
+  that plain implicit LX and LU solve. The suite found that it used to accept them, with an error of 0.1 on ADLITTLE with mu = 1e-8. This is
+  corrected in core pull request 95: older versions, 2.1.0 included, still have the defect.
 * **BRANDY.** Nobody finds the rank, 193: implicit LX says 192, modified Huang 190, QR and SVD 139.
-* **Speed.** With 1000 unknowns implicit LX takes 1.6 times the time of LU, modified Huang 15 times. With 100 or 200 unknowns the times are
+* **Speed.** With 1000 unknowns implicit LX takes about 1.5 times the time of LU, modified Huang about 15 times. With 100 or 200 unknowns the times are
   similar, and include those of the Python calls.
 
 ## Sources
