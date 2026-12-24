@@ -34,8 +34,10 @@ returned "not converged" (see "Additions").
   new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
   both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
 * `absp_dsolve` and `absp_dnullspace`, with the default tolerance, no longer discard equations that look dependent only because of the
-  units of the unknowns. Five of the 151 Harwell-Boeing matrices, and three of the four augmented interior point systems that failed
-  in the benchmark suite, now have the right rank. A tolerance given by the caller is applied as before (`docs/ROBUSTNESS.md`).
+  units of the unknowns, and at the end they check the doubtful equations with a certificate that does not depend on the errors
+  accumulated during the elimination. Five of the 151 Harwell-Boeing matrices, and three of the four augmented interior point
+  systems that failed in the benchmark suite, now have the right rank; on random matrices with graded rows no rank is too high any
+  more (29 of 36,000 before). A tolerance given by the caller is applied as before (`docs/ROBUSTNESS.md`).
 * Benchmark suite in `benchmarks_suite/`: 139 problems with a known answer, reproducible bit by bit, and the results of ABSPACK and
   LAPACK on all of them.
 * Rust package in `rust/`: a safe interface to the whole library, which it compiles by itself. Not yet on crates.io.
