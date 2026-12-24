@@ -1,15 +1,15 @@
 # How to publish a version
 
-1. **Version number.** It is written in three files, which must agree: `cpp/CMakeLists.txt` (`project`),
-   `cpp/include/abspack.h` (`ABSP_VERSION_*`) and `CITATION.cff` (`version`, with the day of the release in
-   `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
+1. **Version number.** It is written in four files, which must agree: `cpp/CMakeLists.txt` (`project`),
+   `cpp/include/abspack.h` (`ABSP_VERSION_*`), `rust/Cargo.toml` (`version`) and `CITATION.cff` (`version`, with the day
+   of the release in `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
 3. **`CHANGELOG.md`**: add the section of the new version.
 4. **Checks.** The workflows `library` and `library-macos` must be green on `main`. The second is often
    cancelled because GitHub has no macOS machine free: start it again until it really runs. The C test of the previous version,
    compiled with its own header, must pass with the new library, except for the check of the version number:
-   `git archive 2.0.0 cpp/include cpp/tests | tar -x -C <folder>`.
+   `git archive 2.1.0 cpp/include cpp/tests | tar -x -C <folder>`.
 5. **Zenodo, only the first time, before the release.** Sign in to <https://zenodo.org> with GitHub, open
    <https://zenodo.org/account/settings/github/>, press "Sync now" and switch this repository on. Zenodo archives
    only the releases made after this.
@@ -18,8 +18,9 @@
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.
-8. **Python package.** It is in [another repository](https://github.com/spedygiorgio/abs-numerical-methods-python) and compiles
-   this library at a fixed commit: move it to the new tag, as its README explains under "Building".
+8. **Python and R packages.** They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
+   [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat)) and compile this library at a fixed commit: move them to the new
+   tag, as their READMEs explain under "Building" and "Development", then publish their own releases.
 
 A DOI cannot be deleted, and the files of an archived version do not change. Zenodo receives the archive made by
 GitHub: what must stay out of it is listed in `.gitattributes` (`export-ignore`). To see what goes in:
