@@ -10,3 +10,6 @@ papers/*.zip
 
 # matrices downloaded by scripts/get_matrices.py
 /matrices/
+
+# files written by benchmarks_suite/scripts/fetch_and_generate.py
+/benchmarks_suite/data/
