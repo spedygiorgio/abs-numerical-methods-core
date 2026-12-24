@@ -50,7 +50,7 @@ norm_inf(x - x*) / norm_inf(x*). **Floor** is the error that the rounding of the
 | `c1_kahan_n30` | 1e5 | 5e-14 | 2e-13 | 4e-13 | 3e-13 | 5e-14 | 3e-13 |  | 3e-13 | 7e-14 |  |
 | `c1_kahan_n60` | 2e10 | 5e-10 | 4e-9 | 4e-9 | 1e-9 | 5e-10 | 4e-10 |  | 6e-10 | 8e-7 |  |
 | `c1_kahan_n90` | 2e15 | 4e-5 | 1e-5 | 2e0 !89 | 6e-6 | 4e-5 | 1e-5 |  | 2e0 !85 | 2e0 !89 |  |
-| `c1_micchelli_fiedler_n10` | 7e1 | 0e0 | 0e0 | 1e-15 | 2e-15 | 5e-30 | 5e-16 |  | 1e-15 | 1e-15 |  |
+| `c1_micchelli_fiedler_n10` | 7e1 | 0e0 | 0e0 | 1e-15 | 2e-15 | 5e-32 | 5e-16 |  | 1e-15 | 1e-15 |  |
 | `c1_micchelli_fiedler_n50` | 2e3 | 0e0 | 7e-15 | 2e-14 | 2e-14 | 8e-31 | 3e-15 |  | 4e-14 | 4e-14 |  |
 | `c1_micchelli_fiedler_n200` | 3e4 | 0e0 | 2e-13 | 1e-13 | 2e-13 | 1e-29 | 1e-14 |  | 7e-14 | 1e-12 |  |
 | `c1_micchelli_fiedler_n1000` | 7e5 |  | 2e-12 | 1e-12 | 2e-12 | 1e-28 | 6e-14 |  | 1e-12 | 2e-11 |  |
@@ -88,15 +88,15 @@ norm_inf(x - x*) / norm_inf(x*). **Floor** is the error that the rounding of the
 | `c2_illc1033_slice200` | 6e5 | 0e0 |  |  | 4e-12 |  |  |  | 1e-11 | 2e-10 | LinAlg |
 | `c3_afiro_normal_mu1e-4` | 1e14 | 3e-13 | 8e-14 | 4e-13 | 6e-6 | 3e-13 | 1e-13 | 1e-13 | 9e-4 | 3e-4 |  |
 | `c3_afiro_augmented_mu1e-4` | 7e14 | 2e-12 | 7e-12 | 9e-11 | 4e-11 | 2e-12 | 6e-12 |  | 3e-1 !77 | 3e-1 !77 |  |
-| `c3_afiro_normal_mu1e-8` | 1e22 | 3e-13 | 4e-13 | 1e-13 | 9e2 | 1e-12 | 8e-14 | 8e-14 | 2e-1 !20 | 2e-1 !20 |  |
+| `c3_afiro_normal_mu1e-8` | 1e22 | 3e-13 | 4e-13 | 1e-13 | 9e2 | NotConverged | 8e-14 | 8e-14 | 2e-1 !20 | 2e-1 !20 |  |
 | `c3_afiro_augmented_mu1e-8` | 7e22 | 6e-9 | 8e-1 !77 | 3e-1 !77 | 3e-1 !77 | 6e-9 | 2e-8 |  | 3e-1 !69 | 3e-1 !69 |  |
 | `c3_sc50a_normal_mu1e-4` | 8e15 | 2e-13 | 9e-13 | 6e-13 | 2e-5 | 2e-13 | 4e-12 | 4e-12 | 4e-5 !49 | 5e-5 !49 |  |
 | `c3_sc50a_augmented_mu1e-4` | 8e8 | 6e-15 | 3e-15 | 5e-15 | 1e-14 | 7e-15 | 1e-15 |  | 1e-12 | 3e-12 |  |
-| `c3_sc50a_normal_mu1e-8` | 8e23 | 2e-12 | 4e-12 | 2e-11 | 1e3 | 2e-12 | 8e-12 | 8e-12 | 3e-1 !45 | 3e-1 !45 |  |
+| `c3_sc50a_normal_mu1e-8` | 8e23 | 2e-12 | 4e-12 | 2e-11 | 1e3 | NotConverged | 8e-12 | 8e-12 | 3e-1 !45 | 3e-1 !45 |  |
 | `c3_sc50a_augmented_mu1e-8` | 8e16 | 3e-10 | 3e-10 | 3e-10 | 3e-10 | 3e-10 | 3e-10 |  | 8e-4 !124 | 8e-4 !125 |  |
-| `c3_adlittle_normal_mu1e-4` | 6e26 | 2e-12 | 2e-12 | 2e-12 | 8e4 | 2e-9 | 2e-12 | 2e-12 | 3e-1 !55 | 3e-1 !55 |  |
+| `c3_adlittle_normal_mu1e-4` | 6e26 | 2e-12 | 2e-12 | 2e-12 | 8e4 | NotConverged | 2e-12 | 2e-12 | 3e-1 !55 | 3e-1 !55 |  |
 | `c3_adlittle_augmented_mu1e-4` | 1e28 | 5e-9 | 5e-2 !193 | 5e-2 !193 | 5e-2 !193 | NotConverged | 9e-9 |  | 1e0 !75 | 1e0 !75 |  |
-| `c3_adlittle_normal_mu1e-8` | 6e34 | 1e-12 | 1e-12 | 7e-13 | 1e13 | 1e-1 | 3e-12 | 3e-12 | 3e-1 !55 | 3e-1 !55 |  |
+| `c3_adlittle_normal_mu1e-8` | 6e34 | 1e-12 | 1e-12 | 7e-13 | 1e13 | NotConverged | 3e-12 | 3e-12 | 3e-1 !55 | 3e-1 !55 |  |
 | `c3_adlittle_augmented_mu1e-8` | 1e36 | 2e-6 | 3e-1 !179 | 2e-1 !178 | 2e-1 !178 | NotConverged | 4e-5 |  | 1e0 !67 | 1e0 !67 |  |
 | `c3_blend_normal_mu1e-4` | 5e11 | 2e-11 | 7e-11 | 2e-10 | 8e-8 | 2e-11 | 4e-11 | 4e-11 | 7e-9 | 1e-9 |  |
 | `c3_blend_augmented_mu1e-4` | 6e10 | 3e-16 | 5e-14 | 1e-14 | 5e-14 | 3e-16 | 2e-12 |  | 3e-12 | 2e-9 |  |
@@ -104,7 +104,7 @@ norm_inf(x - x*) / norm_inf(x*). **Floor** is the error that the rounding of the
 | `c3_blend_augmented_mu1e-8` | 3e18 | 3e-12 | 4e-11 | 7e-11 | 6e-10 | 3e-12 | 2e-11 |  | 3e-3 !180 | 3e-3 !180 |  |
 | `c3_share2b_normal_mu1e-4` | 2e16 | 5e-11 | 9e-10 | 1e-9 | 3e-8 | 5e-11 | 2e-10 | 2e-10 | 2e-1 !92 | 2e-1 !92 |  |
 | `c3_share2b_augmented_mu1e-4` | 3e16 | 1e-13 | 4e-12 | 4e-11 | 6e-11 | 1e-13 | 9e-12 |  | 5e-1 !252 | 5e-1 !252 |  |
-| `c3_share2b_normal_mu1e-8` | 2e24 | 8e-11 | 4e-10 | 4e-10 | 1e0 | 8e-11 | 3e-10 | 3e-10 | 2e-1 !86 | 2e-1 !86 |  |
+| `c3_share2b_normal_mu1e-8` | 2e24 | 8e-11 | 4e-10 | 4e-10 | 1e0 | NotConverged | 3e-10 | 3e-10 | 2e-1 !86 | 2e-1 !86 |  |
 | `c3_share2b_augmented_mu1e-8` | 3e24 | 3e-9 | 7e-1 !255 | 5e-1 !253 | 5e-1 !253 | 3e-9 | 2e-7 |  | 1e0 !219 | 1e0 !219 |  |
 | `c3_brandy_normal_mu1e-4` | 3e22 | 7e-6 | basic, 4e-14 !192 | 1e0 !190 | 7e6 !190 |  |  |  | 1e0 !139 | 1e0 !139 |  |
 | `c3_brandy_augmented_mu1e-4` | 3e21 |  | basic, 8e-22 !491 | 5e-2 !491 | 5e-2 !491 |  |  |  | 5e-2 !459 | 5e-2 !459 |  |
@@ -144,63 +144,63 @@ Milliseconds, median. Only the problems with at least 100 rows or columns: on th
 
 | Problem | Size | ABS implicit LX | ABS modified Huang | ABS least squares | ABS least squares, refined | LAPACK LU | LAPACK Cholesky | LAPACK QR with pivoting | LAPACK SVD | normal equations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `c1_lauchli_over_n100_eps1e-4` | 101 x 100 | 0.228 | 0.263 | 0.363 | 0.498 |  |  | 0.361 | 0.662 | 0.265 |
-| `c1_lauchli_under_n100_eps1e-4` | 100 x 101 | 0.455 | 0.467 | 0.592 | 0.721 |  |  | 0.783 | 0.857 | 0.328 |
-| `c1_lauchli_over_n100_eps1e-6` | 101 x 100 | 0.191 | 0.231 | 0.331 | 0.468 |  |  | 0.275 | 0.598 | 0.21 |
-| `c1_lauchli_under_n100_eps1e-6` | 100 x 101 | 0.311 | 0.353 | 0.362 | 0.477 |  |  | 0.569 | 0.561 | 0.213 |
-| `c1_lauchli_over_n100_eps1e-8` | 101 x 100 | 0.181 | 0.214 | 0.36 | 0.501 |  |  | 0.265 | 0.57 |  |
-| `c1_lauchli_under_n100_eps1e-8` | 100 x 101 | 0.34 | 0.381 | 0.367 | 0.497 |  |  | 0.396 | 0.578 |  |
-| `c1_lauchli_over_n100_eps1e-10` | 101 x 100 | 0.178 | 0.214 | 0.354 | 0.495 |  |  | 0.261 | 0.578 |  |
-| `c1_lauchli_under_n100_eps1e-10` | 100 x 101 | 0.337 | 0.357 | 0.369 | 0.497 |  |  | 0.401 | 0.538 |  |
-| `c1_pei_n100_alpha1e-2` | 100 x 100 | 0.278 | 0.301 | 0.27 | 0.432 | 0.22 | 0.164 | 0.318 | 0.541 |  |
-| `c1_pei_n100_alpha1e-6` | 100 x 100 | 0.343 | 0.356 | 0.343 | 0.565 | 0.243 | 0.193 | 0.339 | 0.531 |  |
-| `c1_pei_n100_alpha1e-10` | 100 x 100 | 0.313 | 0.359 | 0.339 | 0.598 | 0.238 | 0.175 | 0.321 | 0.552 |  |
-| `c1_pei_n100_alpha1e-12` | 100 x 100 | 0.156 | 0.137 | 0.0903 | 0.852 | 0.251 | 0.168 | 0.339 | 0.536 |  |
-| `c1_micchelli_fiedler_n200` | 200 x 200 | 0.938 | 2.09 | 1.83 | 2.54 | 0.691 |  | 1.41 | 4.07 |  |
-| `c1_micchelli_fiedler_n1000` | 1000 x 1000 | 41.4 | 400 | 386 | 413 | 25.9 |  | 177 | 312 |  |
-| `c1_idf2_100x100` | 100 x 100 | 0.133 | 0.118 | 0.0855 |  |  |  | 0.308 | 0.504 |  |
-| `c1_idf2_200x40` | 200 x 40 | 0.0843 | 0.0827 | 0.0747 |  |  |  | 0.138 | 0.163 |  |
-| `c1_idf2_40x200` | 40 x 200 | 0.177 | 0.0987 | 0.0768 |  |  |  | 0.308 | 0.261 |  |
-| `c1_idf3_105x95` | 105 x 95 | 0.152 | 0.13 | 0.0839 |  |  |  | 0.314 | 0.543 |  |
-| `c1_idf3_95x105` | 95 x 105 | 0.198 | 0.123 | 0.0957 |  |  |  | 0.371 | 0.58 |  |
-| `c1_ir500r_n100_pow2-20` | 100 x 100 | 0.211 | 0.313 | 0.428 | 0.566 | 0.257 |  | 0.324 | 1.31 |  |
-| `c1_ir500r_n100_pow2-40` | 100 x 100 | 0.217 | 0.256 | 0.417 |  | 0.272 |  | 0.389 | 1.31 |  |
-| `c1_ir500c_n100_pow2-20` | 100 x 100 | 0.199 | 0.243 | 0.418 | 0.518 | 0.243 |  | 0.344 | 1.25 |  |
-| `c1_ir500c_n100_pow2-40` | 100 x 100 | 0.198 | 0.275 | 0.383 |  | 0.282 |  | 0.359 | 1.3 |  |
-| `c1_svd_100x100_r60_kappa1e2` | 100 x 100 | 0.235 | 0.285 | 0.332 |  |  |  | 0.384 | 0.721 |  |
-| `c1_svd_100x100_r60_kappa1e6` | 100 x 100 | 0.224 | 0.352 | 0.396 |  |  |  | 0.312 | 0.624 |  |
-| `c1_svd_100x100_r60_kappa1e10` | 100 x 100 | 0.296 | 0.442 | 0.516 |  |  |  | 0.38 | 0.672 |  |
-| `c1_svd_200x120_r80_kappa1e2` | 200 x 120 | 0.507 | 0.841 | 1.01 |  |  |  | 1.07 | 2.27 |  |
-| `c1_svd_200x120_r80_kappa1e6` | 200 x 120 | 0.592 | 1.3 | 1.42 |  |  |  | 0.882 | 1.75 |  |
-| `c1_svd_200x120_r80_kappa1e10` | 200 x 120 | 0.906 | 1.76 | 1.81 |  |  |  | 1.03 | 2.05 |  |
-| `c2_well1033` | 1033 x 320 |  |  | 12.1 | 15.8 |  |  | 17 | 18.7 | 3.86 |
-| `c2_well1033_slice200` | 200 x 126 |  |  | 0.802 |  |  |  | 1 | 2 |  |
-| `c2_illc1033` | 1033 x 320 |  |  | 16.3 | 20.3 |  |  | 17.9 | 20.4 | 3.94 |
-| `c2_illc1033_slice200` | 200 x 126 |  |  | 0.804 |  |  |  | 0.972 | 1.9 |  |
-| `c3_sc50a_augmented_mu1e-4` | 128 x 128 | 0.283 | 0.425 | 0.414 | 0.614 | 0.458 |  | 0.681 | 1.89 |  |
-| `c3_sc50a_augmented_mu1e-8` | 128 x 128 | 0.284 | 0.459 | 0.461 | 0.622 | 0.505 |  | 0.765 | 1.83 |  |
-| `c3_adlittle_augmented_mu1e-4` | 194 x 194 | 0.596 | 1.73 | 2.81 |  | 0.818 |  | 1.58 | 3 |  |
-| `c3_adlittle_augmented_mu1e-8` | 194 x 194 | 1.1 | 1.85 | 3.19 |  | 1.26 |  | 2.53 | 3.78 |  |
-| `c3_blend_augmented_mu1e-4` | 188 x 188 | 0.57 | 1.15 | 1.23 | 1.49 | 0.729 |  | 1.24 | 3.52 |  |
-| `c3_blend_augmented_mu1e-8` | 188 x 188 | 0.578 | 1.29 | 1.44 | 1.7 | 0.8 |  | 1.45 | 3.33 |  |
-| `c3_share2b_augmented_mu1e-4` | 258 x 258 | 1.74 | 5.49 | 5.3 | 6.66 | 1.82 |  | 3.77 | 8.16 |  |
-| `c3_share2b_augmented_mu1e-8` | 258 x 258 | 1.16 | 4.34 | 7.55 | 5.55 | 1.33 |  | 3.08 | 5.64 |  |
-| `c3_brandy_normal_mu1e-4` | 220 x 220 | 1.01 | 2.61 | 5.9 |  |  |  | 2.32 | 4.09 |  |
-| `c3_brandy_augmented_mu1e-4` | 523 x 523 | 7.13 | 29.5 | 48.2 |  |  |  | 20.3 | 37.1 |  |
-| `c3_brandy_normal_mu1e-8` | 220 x 220 | 1 | 2.57 | 5.57 |  |  |  | 2.16 | 3.88 |  |
-| `c3_brandy_augmented_mu1e-8` | 523 x 523 | 6.17 | 26.9 | 42.1 |  |  |  | 18.3 | 31.9 |  |
-| `c3_markowitz_ftse_w264` | 134 x 134 | 0.472 | 0.677 | 0.689 | 1.08 | 0.743 |  | 0.946 | 2.67 |  |
-| `c3_markowitz_ftse_w81` | 145 x 145 | 0.325 | 0.613 | 0.587 | 0.85 | 0.559 |  | 0.772 | 2.25 |  |
-| `c4_whittaker_normal_lambda1e2` | 101 x 101 | 0.187 | 0.228 | 0.198 | 0.283 | 0.237 | 0.15 | 0.311 | 1.12 |  |
-| `c4_whittaker_lsq_lambda1e2` | 199 x 101 |  |  | 0.459 | 0.629 |  |  | 0.607 | 1.81 | 0.342 |
-| `c4_whittaker_normal_lambda1e6` | 101 x 101 | 0.306 | 0.589 | 0.548 | 0.792 | 0.337 | 0.227 | 0.461 | 1.65 |  |
-| `c4_whittaker_lsq_lambda1e6` | 199 x 101 |  |  | 0.784 | 0.951 |  |  | 0.774 | 1.97 | 0.327 |
-| `c4_whittaker_normal_lambda1e10` | 101 x 101 | 0.234 | 0.432 | 0.423 | 0.563 | 0.24 | 0.156 | 0.325 | 1.25 |  |
-| `c4_whittaker_lsq_lambda1e10` | 199 x 101 |  |  | 0.95 | 1.28 |  |  | 0.715 | 2.11 | 0.376 |
-| `c5_baart_n128` | 128 x 128 | 0.798 | 0.805 | 0.726 |  | 0.647 |  | 1.21 | 1.71 |  |
-| `c5_shaw_n128` | 128 x 128 | 0.614 | 0.601 | 0.504 |  | 0.512 |  | 0.722 | 1.03 |  |
-| `c5_phillips_n128` | 128 x 128 | 0.554 | 0.961 | 1.01 | 1.12 | 0.523 |  | 0.747 | 1.83 |  |
-| `c5_gravity_n128` | 128 x 128 | 0.62 | 0.71 | 0.839 |  | 0.535 |  | 0.803 | 1.18 |  |
+| `c1_lauchli_over_n100_eps1e-4` | 101 x 100 | 0.263 | 0.254 | 0.299 | 0.462 |  |  | 0.322 | 0.678 | 0.252 |
+| `c1_lauchli_under_n100_eps1e-4` | 100 x 101 | 0.314 | 0.329 | 0.399 | 0.421 |  |  | 0.624 | 0.604 | 0.24 |
+| `c1_lauchli_over_n100_eps1e-6` | 101 x 100 | 0.193 | 0.189 | 0.293 | 0.392 |  |  | 0.25 | 0.519 | 0.205 |
+| `c1_lauchli_under_n100_eps1e-6` | 100 x 101 | 0.421 | 0.409 | 0.451 | 0.496 |  |  | 0.623 | 0.65 | 0.276 |
+| `c1_lauchli_over_n100_eps1e-8` | 101 x 100 | 0.197 | 0.226 | 0.365 | 0.499 |  |  | 0.27 | 0.576 |  |
+| `c1_lauchli_under_n100_eps1e-8` | 100 x 101 | 0.353 | 0.362 | 0.375 | 0.492 |  |  | 0.411 | 0.537 |  |
+| `c1_lauchli_over_n100_eps1e-10` | 101 x 100 | 0.194 | 0.212 | 0.342 | 0.484 |  |  | 0.273 | 0.597 |  |
+| `c1_lauchli_under_n100_eps1e-10` | 100 x 101 | 0.535 | 0.598 | 0.547 | 0.739 |  |  | 0.565 | 0.811 |  |
+| `c1_pei_n100_alpha1e-2` | 100 x 100 | 0.28 | 0.285 | 0.282 | 0.388 | 0.204 | 0.152 | 0.3 | 0.531 |  |
+| `c1_pei_n100_alpha1e-6` | 100 x 100 | 0.351 | 0.37 | 0.363 | 0.537 | 0.24 | 0.184 | 0.325 | 0.534 |  |
+| `c1_pei_n100_alpha1e-10` | 100 x 100 | 0.551 | 0.552 | 0.551 | 0.885 | 0.374 | 0.285 | 0.496 | 0.821 |  |
+| `c1_pei_n100_alpha1e-12` | 100 x 100 | 0.17 | 0.146 | 0.081 | 0.856 | 0.311 | 0.188 | 0.333 | 0.575 |  |
+| `c1_micchelli_fiedler_n200` | 200 x 200 | 0.967 | 1.98 | 2.08 | 2.38 | 0.729 |  | 1.46 | 4.09 |  |
+| `c1_micchelli_fiedler_n1000` | 1000 x 1000 | 42.6 | 386 | 387 | 404 | 28.3 |  | 185 | 311 |  |
+| `c1_idf2_100x100` | 100 x 100 | 0.212 | 0.17 | 0.125 |  |  |  | 0.458 | 0.78 |  |
+| `c1_idf2_200x40` | 200 x 40 | 0.156 | 0.113 | 0.098 |  |  |  | 0.284 | 0.355 |  |
+| `c1_idf2_40x200` | 40 x 200 | 0.301 | 0.154 | 0.133 |  |  |  | 0.398 | 0.389 |  |
+| `c1_idf3_105x95` | 105 x 95 | 0.254 | 0.179 | 0.13 |  |  |  | 0.52 | 0.883 |  |
+| `c1_idf3_95x105` | 95 x 105 | 0.174 | 0.119 | 0.0999 |  |  |  | 0.347 | 0.599 |  |
+| `c1_ir500r_n100_pow2-20` | 100 x 100 | 0.223 | 0.262 | 0.422 | 0.533 | 0.279 |  | 0.338 | 1.29 |  |
+| `c1_ir500r_n100_pow2-40` | 100 x 100 | 0.229 | 0.246 | 0.417 |  | 0.302 |  | 0.386 | 1.3 |  |
+| `c1_ir500c_n100_pow2-20` | 100 x 100 | 0.215 | 0.265 | 0.442 | 0.502 | 0.294 |  | 0.345 | 1.38 |  |
+| `c1_ir500c_n100_pow2-40` | 100 x 100 | 0.223 | 0.256 | 0.392 |  | 0.268 |  | 0.342 | 1.29 |  |
+| `c1_svd_100x100_r60_kappa1e2` | 100 x 100 | 0.241 | 0.272 | 0.365 |  |  |  | 0.436 | 0.869 |  |
+| `c1_svd_100x100_r60_kappa1e6` | 100 x 100 | 0.363 | 0.457 | 0.576 |  |  |  | 0.487 | 0.816 |  |
+| `c1_svd_100x100_r60_kappa1e10` | 100 x 100 | 0.373 | 0.521 | 0.66 |  |  |  | 0.438 | 0.813 |  |
+| `c1_svd_200x120_r80_kappa1e2` | 200 x 120 | 0.592 | 0.718 | 1.05 |  |  |  | 1.04 | 2.04 |  |
+| `c1_svd_200x120_r80_kappa1e6` | 200 x 120 | 0.627 | 1.21 | 1.29 |  |  |  | 0.888 | 1.7 |  |
+| `c1_svd_200x120_r80_kappa1e10` | 200 x 120 | 0.655 | 1.36 | 1.42 |  |  |  | 0.848 | 1.62 |  |
+| `c2_well1033` | 1033 x 320 |  |  | 12.4 | 16.2 |  |  | 17.3 | 19.7 | 3.99 |
+| `c2_well1033_slice200` | 200 x 126 |  |  | 0.736 |  |  |  | 1.01 | 2.07 |  |
+| `c2_illc1033` | 1033 x 320 |  |  | 16 | 19.9 |  |  | 17.4 | 19.4 | 3.91 |
+| `c2_illc1033_slice200` | 200 x 126 |  |  | 0.718 |  |  |  | 0.94 | 1.83 |  |
+| `c3_sc50a_augmented_mu1e-4` | 128 x 128 | 0.32 | 0.503 | 0.391 | 0.62 | 0.451 |  | 0.734 | 1.95 |  |
+| `c3_sc50a_augmented_mu1e-8` | 128 x 128 | 0.431 | 0.636 | 0.614 | 0.97 | 0.636 |  | 1.03 | 2.23 |  |
+| `c3_adlittle_augmented_mu1e-4` | 194 x 194 | 0.601 | 1.64 | 2.62 |  | 0.764 |  | 1.47 | 2.92 |  |
+| `c3_adlittle_augmented_mu1e-8` | 194 x 194 | 0.582 | 1.03 | 1.87 |  | 0.768 |  | 1.46 | 2.29 |  |
+| `c3_blend_augmented_mu1e-4` | 188 x 188 | 0.62 | 1.23 | 1.11 | 1.62 | 0.733 |  | 1.29 | 3.62 |  |
+| `c3_blend_augmented_mu1e-8` | 188 x 188 | 0.554 | 1.33 | 1.2 | 1.84 | 0.709 |  | 1.32 | 3.06 |  |
+| `c3_share2b_augmented_mu1e-4` | 258 x 258 | 1.18 | 4.04 | 4.03 | 4.61 | 1.25 |  | 2.73 | 6.11 |  |
+| `c3_share2b_augmented_mu1e-8` | 258 x 258 | 1.21 | 4.53 | 7.78 | 5.53 | 1.41 |  | 3.03 | 5.84 |  |
+| `c3_brandy_normal_mu1e-4` | 220 x 220 | 1.02 | 2.66 | 5.89 |  |  |  | 2.25 | 3.95 |  |
+| `c3_brandy_augmented_mu1e-4` | 523 x 523 | 6.94 | 27 | 46.6 |  |  |  | 20.3 | 35.5 |  |
+| `c3_brandy_normal_mu1e-8` | 220 x 220 | 1.05 | 2.72 | 6.05 |  |  |  | 2.24 | 4.08 |  |
+| `c3_brandy_augmented_mu1e-8` | 523 x 523 | 9.25 | 32.3 | 54.6 |  |  |  | 24.7 | 38.6 |  |
+| `c3_markowitz_ftse_w264` | 134 x 134 | 0.338 | 0.499 | 0.483 | 0.7 | 0.49 |  | 0.697 | 2.03 |  |
+| `c3_markowitz_ftse_w81` | 145 x 145 | 0.352 | 0.602 | 0.618 | 0.867 | 0.579 |  | 0.809 | 2.27 |  |
+| `c4_whittaker_normal_lambda1e2` | 101 x 101 | 0.184 | 0.211 | 0.195 | 0.283 | 0.25 | 0.156 | 0.29 | 1.11 |  |
+| `c4_whittaker_lsq_lambda1e2` | 199 x 101 |  |  | 0.421 | 0.511 |  |  | 0.524 | 1.61 | 0.285 |
+| `c4_whittaker_normal_lambda1e6` | 101 x 101 | 0.227 | 0.405 | 0.367 | 0.504 | 0.231 | 0.17 | 0.325 | 1.21 |  |
+| `c4_whittaker_lsq_lambda1e6` | 199 x 101 |  |  | 0.631 | 0.815 |  |  | 0.598 | 1.71 | 0.31 |
+| `c4_whittaker_normal_lambda1e10` | 101 x 101 | 0.233 | 0.431 | 0.422 | 0.535 | 0.224 | 0.153 | 0.324 | 1.19 |  |
+| `c4_whittaker_lsq_lambda1e10` | 199 x 101 |  |  | 0.766 | 1.02 |  |  | 0.588 | 1.67 | 0.3 |
+| `c5_baart_n128` | 128 x 128 | 0.422 | 0.47 | 0.396 |  | 0.353 |  | 0.695 | 0.955 |  |
+| `c5_shaw_n128` | 128 x 128 | 0.478 | 0.573 | 0.476 |  | 0.463 |  | 0.727 | 1.02 |  |
+| `c5_phillips_n128` | 128 x 128 | 0.435 | 0.976 | 0.83 | 1.16 | 0.449 |  | 0.687 | 1.76 |  |
+| `c5_gravity_n128` | 128 x 128 | 0.504 | 0.743 | 0.849 |  | 0.432 |  | 0.774 | 1.11 |  |
 
 ## Constraints added one at a time
 
@@ -208,18 +208,18 @@ The new portfolio after every constraint. *Update* methods start from the Choles
 
 | Problem | Constraints | Method | Total, ms | Last constraint, ms | Largest error | Remarks |
 |---|---|---|---|---|---|---|
-| `c3_markowitz_eurostoxx_w264` | 38 | ABS stream (update) | 2.47 | 0.0404 | 2e-15 |  |
-| `c3_markowitz_eurostoxx_w264` | 38 | SciPy QR (update) | 2.08 | 0.055 | 3e-15 |  |
-| `c3_markowitz_eurostoxx_w264` | 38 | ABS KKT (from scratch) | 5.6 | 0.0984 | 5e-14 |  |
-| `c3_markowitz_eurostoxx_w264` | 38 | LAPACK LU of the KKT matrix (from scratch) | 1 | 0.129 | 3e-15 | LinAlgError at constraint 8 |
-| `c3_markowitz_ftse_w264` | 55 | ABS stream (update) | 2.62 | 0.0476 | 2e-15 |  |
-| `c3_markowitz_ftse_w264` | 55 | SciPy QR (update) | 3.15 | 0.051 | 2e-15 |  |
-| `c3_markowitz_ftse_w264` | 55 | ABS KKT (from scratch) | 13.3 | 0.19 | 1e-13 |  |
-| `c3_markowitz_ftse_w264` | 55 | LAPACK LU of the KKT matrix (from scratch) | 15.2 | 0.403 | 8e-14 |  |
-| `c3_markowitz_ftse_w81` | 66 | ABS stream (update) | 3.79 | 0.0432 | 2e-12 |  |
-| `c3_markowitz_ftse_w81` | 66 | SciPy QR (update) | 3.91 | 0.0574 | 2e-12 |  |
-| `c3_markowitz_ftse_w81` | 66 | ABS KKT (from scratch) | 15.4 | 0.195 | 2e-12 |  |
-| `c3_markowitz_ftse_w81` | 66 | LAPACK LU of the KKT matrix (from scratch) | 20.8 | 0.484 | 3e-11 |  |
+| `c3_markowitz_eurostoxx_w264` | 38 | ABS stream (update) | 1.76 | 0.0402 | 2e-15 |  |
+| `c3_markowitz_eurostoxx_w264` | 38 | SciPy QR (update) | 1.99 | 0.0463 | 3e-15 |  |
+| `c3_markowitz_eurostoxx_w264` | 38 | ABS KKT (from scratch) | 4.48 | 0.103 | 5e-14 |  |
+| `c3_markowitz_eurostoxx_w264` | 38 | LAPACK LU of the KKT matrix (from scratch) | 0.935 | 0.114 | 3e-15 | LinAlgError at constraint 8 |
+| `c3_markowitz_ftse_w264` | 55 | ABS stream (update) | 2.75 | 0.0418 | 2e-15 |  |
+| `c3_markowitz_ftse_w264` | 55 | SciPy QR (update) | 3.23 | 0.0558 | 2e-15 |  |
+| `c3_markowitz_ftse_w264` | 55 | ABS KKT (from scratch) | 13.9 | 0.207 | 1e-13 |  |
+| `c3_markowitz_ftse_w264` | 55 | LAPACK LU of the KKT matrix (from scratch) | 15.8 | 0.421 | 8e-14 |  |
+| `c3_markowitz_ftse_w81` | 66 | ABS stream (update) | 4.78 | 0.0523 | 2e-12 |  |
+| `c3_markowitz_ftse_w81` | 66 | SciPy QR (update) | 5.02 | 0.0787 | 2e-12 |  |
+| `c3_markowitz_ftse_w81` | 66 | ABS KKT (from scratch) | 23.1 | 0.209 | 2e-12 |  |
+| `c3_markowitz_ftse_w81` | 66 | LAPACK LU of the KKT matrix (from scratch) | 21.1 | 0.491 | 3e-11 |  |
 
 ## Null space
 
@@ -268,15 +268,15 @@ norm_F(A Z) / (norm_F(A) norm_F(Z)), and the dimension when it is wrong.
 
 | Problem | Integer solution | Answer | Right | Rounding the real solution works | ms |
 |---|---|---|---|---|---|
-| `c5_int_aardal_example2` | yes | solution | yes | no | 0.132 |
-| `c5_int_aardal_video` | yes | solution | yes | no | 0.121 |
-| `c5_int_cuww1` | yes | solution | yes | no | 0.0972 |
-| `c5_int_cuww5` | yes | solution | yes | no | 0.148 |
-| `c5_int_golpar_raboky_71` | yes | solution | yes | no | 0.159 |
-| `c5_int_permanganate_water1879` | yes | solution | yes | yes | 0.1 |
-| `c5_int_permanganate_water1` | no | no integer solution | yes | no | 0.11 |
-| `c5_int_perchloric_acid` | yes | solution | yes | yes | 0.16 |
-| `c5_int_cutting_stock_lot1` | yes | solution | yes | no | 0.214 |
-| `c5_int_cutting_stock_lot10` | no | no integer solution | yes | no | 0.104 |
-| `c5_int_cash_flow_lot1` | yes | solution | yes | no | 0.274 |
-| `c5_int_cash_flow_lot1000` | no | no integer solution | yes | no | 0.111 |
+| `c5_int_aardal_example2` | yes | solution | yes | no | 0.169 |
+| `c5_int_aardal_video` | yes | solution | yes | no | 0.163 |
+| `c5_int_cuww1` | yes | solution | yes | no | 0.0891 |
+| `c5_int_cuww5` | yes | solution | yes | no | 0.152 |
+| `c5_int_golpar_raboky_71` | yes | solution | yes | no | 0.129 |
+| `c5_int_permanganate_water1879` | yes | solution | yes | yes | 0.103 |
+| `c5_int_permanganate_water1` | no | no integer solution | yes | no | 0.131 |
+| `c5_int_perchloric_acid` | yes | solution | yes | yes | 0.131 |
+| `c5_int_cutting_stock_lot1` | yes | solution | yes | no | 0.202 |
+| `c5_int_cutting_stock_lot10` | no | no integer solution | yes | no | 0.135 |
+| `c5_int_cash_flow_lot1` | yes | solution | yes | no | 0.212 |
+| `c5_int_cash_flow_lot1000` | no | no integer solution | yes | no | 0.137 |
