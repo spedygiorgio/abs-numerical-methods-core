@@ -1,32 +1,71 @@
 # Literature to recover
 
-Priority order. Items marked CODE probably contain source listings.
+Updated on 2026-12-24. Only works that we do **not** have are listed in sections 1-3, most useful first, with what each one
+would let us do. What we have is in `LITERATURE.md`; the last section says what has been found since the first version of this list.
 
-1. CODE - Abaffy J., Spedicato E. (1983), *A code for general linear systems*, Monografia di
-   Software Matematico 21, IAC (CNR), Rome.
-2. CODE - Abaffy J., Broyden C.G., Spedicato E. (1984), *A class of direct methods of
-   quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome.
-3. Abaffy J., Broyden C.G., Spedicato E. (1984), *A class of direct methods for linear
-   systems*, Numerische Mathematik 45, 361-376. (founding paper)
-4. Abaffy J., Spedicato E. (1989), *ABS Projection Algorithms: Mathematical Techniques for
-   Linear and Nonlinear Algebraic Equations*, Ellis Horwood, Chichester. (the book)
-5. Abaffy J., Spedicato E. (1990), *A class of scaled direct methods for linear systems*,
-   Annals of the Institute of Statistical Mathematics 42, 187-201. (scaled class)
-6. Spedicato E., Huang Z. (1995), *Optimally stable ABS methods for nonlinear underdetermined
-   systems*, Optimization Methods and Software 5, 17-26 (also QDMSIA 20/92).
-7. Spedicato E., Vespucci M.T. (1993), *Variations on the Gram-Schmidt and the Huang
-   algorithms for linear systems: a numerical study*, Applications of Mathematics 2, 81-100.
-8. Spedicato E., Xia Z., Zhang L. (1997), *The implicit LX method of the ABS class*, OMS 8, 99-110.
-9. CODE FOUND (scans, not in the repository; see LITERATURE.md SB04, BOD00a, BOD00b, BOD02, BOD89) - Spedicato E., Bodon E., Luksan L. (2000), *ABSPACK: computational performance of ABS
-   methods for linear general systems and KT systems* (and Bodon's listing of the ABS codes
-   cited in math/0105075).
-10. Abaffy J. (1987), *The description of a package for sparse linear systems using six
-    algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield.
-11. FOUND (local, see LITERATURE.md GS07) - Galantai A., Spedicato E. (2007), ABS methods for nonlinear systems (Unibg working paper, Aisberg).
-12. FOUND the first (local, see LITERATURE.md SH92), the second is missing - Spedicato E., Huang Z. (1992), *An orthogonally scaled ABS method for nonlinear least squares
-    problems*, Optimization Methods and Software 1, 233-242, doi 10.1080/10556789208805521; and
-    Huang Z. (1992), *A class of ABS methods for nonlinear least squares problems*, report DMSIA 3/92.
-13. CODE? - Giudici S. (1993), *ABS algorithms for nonlinear least squares*, dissertation, Bergamo.
-14. Spedicato E., Bodon E. (1989), *Numerical behaviour of the implicit QR algorithm in the ABS class for linear
-    least squares*, report DMSIA 89/13 (same title as the 1992 paper in Ricerca Operativa 22).
-15. Reports DMSIA 5/2001, 7/2002 and 26/2001 (Bodon, Luksan, Spedicato), cited by SB04 as the source of its tables.
+**Bergamo** means that the report is in the catalogue of the library of the University of Bergamo (series *Quaderni del Dipartimento
+di Matematica*, "DMSIA", on paper only). The shelf mark is `S UBG IV` followed by year and number, for example `S UBG IV 93.24`. The library
+does not normally make scans, so it is better to ask for a few reports at a time, starting from section 1.
+"Not in the catalogue" means that the list of 450 titles received from the library on 2026-12-22 does not contain the report.
+
+## 1. Needed by open work
+
+| # | Work | Where | What it is for |
+|---|---|---|---|
+| 1 | Abaffy, Spedicato (1989), *ABS Projection Algorithms: Mathematical Techniques for Linear and Nonlinear Algebraic Equations*, Ellis Horwood, Chichester | book: library or second hand | the main source of the theory; generalised symmetric and pseudosymmetric algorithms, issue #54 |
+| 2 | Li, Deng, Wang (1996), *ABS-type methods with ordering strategies for solving nonlinear equations*, DMSIA 12/96 | Bergamo, 96.12 | the published ordering rule, to compare with ours, issue #61 |
+| 3 | Chen, Deng, Spedicato, *Truncated difference ABS-type algorithm for nonlinear systems of equations*, Optim. Methods Softw. (13, 2000, 263-274 according to GS07; 10, 1999, 1-12 according to math/0105056) | Bergamo, 93.21 (report with nearly the same title), or the journal | truncated nonlinear methods, issue #61 |
+| 4 | Deng, Chen (1990), *Truncated nonlinear ABS algorithm and its convergence property*, Computing 45, 169-173 | journal | the same, issue #61 |
+| 5 | Abaffy, Spedicato (1983), *On the symmetric algorithm in the ABS class of direct methods for linear systems*, DMSIA 13/83 | Bergamo, 83.13 | symmetric algorithm, issue #54 |
+| 6 | Abaffy, Spedicato (1987), *Numerical experiments with the symmetric algorithm in the ABS class for linear systems*, Optimization 18, 197-212 | Bergamo, 85.18, or the journal | its experiments, issue #54 |
+| 7 | Abaffy (1988), *Formulation of the conjugate gradient type algorithm of Fridman for indefinite symmetric systems in the subclass of the generalized symmetric ABS algorithms*, DMSIA 3/88 | not in the catalogue | generalised symmetric algorithms, issue #54 |
+
+## 2. To check or complete methods that we already have
+
+| # | Work | Where | What it is for |
+|---|---|---|---|
+| 8 | Giudici, Vespucci (1993), *Numerical behaviour of the implicit QR algorithm in the ABS class for nonlinear least squares problems*, DMSIA 24/93 | Bergamo, 93.24 | experiments on nonlinear least squares. SH92 has none that we can repeat. Probably close to Giudici's dissertation (1993), which would then be less necessary |
+| 9 | Bodon, Luksan, Spedicato (2001), *Numerical performance of ABS codes for nonlinear least squares*, DMSIA 27/2001 | Bergamo, 2001.27 | the same, with the later codes |
+| 10 | Huang Z. (1993), *A class of ABS methods for nonlinear least squares problems*, Ricerca Operativa 26, 67-78, also DMSIA 3/92 | Bergamo, 92.3, or the journal | the class of which SH92 is a member |
+| 11 | Spedicato, Bodon (1992), *Numerical behaviour of the implicit QR algorithm in the ABS class for linear least squares*, Ricerca Operativa 22, 43-55, also DMSIA 13/89 | Bergamo, 89.13, or the journal | experiments with the double reprojection; the code is already found (BOD89) |
+| 12 | Spedicato, Xia, Zhang (1997), *The implicit LX method of the ABS class*, Optim. Methods Softw. 8, 99-110 | journal | original source of our main method; we use it as described in the reviews |
+| 13 | Xia (1995), *ABS reformulation of some versions of the simplex method for linear programming*, DMSIA 10/95; Zhang, Xia (1995), *Application of the implicit LX algorithm to the simplex method*, DMSIA 9/95 | Bergamo, 95.10 and 95.9 | sources of `simplex_lx.hpp`, written from a review |
+| 14 | *Numerical experiments with the simplex method for the LP problem based upon Fletcher's factors update and the ABS implicit LU and LX algorithms*, DMSIA 6/2002 | Bergamo, 2002.6 | experiments to compare with `docs/SIMPLEX_LX.md` |
+| 15 | Bodon, *Numerical experiments on the block implicit LU algorithm*, DMSIA 5/2001; Bodon, Luksan, Spedicato, *Computational experiments with conjugate type ABS algorithms*, DMSIA 26/2001; Spedicato, Bodon, *Numerical experiments of the ABS algorithms with iterative refinement on linear least squares problems*, DMSIA 7/2002 | Bergamo, 2001.5, 2001.26, 2002.7 | sources of the tables of SB04 |
+| 16 | Bodon (1993), *Numerical results on the ABS algorithms for linear systems of equations*, DMSIA 9/93 | Bergamo, 93.9 | the full table of block Huang, which we know only from NATO94 |
+| 17 | Li Z.F. (1996), *Truncated block ABS methods for large linear systems*, DMSIA 26/96, and *On the convergence of truncated ABS algorithms for large linear systems*, DMSIA 29/96; Spedicato, Li (2000), *On some classes of iterative ABS-like methods for large-scale linear systems* | Bergamo, 96.26; 29/96 is not in the catalogue. For the third, Spedicato, Li, *Towards ABS methods for large-scale sparse linear systems*, 98.1, may be similar | convergence conditions missing in `docs/TRUNCATED.md` |
+| 18 | Khorramizadeh, Mahdavi-Amiri (2009), *Integer extended ABS algorithms and possible control of intermediate results for linear Diophantine systems*, 4OR 7, 145-167, [doi:10.1007/s10288-008-0082-8](https://doi.org/10.1007/s10288-008-0082-8) | journal | to confirm that our compact integer form is theirs, and how they limit the growth of the numbers |
+| 19 | Zhao (1991), *ABS algorithms for solving linear inequalities*, DMSIA 21/91; Zhang (1995), *An algorithm for the least Euclidean norm solution of a linear system of inequalities via the Huang ABS algorithm and the Goldfarb-Idnani strategy*, DMSIA 2/95 | Bergamo, 91.21 and 95.2 | cited by EMS01; the second had the idea behind `find_feasible_point` |
+| 20 | Spedicato, Zhao (1992), *On sparse symmetric and positive definite quasi-Newton updates*, DMSIA 2/92; Spedicato, Li (1997), *A class of sparse symmetric quasi-Newton updates with least-change column-correction*, DMSIA 17/97 | Bergamo, 92.2 and 97.17 | related to SZ93, where the way to keep the matrix positive definite does not work well; the second may do better |
+| 21 | Abaffy, Spedicato (1988), *Orthogonally scaled and optimally stable algorithms in the scaled ABS class for linear systems*, DMSIA 8/88 | Bergamo, 88.8 | optimally stable subclass |
+| 22 | Spedicato, Huang Z. (1995), *Optimally stable ABS methods for nonlinear underdetermined systems*, Optim. Methods Softw. 5, 17-26, also DMSIA 20/92 | journal; the report is not in the catalogue | nonlinear systems with fewer equations than unknowns |
+| 23 | Jeney (1996), *Numerical comparison of multistep Quasi-Newton ABS methods with the multistep Broyden method*, Publ. Univ. Miskolc, Series D, 36, 47-54; Galántai, Jeney (1996), *Quasi-Newton ABS methods for solving nonlinear algebraic systems of equations*, JOTA 89, 561-573 | journals | the numbers behind the conclusions of GS07 (`docs/NONLINEAR_MULTISTEP.md`) |
+| 24 | Spedicato, Vespucci (1993), *Variations on the Gram-Schmidt and the Huang algorithms for linear systems: a numerical study*, Applications of Mathematics 2, 81-100 | journal | variants of Huang |
+
+## 3. Historical, or older code
+
+The listings of 1989-2004 are found, so the older ones are less urgent than before.
+
+| # | Work | Where |
+|---|---|---|
+| 25 | Abaffy, Spedicato (1983), *A code for general linear systems*, Monografia di Software Matematico 21, IAC (CNR), Rome. Code | IAC-CNR |
+| 26 | Abaffy, Broyden, Spedicato (1984), *A class of direct methods of quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome. Code | IAC-CNR |
+| 27 | Bodon (1987), *Algoritmi ABS per minimi quadrati ed equazioni nonlineari*, PhD dissertation, University of Genoa. Still the only known listing of the **nonlinear** codes | University of Genoa |
+| 28 | Abaffy (1987), *The description of a package for sparse linear systems using six algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield | University of Hertfordshire |
+| 29 | Galántai (2004), *Projectors and Projection Methods*, Kluwer | book |
+
+## 4. Found
+
+Keys are those of `LITERATURE.md`. None of these files is in the repository.
+
+| Work | Key | Found |
+|---|---|---|
+| Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
+| Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
+| Esmaeili, Mahdavi-Amiri, Spedicato (2001), integer inequalities, Optim. Methods Softw. 16, 179-192 | EMS01 | 2026-12-23 |
+| Golpar-Raboky, Mahdavi-Amiri (2012), Smith normal form, JOTA 152, 75-96 | GRMA12 | 2026-12-23 |
+| Five Bergamo reports with the ABSPACK codes: DMSIA 14/89, 24/2000, 25/2000, 3/2002, 10/2004 | BOD89, BOD00a, BOD00b, BOD02, SB04 | 2026-12-23 |
+| Galántai, Spedicato (2007), survey of nonlinear ABS | GS07 | 2026-12-21 |
+| Abaffy, Broyden, Spedicato (1984), the founding paper, Numer. Math. 45, 361-376 | ABS84 | 2026-12-20 |
+| Abaffy, Spedicato (1990), the scaled class, Ann. Inst. Stat. Math. 42, 187-201 | AS90 | 2026-12-20 |
+| Broyden (1985), stability of Huang's method, JOTA 47, 401-412 | BROY85 | 2026-12 |

@@ -195,4 +195,5 @@ permute the variables. The tables come from parts 6 and 7 of `benchmark_nonlinea
 - If J loses rank the dependent direction is skipped: the solution is not of minimum norm.
 - Possible developments: a sparse version, constraints.
 - `second_order` keeps an n x n matrix and the columns of two sweeps: about twice the memory.
-- To be found: Huang 1992 (report DMSIA 3/92) and Giudici's thesis, for the experiments.
+- To be found, for the experiments: Giudici-Vespucci 1993 (report DMSIA 24/93), Bodon-Luksan-Spedicato 2001 (27/2001) and Huang 1992 (3/92);
+  see `papers/WISHLIST.md`.
