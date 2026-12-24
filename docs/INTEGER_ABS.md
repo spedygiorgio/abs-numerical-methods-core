@@ -1,4 +1,4 @@
-# Integer ABS: Diophantine systems, Hermite form, WZ, ZW and octant factorizations
+# Integer ABS: Diophantine systems, Hermite form, inequalities, WZ, ZW and octant factorizations
 
 Code: `cpp/include/absla/diophantine.hpp`, `interlocking.hpp`, `lattice_reduction.hpp`, `bigint.hpp`.
 Test: `cpp/tests/test_diophantine.cpp`. Experiments: `cpp/examples/benchmark_diophantine.cpp`, full results
@@ -155,11 +155,75 @@ The real factorizations do no pivoting for stability: they are useful when the f
 LU. The integer ones exist only for special matrices (nested blocks of determinant ±1): for a general integer matrix the
 Hermite form is used.
 
+## Integer inequalities and integer linear programming
+
+Code: `cpp/include/absla/integer_inequalities.hpp`. Test: `cpp/tests/test_integer_inequalities.cpp`. Measurements:
+`cpp/examples/benchmark_integer_lp.cpp` and `scripts/integer_lp_vs_highs.py`, output in `docs/results/benchmark_integer_lp.txt`. From C:
+`absp_iinequalities`, `absp_ilp`.
+
+Source: **EMS01**, Esmaeili, Mahdavi-Amiri, Spedicato, *ABS solution of a class of linear integer inequalities and integer LP
+problems*, Optim. Methods Softw. 16 (2001) 179-192. It is the integer form of `explicit_inequalities.hpp` (`LINEAR_INEQUALITIES.md`).
+
+**All the solutions** of `A x <= b`, x integer, with A m x n of full row rank (m <= n). The integer ABS method gives A P = L (Hermite form)
+and a basis N of the integer null space. The values of A x form a lattice, one integer vector out of δ = det L. For each j there
+is an integer vector M_j with A M_j = k_j e_j, so the solutions repeat with period k_j in the slack j:
+
+    { x : A x <= b } = { x_k - M η + Nᵀq :  η >= 0 and q integer },       x_k = the solutions with 0 <= b - A x_k < k   (the "cell")
+
+**Integer linear programming.** For max cᵀx, A x <= b, the objective is unbounded unless c = Aᵀu with u >= 0. Then the best point of the
+cell is optimal for the whole problem: we look for the slacks t >= 0 of least cost uᵀt with b - t in the lattice.
+
+What we do differently from the paper:
+
+| | EMS01 | here |
+|---|---|---|
+| periods k_j | all equal to δ | the smallest possible |
+| points of the cell | δ^(m-1) | prod(k_j) / δ |
+| search | a point of the cell, by direct search | slack by slack, abandoning what is already too expensive; if this takes too long, shortest path in the group Zᵐ / lattice, which has only δ elements (Gomory 1969) |
+| rows with u_j = 0 | searched like the others | left out, δ can only decrease |
+
+Size of the cell, random matrices with elements from -5 to 5 (medians):
+
+| m, n | δ | points, periods of the paper | points, smallest periods |
+|---|---|---|---|
+| 3, 3 | 52 | 10^3.4 | 10^2.6 |
+| 5, 5 | 1493 | 10^12.7 | 10^11.1 |
+| 8, 8 | 975031 | 10^41.9 | 10^39.3 |
+| 6, 9 | 1 | 1 | 1 |
+
+The smallest periods help little when m = n: the cell cannot be listed anyway. With some more unknowns than inequalities δ is
+often 1, the cell is one point and the problem is trivial. Time for the optimum (ms, medians of 21 problems with a bounded objective):
+
+| m, n | elements up to | δ | group | search | default | HiGHS |
+|---|---|---|---|---|---|---|
+| 5, 5 | 5 | 1391 | 0.14 | 0.04 | 0.05 | 13 |
+| 6, 6 | 5 | 14120 | 1.3 | 0.14 | 0.14 | 19 |
+| 7, 7 | 5 | 119008 | 15 | 3.1 | 3.0 | 23 |
+| 8, 8 | 5 | 758741 | 129 | 9.2 | 9.3 | 45 |
+| 9, 9 | 5 | 10008312 | not used | 317, stopped 11 times | 322 | 55 |
+| 10, 12 | 2 | 1 | 0.40 | 0.40 | 0.40 | 900, stopped 4 times |
+| 20, 30 | 1 | 1 | 9.8 | 9.8 | 9.9 | stopped at 2 s 20 times |
+
+* For small problems the time of HiGHS is mostly that of its start and of SciPy: do not read it as a ratio of the methods.
+* **Beyond δ of some millions a branch-and-cut code is better**: with 9 inequalities HiGHS finds the optimum in 55 ms, while our
+  search is stopped after 5 million steps in 11 problems out of 21.
+* When δ is small ours is exact and immediate, while HiGHS struggles with integer variables without bounds.
+* In 9 of the 252 problems HiGHS (SciPy 1.18.1, `mip_rel_gap = 0`) declares optimal a point worse than ours, which satisfies the
+  inequalities exactly. For the three with m = n = 4 an independent enumeration confirms our value.
+* The method is for m <= n only: with x >= 0 among the inequalities, m > n and it does not apply. This excludes most practical
+  integer programs.
+
+Remarks on EMS01:
+
+1. Theorem 3.2 is correct. The text says that the cell has at most δᵐ points, and then that δᵐ is their number; it is δ^(m-1), because the box
+   contains δ^(m-1) periods of the lattice. The test counts them.
+2. Theorem 3.3 (c) says that the optimal solutions are infinitely many. Not if m = n and all the multipliers are positive: then they are finitely many.
+
 ## What is missing
 
 * the scaled version (replacing aᵢ with Aᵀvᵢ): it amounts to applying the method to VᵀAx = Vᵀb, with V integer and
   unimodular;
-* integer inequalities and integer linear programming, which NM01 mentions as a development.
+* integer inequalities with m > n or dependent rows, which is general integer programming.
 
-Since version 2.1 the C interface has `absp_isolve` and `absp_ihermite`, and the Python package `isolve` and `hermite`
+Since version 2.1 the C interface has `absp_isolve` and `absp_ihermite`, since 2.2 `absp_iinequalities` and `absp_ilp`, and the Python package `isolve` and `hermite`
 (`docs/C_API.md`). The WZ, ZW and octant forms remain in C++ only.

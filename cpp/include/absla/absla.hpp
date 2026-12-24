@@ -40,6 +40,7 @@
 //                      them and the direct methods
 //   banded.hpp         banded and tridiagonal systems, implicit LX with a moving window, O(n kl ku) operations
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
+//   sparse_secant.hpp  quasi-Newton updates with sparsity and symmetry, minimisation with a sparse Hessian
 //   incomplete_cholesky.hpp  incomplete L L^T of a sparse matrix, to choose H_1 = M^-1 in krylov.hpp and kkt_sparse.hpp
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
@@ -55,6 +56,7 @@
 //   nonlinear_ls_problems.hpp  More-Garbow-Hillstrom least-squares test problems
 //   bigint.hpp         integers of arbitrary size (no external library), integer matrices
 //   diophantine.hpp    integer ABS: all the integer solutions of A x = b, Hermite normal form
+//   integer_inequalities.hpp  all the integer solutions of A x <= b (m <= n), integer linear programming
 //   smith.hpp          Smith normal form V^T A U = S and the equation x^T B y = b (scaled extended integer ABS)
 //   lattice_reduction.hpp  short bases of integer null spaces (exact LLL)
 //   interlocking.hpp   generalized ABS: WZ, ZW and octant factorizations, real or integer
@@ -84,6 +86,7 @@
 #include "block_huang.hpp"
 #include "implicit_qr.hpp"
 #include "diophantine.hpp"
+#include "integer_inequalities.hpp"
 #include "smith.hpp"
 #include "incremental.hpp"
 #include "interlocking.hpp"
@@ -115,6 +118,7 @@
 #include "simplex_lx.hpp"
 #include "sparse.hpp"
 #include "sparse_lx.hpp"
+#include "sparse_secant.hpp"
 #include "stochastic.hpp"
 #include "subclasses.hpp"
 #include "truncated.hpp"

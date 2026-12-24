@@ -131,4 +131,5 @@ The formulas were read from the text of the PDFs and, for the doubtful points, f
 - Sparse matrices.
 
 Since version 2.1 `solve_linear_inequalities`, with the certificate, is also in C (`absp_dfeasible`) and in Python
-(`feasible`). The explicit solution of ESM04 remains in C++ only.
+(`feasible`). The explicit solution of ESM04 remains in C++ only. Its integer form is
+`absp_iinequalities` and `absp_ilp` (`INTEGER_ABS.md`).

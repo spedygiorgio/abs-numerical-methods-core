@@ -1,0 +1,74 @@
+1. Minimisation.  "gradients" = evaluations of f and its gradient; * = not converged in 1000 iterations
+
+   First matrix: by differences of gradients
+   problem                             n  Hessian                        iterations  gradients   products B p   seconds
+   chained Rosenbrock                100  differences                          279         988           1929     0.002
+                                     100  least change                         815         819           3584     0.014
+                                     100  explicit                             722         726           3481     0.006
+                                     100  explicit, order of the paper        1000*       1004           1338     0.004
+   Broyden tridiagonal, squares     1000  differences                            7          43             29     0.001
+                                    1000  least change                          13          19             81     0.003
+                                    1000  explicit                              13          19             80     0.001
+                                    1000  explicit, order of the paper          42          48            112     0.003
+   Engval 1                         1000  differences                           10          41             24     0.000
+                                    1000  least change                          39          43            158     0.006
+                                    1000  explicit                              55          59            258     0.004
+                                    1000  explicit, order of the paper         283         287            915     0.013
+   Broyden tridiagonal, squares    10000  differences                            7          43             31     0.007
+                                   10000  least change                          13          19             82     0.029
+                                   10000  explicit                              13          19             87     0.015
+                                   10000  explicit, order of the paper          60          66            166     0.047
+   Engval 1                        10000  differences                           11          45             31     0.007
+                                   10000  least change                         136         140            482     0.165
+                                   10000  explicit                             150         154            787     0.104
+                                   10000  explicit, order of the paper          73          77            159     0.035
+   membrane + exponential            900  differences                           11          89            114     0.002
+                                     900  least change                          12          20            130     0.004
+                                     900  explicit                              12          20            128     0.002
+                                     900  explicit, order of the paper          12          20            133     0.002
+   membrane + exponential          10000  differences                           12          97            399     0.044
+                                   10000  least change                          13          21            427     0.061
+                                   10000  explicit                              13          21            427     0.041
+                                   10000  explicit, order of the paper          13          21            427     0.038
+
+   First matrix: the identity
+   problem                             n  Hessian                        iterations  gradients   products B p   seconds
+   chained Rosenbrock                100  least change                         812         813           3634     0.013
+                                     100  explicit                             729         730           3427     0.006
+                                     100  explicit, order of the paper        1000*       1001           2636     0.004
+   Broyden tridiagonal, squares     1000  least change                          29          30            152     0.006
+                                    1000  explicit                              21          22            114     0.002
+                                    1000  explicit, order of the paper        1000*       1001           2124     0.049
+   Engval 1                         1000  least change                          61          62            261     0.009
+                                    1000  explicit                              67          68            280     0.004
+                                    1000  explicit, order of the paper         100         101            266     0.004
+   Broyden tridiagonal, squares    10000  least change                          50          51            313     0.099
+                                   10000  explicit                              99         100            513     0.089
+                                   10000  explicit, order of the paper         100         101            223     0.063
+   Engval 1                        10000  least change                         160         161            660     0.212
+                                   10000  explicit                              61          62            340     0.046
+                                   10000  explicit, order of the paper          82          83            181     0.038
+   membrane + exponential            900  least change                          48          49            351     0.013
+                                     900  explicit                              38          39            322     0.006
+                                     900  explicit, order of the paper         813         814           3217     0.055
+   membrane + exponential          10000  least change                          80          81           1061     0.294
+                                   10000  explicit                              74          75           1244     0.171
+                                   10000  explicit, order of the paper        1000*       1001           3057     0.782
+
+2. Time of one update (ms), random data, best of 5
+
+   pattern                             n     explicit   least change        ratio
+   tridiagonal                     10000         0.95           1.97          2.1
+   21 diagonals                    10000         4.34           7.61          1.8
+   grid, 5 points                  10000         1.14           2.57          2.3
+   grid, 5 points                  90000        17.84          34.10          1.9
+
+3. Positive definite updates: largest element of the new matrix / largest of the old one and of H.
+   Tridiagonal, y = H d with H definite and random, 200 cases per row
+
+        | section 4 of the paper (min_pivot 0.1)       | explicit formula + make_definite            
+      n |     median      largest             definite |     median      largest             definite
+      5 |    9.7e-01      3.6e+05               85/200 |    9.6e-01      2.5e+00              200/200
+     10 |    1.2e+02      1.2e+10               27/200 |    1.1e+00      1.1e+01              200/200
+     20 |    6.5e+09      3.9e+18                1/200 |    1.3e+00      3.3e+00              200/200
+     40 |    3.1e+25      6.6e+36                0/200 |    1.5e+00      3.8e+00              200/200

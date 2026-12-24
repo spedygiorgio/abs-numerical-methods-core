@@ -177,7 +177,9 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `nonlinear_quasi_newton.hpp` | the same safeguards for the quasi-Newton methods (`solve_quasi_newton_robust`): damped step, a new Jacobian only when the updated matrix no longer gives a good step |
 | `nonlinear_difference.hpp` | nonlinear ABS **without derivatives** (`solve_difference_abs`): Schmidt-Hoyer and Jeney classes (N4-N6 of the 2007 survey), n(n+1)/2 differences per sweep, multistep form |
 | `nonlinear_least_squares.hpp` | **nonlinear least squares** min f^T f (`solve_nonlinear_least_squares`): orthogonally scaled ABS sweeps, with Gauss-Newton and Levenberg-Marquardt as the reference variant of the same code. Automatic derivatives in `forward_ad.hpp`, test problems in `nonlinear_ls_problems.hpp`. Results in `docs/NONLINEAR_LEAST_SQUARES.md` |
+| `sparse_secant.hpp` | **quasi-Newton updates with sparsity and symmetry** (Spedicato, Zhao 1993): explicit formula, least change, positive definite correction, and a trust-region minimiser for many unknowns (`minimize_sparse`). Results in `docs/SPARSE_SECANT.md` |
 | `diophantine.hpp`, `lattice_reduction.hpp`, `bigint.hpp` | **integer ABS**: all the integer solutions of `A x = b` (`solve_diophantine`) and Hermite normal form, exact, with built-in arbitrary-precision integers. Results in `docs/INTEGER_ABS.md` |
+| `integer_inequalities.hpp` | **all** the integer solutions of `A x <= b` (m <= n, full rank) and the integer linear program `max c^T x` on that set (Esmaeili, Mahdavi-Amiri, Spedicato 2001), exact. Results in `docs/INTEGER_ABS.md` |
 | `smith.hpp` | **Smith normal form** V^T A U = S of an integer matrix by the scaled extended integer ABS algorithm of Golpar-Raboky and Mahdavi-Amiri (2012), and the quadratic equation x^T B y = b. Results in `docs/SMITH_NORMAL_FORM.md` |
 | `interlocking.hpp` | generalized ABS of Golpar-Raboky and Mahdavi-Amiri: WZ, ZW and octant factorizations, real or integer |
 
@@ -556,10 +558,8 @@ The open work is tracked in the [GitHub issues](https://github.com/spedygiorgio/
 whether it can be done with the material available or what is missing. The main ones:
 
 - GPU versions of the blocked implicit LX and of block Huang ([#41](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/41)): needs a machine with a GPU.
-- Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)), integer inequalities and integer linear
-  programming ([#56](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/56)), quasi-Newton updates with sparsity and symmetry ([#62](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/62)): need papers we do not have.
-- Nonlinear ABS: truncated methods and the published ordering rule ([#61](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/61)); nonlinear least squares checked
-  against the original papers ([#59](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/59)).
+- Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)): needs a book we do not have.
+- Nonlinear ABS: truncated methods and the published ordering rule ([#61](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/61)).
 - The original Fortran codes as a regression reference ([#58](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/58)): needs the permission of the authors.
 - Python and R: the methods added in 2.2 ([Python #6](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/6),
   [R #3](https://github.com/spedygiorgio/abs-numerical-methods-rstat/issues/3)), more ready-made Python packages
