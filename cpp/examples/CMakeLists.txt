@@ -220,3 +220,11 @@ endif()
 # The functions that take one constraint or one equation at a time, through the C interface (level2.hpp)
 add_executable(benchmark_blas_level2 benchmark_blas_level2.cpp)
 target_link_libraries(benchmark_blas_level2 abspack)
+
+# Integer linear programming with m <= n (integer_inequalities.hpp); scripts/integer_lp_vs_highs.py compares it with HiGHS
+add_executable(benchmark_integer_lp benchmark_integer_lp.cpp)
+target_link_libraries(benchmark_integer_lp absla)
+
+# Quasi-Newton updates with sparsity and symmetry (sparse_secant.hpp)
+add_executable(benchmark_sparse_secant benchmark_sparse_secant.cpp)
+target_link_libraries(benchmark_sparse_secant absla)

@@ -1,0 +1,45 @@
+1. Points of the cell, medians of 101 random systems, elements from -5 to 5
+
+   m    n         delta   log10 of the points: periods of the paper   smallest periods
+   2    2            10                                          1.0                0.6
+   3    3            52                                          3.4                2.6
+   4    4           192                                          6.8                5.8
+   5    5          1493                                         12.7               11.1
+   6    6          7004                                         19.2               16.9
+   8    8        975031                                         41.9               39.3
+   4    5             2                                          0.9                0.3
+   6    7             2                                          1.5                0.6
+   6    9             1                                          0.0                0.0
+
+2. Time for the optimum (ms), medians of 21 random problems; the search stops after 5 million steps
+
+   m    n  elements         delta   optimum < real bound   group: time      steps   search: time      steps  stopped   default: time
+   3    3         5            24                  20/21          0.01        144           0.01          9     0/21            0.01
+   4    4         5           300                  21/21          0.04       2400           0.02        105     0/21            0.03
+   5    5         5          1391                  21/21          0.13      13910           0.04        213     0/21            0.06
+   6    6         5         14120                  21/21          1.17     169440           0.17       1519     0/21            0.14
+   7    7         5        119008                  21/21         13.73    1666112           3.05      53913     0/21            3.05
+   8    8         5        758741                  21/21        128.39   12139856           9.06     151365     0/21            9.17
+   9    9         5      10008312                  21/21             -          -         316.26    5000001    11/21          312.93
+   4    4        20         43232                  21/21          2.44     345856           0.16       2991     0/21            0.15
+   5    5         9         33838                  21/21          2.08     338380           0.28       5205     0/21            0.28
+   8    8         3         28334                  21/21          3.61     453344           0.59       7601     0/21            0.60
+  10   12         2             1                   1/21          0.41          0           0.40          1     0/21            0.41
+  20   30         1             1                   0/21          9.81          0           9.77          1     0/21            9.78
+
+HiGHS on the problems of part 2: scripts/integer_lp_vs_highs.py
+HiGHS of scipy 1.18.1, at most 2 s per problem; medians, ms
+
+   m    n  elements   ours      HiGHS   answers of HiGHS
+   3    3         5    0.01      7.37   1 lower, 20 same
+   4    4         5    0.02      8.80   3 lower, 18 same
+   5    5         5    0.05     12.67   21 same
+   6    6         5    0.13     18.66   1 lower, 20 same
+   7    7         5    3.01     22.90   1 lower, 20 same
+   8    8         5    9.13     44.71   21 same
+   9    9         5  316.33     55.28   1 lower, 11 optimal where ours stopped, 9 same
+   4    4        20    0.15     13.67   2 lower, 19 same
+   5    5         9    0.28     15.58   21 same
+   8    8         3    0.55     24.08   21 same
+  10   12         2    0.40    904.60   17 same, 4 stopped
+  20   30         1    9.78   2257.46   1 same, 20 stopped

@@ -1,4 +1,4 @@
-use crate::{check, ffi, require, Matrix, Result};
+use crate::{check, ffi, require, Error, Matrix, Result};
 use std::os::raw::c_char;
 use std::ptr::{null_mut, NonNull};
 
@@ -138,5 +138,123 @@ pub fn hermite(a: &Matrix<i64>) -> Result<Hermite> {
         let (l, u) = (Integers::from_raw(l), Integers::from_raw(u));
         pivots.truncate(rank as usize);
         Ok(Hermite { l: l?, u: u?, pivot_rows: pivots.into_iter().map(|i| i as usize).collect() })
+    }
+}
+
+/// All the integer solutions of `A x <= b`: each is written in exactly one way as `X_k - M eta + N q`, with `X_k` a column of `points`,
+/// `eta >= 0` and `q` integer vectors.
+#[derive(Debug)]
+pub struct IntegerInequalities {
+    /// n x K, the solutions with the smallest slacks; only one of them if they are more than `max_points`.
+    pub points: Integers,
+    /// False if `points` contains only one of the K solutions.
+    pub complete: bool,
+    /// n x m: `A M` is diagonal and positive.
+    pub steps: Integers,
+    /// A basis of the integer null space, n x (n - m).
+    pub null: Integers,
+}
+/// Solves `A x <= b` in integers, exactly, when the rows of `A` are linearly independent (Esmaeili, Mahdavi-Amiri, Spedicato 2001).
+/// There is always a solution.  Fails with `DependentRows`.
+pub fn integer_inequalities(a: &Matrix<i64>, b: &[i64], max_points: usize) -> Result<IntegerInequalities> {
+    require(b.len() == a.rows(), "b must have one element for each row of A")?;
+    let (mut x, mut steps, mut null, mut complete) = (null_mut(), null_mut(), null_mut(), 0);
+    // SAFETY: sizes checked above.
+    unsafe {
+        check(ffi::absp_iinequalities(
+            a.rows() as i64,
+            a.cols() as i64,
+            a.as_slice().as_ptr(),
+            a.ld(),
+            b.as_ptr(),
+            0,
+            max_points.min(i64::MAX as usize) as i64,
+            &mut x,
+            &mut steps,
+            &mut null,
+            &mut complete,
+        ))?;
+        // All three are taken before the first `?`, so that none is lost.
+        let (x, steps, null) = (Integers::from_raw(x), Integers::from_raw(steps), Integers::from_raw(null));
+        Ok(IntegerInequalities { points: x?, complete: complete != 0, steps: steps?, null: null? })
+    }
+}
+
+/// Result of [`integer_program`].  The objective and its bound are 1 x 1.
+#[derive(Debug)]
+pub enum IntegerProgram {
+    /// The minimum.
+    Optimal {
+        /// The point, n x 1.
+        x: Integers,
+        /// `c'x`.
+        value: Integers,
+        /// The minimum without the condition that x is integer, rounded up.
+        bound: Integers,
+    },
+    /// The work allowed ended: `x` satisfies the inequalities, but may not be the best.
+    Stopped {
+        /// The best point found, n x 1.
+        x: Integers,
+        /// `c'x`.
+        value: Integers,
+        /// No solution has a smaller `c'x`.
+        bound: Integers,
+    },
+    /// `x + k ray` satisfies the inequalities for every integer `k >= 0`, and `c'ray < 0`.
+    Unbounded {
+        /// A solution of the inequalities, n x 1.
+        x: Integers,
+        /// The direction, n x 1.
+        ray: Integers,
+    },
+}
+/// Minimises `c'x` subject to `A x <= b`, x integer without sign, exactly, when the rows of `A` are linearly independent.
+/// `max_steps = 0` is a default that is enough for `|det A|` up to 2 millions (`abspack.h` says more).  Fails with `DependentRows`.
+///
+/// ```
+/// use abspack::{integer_program, IntegerProgram, Matrix};
+/// // maximise x + y with 2 x <= 3, 2 y <= 5
+/// let r = integer_program(&[-1, -1], &Matrix::from_rows(&[[2i64, 0], [0, 2]]), &[3, 5], 0)?;
+/// let IntegerProgram::Optimal { x, .. } = r else { panic!() };
+/// assert_eq!(x.to_i64().unwrap().as_slice(), [1, 2]);
+/// # Ok::<(), abspack::Error>(())
+/// ```
+pub fn integer_program(c: &[i64], a: &Matrix<i64>, b: &[i64], max_steps: usize) -> Result<IntegerProgram> {
+    require(b.len() == a.rows(), "b must have one element for each row of A")?;
+    require(c.len() == a.cols(), "c must have one element for each column of A")?;
+    let (mut x, mut value, mut ray, mut bound) = (null_mut(), null_mut(), null_mut(), null_mut());
+    // SAFETY: sizes checked above.  With status 0, 3 and 8 the library returns the objects that are read here.
+    unsafe {
+        let status = ffi::absp_ilp(
+            a.rows() as i64,
+            a.cols() as i64,
+            c.as_ptr(),
+            a.as_slice().as_ptr(),
+            a.ld(),
+            b.as_ptr(),
+            max_steps.min(i64::MAX as usize) as i64,
+            &mut x,
+            &mut value,
+            &mut ray,
+            &mut bound,
+        );
+        match status {
+            0 | 3 => {
+                let (x, value, bound) = (Integers::from_raw(x), Integers::from_raw(value), Integers::from_raw(bound));
+                let (x, value, bound) = (x?, value?, bound?);
+                Ok(if status == 0 {
+                    IntegerProgram::Optimal { x, value, bound }
+                } else {
+                    IntegerProgram::Stopped { x, value, bound }
+                })
+            }
+            8 => {
+                let (x, value, ray) = (Integers::from_raw(x), Integers::from_raw(value), Integers::from_raw(ray));
+                drop(value);
+                Ok(IntegerProgram::Unbounded { x: x?, ray: ray? })
+            }
+            _ => Err(Error::from_status(status)),
+        }
     }
 }

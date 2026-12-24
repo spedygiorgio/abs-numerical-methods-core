@@ -273,3 +273,61 @@ fn impossible_sizes() {
     let a = Matrix::<i64>::from_columns(0, 1 << 32, vec![]);
     assert_eq!(hermite(&a).unwrap_err().kind, ErrorKind::NoMemory);
 }
+
+#[test]
+fn integer_inequalities_and_programs() {
+    let a = Matrix::from_rows(&[[6i64, 10, 15], [1, 0, 3]]);
+    let s = integer_inequalities(&a, &[7, 4], 100).unwrap();
+    let (x, m, z) = (s.points.to_i64().unwrap(), s.steps.to_i64().unwrap(), s.null.to_i64().unwrap());
+    let row = |i: usize, v: &Matrix<i64>, k: usize| (0..3).map(|j| a[(i, j)] * v[(j, k)]).sum::<i64>();
+    assert!(s.complete && x.cols() > 0 && (m.cols(), z.cols()) == (2, 1));
+    for k in 0..x.cols() {
+        assert!(row(0, &x, k) <= 7 && row(1, &x, k) <= 4);
+    }
+    assert!(row(0, &m, 0) > 0 && row(0, &m, 1) == 0 && row(1, &m, 0) == 0 && row(1, &m, 1) > 0);
+    assert!(row(0, &z, 0) == 0 && row(1, &z, 0) == 0);
+
+    let IntegerProgram::Optimal { x, value, bound } = integer_program(&[-7, -10, -18], &a, &[7, 4], 0).unwrap() else { panic!() };
+    let x = x.to_i64().unwrap();
+    assert_eq!((row(0, &x, 0), row(1, &x, 0)), (7, 4));
+    assert_eq!((value.digits(0, 0).as_str(), bound.digits(0, 0).as_str()), ("-11", "-11"));
+    let IntegerProgram::Unbounded { ray, .. } = integer_program(&[1, 0, 0], &a, &[7, 4], 0).unwrap() else { panic!() };
+    assert!(ray.to_i64().unwrap()[(0, 0)] < 0);
+    let big = Matrix::from_rows(&[[1000003i64, 1], [0, 999983]]);
+    assert!(matches!(integer_program(&[-1000003, -999984], &big, &[7, 4], 1).unwrap(), IntegerProgram::Stopped { .. }));
+    let same = Matrix::from_rows(&[[1i64, 2], [2, 4]]);
+    assert_eq!(integer_program(&[1, 2], &same, &[1, 1], 0).unwrap_err().kind, ErrorKind::DependentRows);
+    assert_eq!(integer_inequalities(&same, &[1, 1], 1).unwrap_err().kind, ErrorKind::DependentRows);
+    assert_eq!(integer_program(&[1], &same, &[1, 1], 0).unwrap_err().kind, ErrorKind::InvalidArgument);
+}
+
+#[test]
+fn sparse_quasi_newton() {
+    let entries = [(0, 0, 1.0), (0, 1, 0.0), (1, 0, 0.0), (1, 1, 1.0), (1, 2, 2.0), (2, 1, 2.0), (2, 2, 1.0)];
+    let b = Sparse::from_triplets(3, 3, &entries).unwrap();
+    let (d, y) = ([1.0, 0.0, -2.0], [1.0, 1.0, -1.0]);
+    for method in [Secant::Explicit, Secant::LeastChange, Secant::General, Secant::Definite] {
+        assert!(distance(&b.secant(method, None, &d, &y).unwrap().times(&d), &y) < 1e-14);
+    }
+    // the element (1, 0) = (0, 1) must stay zero
+    let fixed = [false, true, true, false, false, false, false];
+    let c = b.secant(Secant::Explicit, Some(&fixed), &d, &y).unwrap();
+    assert!(c.times(&[0.0, 1.0, 0.0])[0] == 0.0 && distance(&c.times(&d), &y) < 1e-14);
+    let diagonal = Sparse::from_triplets(2, 2, &[(0, 0, 1.0), (1, 1, 1.0)]).unwrap();
+    let kind = |method, d: &[f64], y: &[f64]| diagonal.secant(method, None, d, y).unwrap_err().kind;
+    assert_eq!(kind(Secant::General, &[1.0, 0.0], &[1.0, 1.0]), ErrorKind::Incompatible);
+    assert_eq!(kind(Secant::Definite, &[1.0, 1.0], &[1.0, -3.0]), ErrorKind::NotPositiveDefinite);
+    assert_eq!(kind(Secant::General, &[1.0], &[1.0, 1.0]), ErrorKind::InvalidArgument);
+
+    let f = |x: &[f64], g: &mut [f64]| {
+        g.copy_from_slice(&[2.0 * (x[0] - 1.0), 20.0 * (x[1] + 2.0)]);
+        (x[0] - 1.0).powi(2) + 10.0 * (x[1] + 2.0).powi(2)
+    };
+    for hessian in [Hessian::Explicit, Hessian::LeastChange, Hessian::Differences] {
+        let r = minimize_sparse(f, &diagonal, &[0.0, 0.0], hessian, 0.0, 0).unwrap();
+        assert!(distance(&r.x, &[1.0, -2.0]) < 1e-5 && r.evaluations > 0);
+    }
+    let caught =
+        std::panic::catch_unwind(|| minimize_sparse(|_, _| panic!("mine"), &diagonal, &[0.0; 2], Hessian::Explicit, 0.0, 0));
+    assert!(caught.is_err());
+}

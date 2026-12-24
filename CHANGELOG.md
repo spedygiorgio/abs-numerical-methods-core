@@ -9,7 +9,7 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 The C interface of 2.1.0 is unchanged, with one exception: for problems without a solution `absp_dlp` now returns 1 or 8, where it
 returned "not converged" (see "Additions").
 
-**C interface**, 19 new functions. Seven give methods that so far existed only in C++, twelve other types of number
+**C interface**, 23 new functions. Eleven give new methods or methods that so far existed only in C++, twelve other types of number
 
 * `absp_dsparse_solve`: sparse systems of any shape and rank, by the implicit LX algorithm. The solution is checked in all the
   equations and, if rounding errors were too large, computed again with a safer choice of the pivots.
@@ -19,6 +19,11 @@ returned "not converged" (see "Additions").
 * `absp_dnonlinear`: systems of nonlinear equations.
 * `absp_dnonlinear_lstsq`: nonlinear least squares.
 * `absp_dminimize`: minimum of a general smooth function under linear equations and inequalities.
+* `absp_dsparse_secant`: quasi-Newton update of a sparse matrix, symmetric or not, positive definite if wanted.
+* `absp_dsparse_minimize`: minimum of a function of many unknowns whose Hessian is sparse.
+* `absp_iinequalities`, `absp_ilp`: all the integer solutions of `A x <= b`, and integer linear programming, exact, with at most as many
+  inequalities as unknowns. New status code 9, `ABSP_DEPENDENT_ROWS`: the rows of `A` are linearly dependent.
+* `absp_dnonlinear_lstsq`: also the method of Spedicato and Huang (1992), `ABSP_NLS_COLUMNS`.
 * `absp_ssolve`, `absp_sminnorm`, `absp_slstsq`, `absp_snullspace` in single precision, and the same with `c` (single complex) and `z`
   (double complex).
 * New status code 7, `ABSP_STOPPED`: a function supplied by the caller asked to stop.
@@ -57,6 +62,11 @@ returned "not converged" (see "Additions").
 
 **`absla` headers**
 
+* `sparse_secant.hpp`: quasi-Newton updates with sparsity and symmetry (Spedicato and Zhao 1993), with an order of the rows that finds a
+  solution whenever one exists, and `minimize_sparse` (`docs/SPARSE_SECANT.md`).
+* `integer_inequalities.hpp`: integer inequalities and integer linear programming with m <= n (Esmaeili, Mahdavi-Amiri and Spedicato
+  2001; `docs/INTEGER_ABS.md`).
+* `nonlinear_least_squares.hpp`: `LsSweep::Columns` checked against the algorithm QR-LSQ of Spedicato and Huang (1992): the same iterates.
 * `smith.hpp`: Smith normal form of an integer matrix by the scaled extended integer ABS algorithm (Golpar-Raboky and
   Mahdavi-Amiri 2012), and integer solutions of x^T B y = b. The conjecture on which the paper's Algorithm 5 rests is false
   in about 4 cases in 10,000: the result is checked and computed in another way when needed (`docs/SMITH_NORMAL_FORM.md`).

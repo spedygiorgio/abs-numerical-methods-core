@@ -96,7 +96,8 @@ Later extensions:
 - random right-hand side `A xi = eta` [HDX09]: DONE (`stochastic.hpp`, `docs/STOCHASTIC.md`), any covariance and a
   random starting point; a random matrix A is a different problem, not covered
 - integer (Diophantine) ABS with Rosser's algorithm, exact arithmetic [NM01, GRM21, CEJOR10 §12]:
-  DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); Smith form DONE (`smith.hpp`, `docs/SMITH_NORMAL_FORM.md`); to do: integer inequalities
+  DONE (`diophantine.hpp`, `interlocking.hpp`, `docs/INTEGER_ABS.md`); Smith form DONE (`smith.hpp`, `docs/SMITH_NORMAL_FORM.md`);
+  integer inequalities and integer LP with m <= n [EMS01] DONE (`integer_inequalities.hpp`)
 - linear inequalities: ABS-MPVT [MCM07] and explicit solution for m <= n [ESM04] done
   (`docs/LINEAR_INEQUALITIES.md`); Huang + Goldfarb-Idnani [Zhang95]: `find_feasible_point`, done
 - nonlinear ABS class (Brown-Brent, Gay-Brown as members) [NM87]; ABS for nonlinear
@@ -105,13 +106,13 @@ Later extensions:
   `nonlinear_difference.hpp`, `docs/NONLINEAR_ROBUST.md`); the same safeguards for quasi-Newton:
   DONE (`nonlinear_quasi_newton.hpp`)
 - nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
-  (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition because
-  Huang 1992 and Spedicato-Huang 1992 are not available
+  (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition and then
+  confirmed by Spedicato-Huang 1992 [SH92]; Huang 1992 is not available
 - feasible-direction methods (implicit LU = Wolfe reduced gradient, Huang = Rosen, Xia =
   Goldfarb-Idnani) with row deletion for active sets: done (`feasible_direction.hpp`,
   `docs/XIA_FEASIBLE_DIRECTIONS.md`); simplex via implicit LX: done
-  (`simplex_lx.hpp`, `docs/SIMPLEX_LX.md`); to do: quasi-Newton general solutions
-  with sparsity and symmetry [NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15] ([#62](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/62))
+  (`simplex_lx.hpp`, `docs/SIMPLEX_LX.md`); quasi-Newton general solutions
+  with sparsity and symmetry [SZ93, NATO94 §7-9, JCAM00 §5-9, CEJOR10 §13-15]: done (`sparse_secant.hpp`, `docs/SPARSE_SECANT.md`)
 
 ## 4. Phases
 

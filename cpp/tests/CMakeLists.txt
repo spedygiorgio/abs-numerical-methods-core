@@ -33,6 +33,8 @@ foreach(name
     test_optimal_scaling
     test_stochastic
     test_diophantine
+    test_integer_inequalities   # Esmaeili, Mahdavi-Amiri and Spedicato 2001
+    test_sparse_secant          # Spedicato and Zhao 1993
     test_smith   # Smith normal form, Golpar-Raboky and Mahdavi-Amiri 2012
     test_xia
     test_qp

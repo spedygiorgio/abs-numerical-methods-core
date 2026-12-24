@@ -2,7 +2,7 @@
 use crate::nonlinear::Guard;
 use crate::{check, ffi, require, Error, Kkt, Result, Solution, Tolerances};
 use std::os::raw::{c_int, c_void};
-use std::ptr::null_mut;
+use std::ptr::{null, null_mut};
 
 /// A sparse matrix by rows (CSR), counting from 0.
 #[derive(Clone, Debug, PartialEq)]
@@ -148,6 +148,53 @@ impl Sparse {
             Err(e) => Err(e.with_best(p)),
         }
     }
+    /// Quasi-Newton update: a matrix `B` with the same pattern as this one and `B d = y`.  The stored elements may change, also
+    /// those equal to zero, except where `fixed` (in the order of `val`) is true; the others stay zero.  The symmetric methods
+    /// need both triangles, equal, and satisfy the equation whenever it is possible if the diagonal is stored and free.
+    ///
+    /// Fails with `Incompatible` if a row cannot satisfy its equation, `NotPositiveDefinite` if [`Secant::Definite`] finds no
+    /// matrix (there is none if `d'y <= 0`), `InvalidArgument` also if an entry is repeated.
+    pub fn secant(&self, method: Secant, fixed: Option<&[bool]>, d: &[f64], y: &[f64]) -> Result<Sparse> {
+        require(d.len() == self.cols && y.len() == self.rows, "d and y must have the sizes of the matrix")?;
+        require(fixed.map_or(true, |f| f.len() == self.val.len()), "fixed must have one element for each entry")?;
+        let fixed: Option<Vec<c_int>> = fixed.map(|f| f.iter().map(|&t| t as c_int).collect());
+        let mut new = self.clone();
+        // SAFETY: the arrays were checked by new(), the other sizes above.
+        let status = unsafe {
+            ffi::absp_dsparse_secant(
+                method as c_int,
+                self.rows as i64,
+                self.cols as i64,
+                self.row_ptr.as_ptr(),
+                self.col.as_ptr(),
+                self.val.as_ptr(),
+                fixed.as_ref().map_or(null(), |f| f.as_ptr()),
+                d.as_ptr(),
+                y.as_ptr(),
+                new.val.as_mut_ptr(),
+                null_mut(),
+            )
+        };
+        check(status)?;
+        Ok(new)
+    }
+    pub(crate) fn pattern(&self) -> (&[i64], &[i64]) {
+        (&self.row_ptr, &self.col)
+    }
+}
+
+/// Methods of [`Sparse::secant`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Secant {
+    /// Symmetric, one row after the other by an explicit formula (Spedicato, Zhao 1993).
+    #[default]
+    Explicit = 0,
+    /// Symmetric, the nearest to the old matrix (Marwil, Toint).
+    LeastChange = 1,
+    /// Not symmetric, any shape (Schubert).
+    General = 2,
+    /// Symmetric positive definite.
+    Definite = 3,
 }
 
 /// The iterative methods.  The ABS forms are equal in exact arithmetic, lose less accuracy on ill-conditioned problems, and store

@@ -141,6 +141,34 @@ void test_nan() {
     check(!absla::incomplete_cholesky(S, few).ok, "NaN: incomplete Cholesky");
 }
 
+// Data near the limits of double precision in the sparse updates, and extreme integers.
+void test_extreme_updates() {
+    const absp_int ptr[4] = {0, 2, 5, 7}, col[7] = {0, 1, 0, 1, 2, 1, 2};
+    double out[7];
+    bool ok = true;
+    for (double size : {1e-320, 1e-300, 1.0, 1e300, 1.7e308})
+        for (double step : {0.0, 1e-320, 1e-300, 1.0, 1e300, 1.7e308})
+            for (double change : {0.0, 1e-320, 1.0, 1.7e308})
+                for (int method = ABSP_SECANT_EXPLICIT; method <= ABSP_SECANT_DEFINITE; ++method) {
+                    const double val[7] = {size, size, size, -size, 0, 0, size}, d[3] = {step, 0, -step}, y[3] = {change, change, 1};
+                    const int status = absp_dsparse_secant(method, 3, 3, ptr, col, val, nullptr, d, y, out, nullptr);
+                    ok = ok && (status == ABSP_OK || status == ABSP_INCOMPATIBLE || status == ABSP_NOT_POSITIVE_DEFINITE ||
+                                status == ABSP_NOT_CONVERGED);
+                }
+    check(ok, "sparse secant: numbers near the limits of double precision");
+    const int64_t low = std::numeric_limits<int64_t>::min(), high = std::numeric_limits<int64_t>::max();
+    ok = true;
+    for (int64_t a : {low, high, int64_t(1)})
+        for (int64_t c : {low, high, int64_t(0)}) {
+            const int64_t A[4] = {a, 3, high, low}, b[2] = {low, high}, w[2] = {c, high};
+            absp_integers *x = nullptr, *ray = nullptr;
+            const int status = absp_ilp(2, 2, w, A, 2, b, 1000, &x, nullptr, &ray, nullptr);
+            ok = ok && (status == ABSP_OK || status == ABSP_UNBOUNDED || status == ABSP_NOT_CONVERGED || status == ABSP_DEPENDENT_ROWS);
+            absp_integers_free(x), absp_integers_free(ray);
+        }
+    check(ok, "integer programming: the largest 64-bit numbers");
+}
+
 void test_negative_tolerance() {
     // A zero row with a negative tolerance (which elsewhere means "choose it"): there is no pivot.
     absla::BandMatrix B(3, 3, 1, 1);
@@ -236,6 +264,37 @@ void test_out_of_memory() {
         absp_integers_free(L), absp_integers_free(U);
         return status;
     });
+    const int64_t rhs[2] = {7, 5}, cost[3] = {-2, -4, 0}, T[6] = {2, 0, 1, 3, 0, 0};
+    out_of_memory("absp_iinequalities", [&] {
+        absp_integers *X = nullptr, *M = nullptr, *N = nullptr;
+        const int status = absp_iinequalities(2, 3, K, 2, rhs, 0, 1000, &X, &M, &N, nullptr);
+        absp_integers_free(X), absp_integers_free(M), absp_integers_free(N);
+        return status;
+    });
+    for (const absp_int steps : {0, 60})                          // by the group, by the search
+        out_of_memory("absp_ilp", [&] {
+            absp_integers *X = nullptr, *value = nullptr, *bound = nullptr;
+            const int64_t D[6] = {9, 0, 0, 11, 0, 0}, w[3] = {-9, -22, 0};
+            const int status = steps ? absp_ilp(2, 3, w, D, 2, rhs, steps, &X, &value, nullptr, &bound)
+                                     : absp_ilp(2, 3, cost, T, 2, rhs, 0, &X, &value, nullptr, &bound);
+            absp_integers_free(X), absp_integers_free(value), absp_integers_free(bound);
+            return status;
+        });
+    const absp_int ptr[4] = {0, 2, 5, 7}, col[7] = {0, 1, 0, 1, 2, 1, 2};
+    const double val[7] = {1, 2, 2, -1, 1, 1, 1}, d[3] = {1, 2, 3}, change[3] = {1, 1, 1};
+    for (int method = ABSP_SECANT_EXPLICIT; method <= ABSP_SECANT_DEFINITE; ++method)
+        out_of_memory("absp_dsparse_secant", [&] {
+            return absp_dsparse_secant(method, 3, 3, ptr, col, val, nullptr, d, change, x.data(), nullptr);
+        });
+    const auto bowl = [](const double* p, double* f, double* g, void*) {
+        *f = 0;
+        for (int i = 0; i < 3; ++i) *f += p[i] * p[i] * (i + 1), g[i] = 2 * p[i] * (i + 1);
+        return 0;
+    };
+    for (int method : {ABSP_SECANT_EXPLICIT, ABSP_SECANT_LEAST_CHANGE, ABSP_HESSIAN_DIFFERENCES})
+        out_of_memory("absp_dsparse_minimize", [&] {
+            return absp_dsparse_minimize(method, 3, ptr, col, bowl, nullptr, d, 0, 0, x.data(), nullptr, nullptr, nullptr, nullptr);
+        });
 
     // Streams keep their arrays between two calls: after an interrupted change they must refuse to be used.
     bool refused = true;
@@ -269,6 +328,7 @@ int main() {
     test_empty_stream();
     test_impossible_sizes();
     test_nan();
+    test_extreme_updates();
     test_negative_tolerance();
     test_wrong_files();
     test_out_of_memory();

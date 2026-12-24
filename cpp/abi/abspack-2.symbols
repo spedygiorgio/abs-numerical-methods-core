@@ -18,6 +18,8 @@ absp_dqp
 absp_dsolve
 absp_dsparse_kkt
 absp_dsparse_krylov
+absp_dsparse_minimize
+absp_dsparse_secant
 absp_dsparse_solve
 absp_dstochastic
 absp_dstream_add
@@ -29,6 +31,8 @@ absp_dstream_remove
 absp_dstream_set_rhs
 absp_dstream_solution
 absp_ihermite
+absp_iinequalities
+absp_ilp
 absp_integers_free
 absp_integers_get
 absp_integers_size

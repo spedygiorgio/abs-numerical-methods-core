@@ -10,6 +10,7 @@
 //  7. Cost: number of directional derivatives and evaluations per sweep.
 //  8. More-Garbow-Hillstrom problems: the damped variants reach the published minima.
 //  9. Dependent columns, finite differences, m < n, wrong input.
+// 10. Algorithm QR-LSQ of Spedicato and Huang (1992), written as printed, gives "Columns", with the stated convergence.
 #include "testing.hpp"
 
 using namespace absla;
@@ -64,6 +65,31 @@ static double spectral_radius(const Matrix& K) {
         power *= 2;
     }
     return std::exp(logscale + std::log(std::max(norm(M.data.data(), M.data.size()), 1e-300)) / power);
+}
+
+// One iteration of Algorithm QR-LSQ as printed in Spedicato and Huang (1992), section 2: classical Gram-Schmidt, formulas
+// (2.1)-(2.3).  `orthogonality` receives the largest cosine between two vectors v (Property 2.1).
+static Vector qr_lsq_iteration(const LeastSquaresProblem& P, Vector y, double* orthogonality = nullptr) {
+    std::vector<Vector> p, v;
+    Vector f(P.m), a(P.m);
+    for (std::size_t j = 0; j < P.n; ++j) {
+        P.jvp(y, unit(P.n, j), a);                         // a_j(y_j)
+        Vector pj = unit(P.n, j), vj = a;
+        for (std::size_t i = 0; i < j; ++i) {
+            const double c = dot(v[i], a) / dot(v[i], v[i]);
+            for (std::size_t k = 0; k < P.n; ++k) pj[k] -= c * p[i][k];
+            for (std::size_t k = 0; k < P.m; ++k) vj[k] -= c * v[i][k];
+        }
+        if (orthogonality)
+            for (const Vector& vi : v)
+                *orthogonality = std::max(*orthogonality, std::fabs(dot(vi, vj)) / (norm(vi) * norm(vj)));
+        P.f(y, f);
+        const double alpha = dot(vj, f) / dot(vj, vj);
+        for (std::size_t k = 0; k < P.n; ++k) y[k] -= alpha * pj[k];
+        p.push_back(pj);
+        v.push_back(vj);
+    }
+    return y;
 }
 
 int main() {
@@ -388,5 +414,58 @@ int main() {
         const auto r = solve_nonlinear_least_squares(Q, {0.1, -0.05, 0.07}, o);
         check(std::fabs(r.F - 1.0) < 1e-10 && r.stats.corrected > 0, "S learnt from finite differences");
     }
+    // ---- 10. the algorithm of the 1992 paper ----------------------------------------------------------
+    {
+        // f_i = exp(-t_i x_0) + x_1 t_i + x_2^2 - data;  `noise` makes the residual at the minimum different from zero.
+        const auto fit = [](double noise) {
+            return make_least_squares_problem(12, 3, [noise](const auto* x, auto* r) {
+                using std::exp;
+                for (int i = 0; i < 12; ++i) {
+                    const double t = 0.25 * i, data = std::exp(-1.3 * t) + 0.4 * t + 0.81 + noise * std::cos(5.0 * i);
+                    r[i] = exp(x[0] * (-t)) + x[1] * t + x[2] * x[2] - data;
+                }
+            });
+        };
+        double worst = 0.0, orthogonality = 0.0;
+        for (const double noise : {0.0, 0.1}) {
+            const LeastSquaresProblem P = fit(noise);
+            Vector x{1.0, 0.6, 1.1};
+            for (int k = 0; k < 6; ++k) {
+                const Vector ours = one_sweep(P, x, LsSweep::Columns);
+                x = qr_lsq_iteration(P, x, &orthogonality);
+                worst = std::max(worst, max_abs_diff(ours, x));
+            }
+        }
+        check(worst < 1e-12, "QR-LSQ of Spedicato-Huang 1992 = ABS columns, iterate by iterate, " + num(worst));
+        check(orthogonality < 1e-10, "  Property 2.1: orthogonal v, " + num(orthogonality));
+
+        // Corollary 3.2: zero residual, |e_{k+1}| <= C |e_k|^2.   Corollary 3.1: small residual, |e_{k+1}| <= c |e_k| with c < 1.
+        const Vector exact{1.3, 0.4, 0.9};
+        const auto error = [](const Vector& a, const Vector& b) { return max_abs_diff(a, b); };
+        Vector x{1.25, 0.45, 0.95};
+        double C = 0.0, e = error(x, exact);
+        const LeastSquaresProblem P0 = fit(0.0);
+        while (e > 1e-7) {
+            x = qr_lsq_iteration(P0, x);
+            C = std::max(C, error(x, exact) / (e * e));
+            e = error(x, exact);
+        }
+        // The error falls from 5e-2 to 1e-7: with linear convergence this ratio would grow to 1e6.
+        check(C < 100, "  Corollary 3.2: quadratic convergence, constant " + num(C));
+        const LeastSquaresProblem P1 = fit(0.1);
+        Vector limit = x;
+        for (int k = 0; k < 200; ++k) limit = qr_lsq_iteration(P1, limit);
+        x = limit;
+        for (double& t : x) t += 1e-3;
+        double slowest = 0.0, last = 0.0;
+        for (int k = 0; k < 6 && error(x, limit) > 1e-11; ++k) {
+            const double before = error(x, limit);
+            x = qr_lsq_iteration(P1, x);
+            last = error(x, limit) / before;
+            slowest = std::max(slowest, last);
+        }
+        check(slowest < 0.9 && last > 1e-4, "  Corollary 3.1: linear convergence, factor " + num(last));
+    }
+
     return finish();
 }

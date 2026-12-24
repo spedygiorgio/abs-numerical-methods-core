@@ -1,5 +1,5 @@
 // Nonlinear equations and least squares, and the care needed by the functions of the caller.
-use crate::{ffi, require, Constraints, Error, Result};
+use crate::{ffi, require, Constraints, Error, Result, Sparse};
 use std::any::Any;
 use std::os::raw::{c_int, c_void};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
@@ -306,4 +306,85 @@ pub fn minimize_with_gradient(
     mut f: impl FnMut(&[f64], &mut [f64]) -> f64, constraints: Constraints<'_>, x0: &[f64], tol: f64, max_iter: usize,
 ) -> Result<Minimum> {
     minimum(&mut f, true, constraints, x0, tol, max_iter)
+}
+
+/// How [`minimize_sparse`] approximates the Hessian.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Hessian {
+    /// Quasi-Newton, explicit formula (recommended): one gradient per iteration.
+    #[default]
+    Explicit = 0,
+    /// Quasi-Newton, the matrix nearest to the previous one.
+    LeastChange = 1,
+    /// Differences of gradients at each iteration: fewer iterations, more gradients.
+    Differences = 4,
+}
+/// Result of [`minimize_sparse`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct SparseMinimum {
+    /// The point found, usually a local minimum.
+    pub x: Vec<f64>,
+    /// `f(x)`.
+    pub value: f64,
+    /// The gradient at `x`.
+    pub gradient: Vec<f64>,
+    /// Iterations.
+    pub iterations: usize,
+    /// Calls of the function.
+    pub evaluations: usize,
+}
+/// Minimises a smooth function of many unknowns, without constraints, whose Hessian can be different from zero only in the entries of
+/// `pattern` (both triangles; the values do not matter, a missing diagonal is added).  `f(x, gradient)` returns the value and writes the
+/// gradient.  `tol = 0` means 1e-7, relative to the first gradient if that is larger than 1; `max_iter = 0` means 1000.
+///
+/// ```
+/// use abspack::{minimize_sparse, Hessian, Sparse};
+/// // sum of (x_i - 1)^4 + (x_i - x_{i+1})^2
+/// let n = 50;
+/// let neighbours: Vec<_> = (1..n).flat_map(|i| [(i, i - 1, 1.0), (i - 1, i, 1.0)]).collect();
+/// let f = |x: &[f64], g: &mut [f64]| {
+///     let mut value = 0.0;
+///     for i in 0..n { value += (x[i] - 1.0).powi(4); g[i] = 4.0 * (x[i] - 1.0).powi(3); }
+///     for i in 1..n { let t = x[i] - x[i - 1]; value += t * t; g[i] += 2.0 * t; g[i - 1] -= 2.0 * t; }
+///     value
+/// };
+/// let r = minimize_sparse(f, &Sparse::from_triplets(n, n, &neighbours)?, &vec![0.0; n], Hessian::default(), 0.0, 0)?;
+/// assert!(r.value < 1e-7);
+/// # Ok::<(), abspack::Error>(())
+/// ```
+pub fn minimize_sparse(
+    mut f: impl FnMut(&[f64], &mut [f64]) -> f64, pattern: &Sparse, x0: &[f64], hessian: Hessian, tol: f64, max_iter: usize,
+) -> Result<SparseMinimum> {
+    let n = x0.len();
+    require(n > 0, "at least one unknown is needed")?;
+    require(pattern.rows() == n && pattern.cols() == n, "pattern must be n x n, with n the length of x0")?;
+    let (row_ptr, col) = pattern.pattern();
+    let mut o = Objective { f: &mut f, n, guard: Guard::default() };
+    let (mut x, mut gradient) = (vec![0.0; n], vec![0.0; n]);
+    let (mut value, mut it, mut ev) = (0.0, 0i64, 0i64);
+    // SAFETY: the callback receives `o`, which outlives the call; sizes checked above, the pattern by Sparse::new.
+    let status = unsafe {
+        ffi::absp_dsparse_minimize(
+            hessian as c_int,
+            n as i64,
+            row_ptr.as_ptr(),
+            col.as_ptr(),
+            objective,
+            &mut o as *mut Objective<'_> as *mut c_void,
+            x0.as_ptr(),
+            tol,
+            max_iter as i64,
+            x.as_mut_ptr(),
+            &mut value,
+            gradient.as_mut_ptr(),
+            &mut it,
+            &mut ev,
+        )
+    };
+    let error = if status == 0 { None } else { Some(Error::from_status(status)) };
+    o.guard.resume();
+    match error {
+        None => Ok(SparseMinimum { x, value, gradient, iterations: it as usize, evaluations: ev as usize }),
+        Some(e) => Err(e.with_best(x)),
+    }
 }
