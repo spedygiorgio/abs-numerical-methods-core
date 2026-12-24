@@ -166,7 +166,7 @@ codice moderno che implementa un metodo equivalente a uno ABS.
 
 | Fonte | Cosa potrebbe esserci | Come recuperarlo |
 |---|---|---|
-| **IAC-CNR, Roma** ("Mauro Picone"), serie *Monografie di Software Matematico* n. 21 (1983) e n. 33 (1984) | Listati Fortran dei primi codici ABS (già in `papers/WISHLIST.md`, priorità 1 e 2) | Biblioteca dell'IAC-CNR o prestito interbibliotecario tramite Bicocca (catalogo ACNP) |
+| **IAC-CNR, Roma** ("Mauro Picone"), serie *Monografie di Software Matematico* n. 21 (1983) e n. 33 (1984) | Listati Fortran dei primi codici ABS (già in `papers/WISHLIST.md`, n. 25 e 26) | Biblioteca dell'IAC-CNR o prestito interbibliotecario tramite Bicocca (catalogo ACNP) |
 | **Abaffy, Óbuda University** | Codice MATLAB recente per 22 algoritmi coniugati ABS e per i metodi biconiugati; l'articolo del 2024 dice che il codice è nell'appendice del working paper "Abaffy ATA ABS CD 2019", indicato come `http://users.nik.uni-obuda.hu/kissdani/publications//Abaffy ATA ABS CD 2019.pdf` (link stampato, forse non più attivo) | Cercare il file sul sito di Dániel Kiss (Óbuda) o su Internet Archive |
 | **Lukšan, Praga** | Codici ABSPACK usati negli esperimenti 2001 (math/0105074-0105076) e, probabilmente, i Fortran 77 non lineari di math/0106029 | La distribuzione di UFO (`ufodis.html`, file `ufolg.tar.gz`) va controllata: non risulta che contenga ABS, ma contiene le routine di algebra lineare del gruppo |
 | **Università di Bergamo** | Listati ABSPACK di Elena Bodon, working paper del Dipartimento (archivio Aisberg), materiale di Spedicato | Archivio Aisberg (aisberg.unibg.it) per i working paper; biblioteca |

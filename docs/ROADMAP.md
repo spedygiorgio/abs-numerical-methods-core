@@ -137,26 +137,11 @@ Later extensions:
 8. **Original Bergamo codes** (proposed 2026-12-23): refinement, minimum-norm least squares and
    comparison with the original Fortran; details and order in section 6.
 
-## 5. Literature still missing (most useful first)
+## 5. Literature still missing
 
-1. Abaffy, Spedicato (1989) *ABS Projection Algorithms*, Ellis Horwood: the nine subclasses,
-   alternative formulations, block methods. Essential.
-2. Bodon E. (1987) PhD dissertation, Univ. of Genoa, *Algoritmi ABS per minimi quadrati ed
-   equazioni nonlineari*: contains the **list of the FORTRAN codes** of MP93. Less urgent now that
-   later versions of the linear codes are available (section 6); still needed for the nonlinear ones.
-3. Spedicato, Xia, Zhang (1997) *The implicit LX method of the ABS class*, OMS 8, 99-110.
-4. ~~Broyden (1985)~~ found (local copy, BROY85).
-5. Spedicato, Bodon (1992) *Numerical behaviour of the implicit QR algorithm in the ABS class
-   for linear least squares*, Ricerca Operativa 22, 43-55. The report DMSIA 89/13 has the same title
-   and would do as well: it should hold the experiments, while the code is in DMSIA 89/14 (found, BOD89).
-6. ~~Galántai, Spedicato (2007)~~ found (GS07); still missing: Galántai (2003) *Projectors and
-   projection methods* (book).
-7. Abaffy, Spedicato (1988) *Orthogonally scaled and optimally stable algorithms in the scaled
-   ABS class*, Report DMSIA 88/8, Bergamo.
-8. Reports cited by DMSIA 10/2004 for its tables: 5/2001 (block implicit LU), 7/2002 (iterative refinement
-   for least squares), 26/2001 (conjugate-type methods), and the undated Spedicato-Bodon preprints on
-   refinement for linear systems and on block Huang, implicit LU and implicit QR. Reports 19/2000 and 20/2000
-   have the same titles as the arXiv papers math/0105075 and math/0105076, so they are not needed.
+The list is in `papers/WISHLIST.md`, with the reason for each work, where to look for it and what has already been found. The most
+useful are the book by Abaffy and Spedicato (1989) and the works on truncated methods and on the order of the equations, because
+issues #54 and #61 wait for them.
 
 ## 6. The original Bergamo codes (2026-12-23)
 
