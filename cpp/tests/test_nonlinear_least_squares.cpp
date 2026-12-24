@@ -11,6 +11,7 @@
 //  8. More-Garbow-Hillstrom problems: the damped variants reach the published minima.
 //  9. Dependent columns, finite differences, m < n, wrong input.
 // 10. Algorithm QR-LSQ of Spedicato and Huang (1992), written as printed, gives "Columns", with the stated convergence.
+// 11. The 62 problems with any n: derivatives, sizes; zero to rounding counts as solved.
 #include "testing.hpp"
 
 using namespace absla;
@@ -465,6 +466,56 @@ int main() {
             slowest = std::max(slowest, last);
         }
         check(slowest < 0.9 && last > 1e-4, "  Corollary 3.1: linear convergence, factor " + num(last));
+    }
+
+    // ---- 11. the problems of large_ls_problems.hpp ---------------------------------------------------
+    {
+        double worst = 0.0;
+        bool sizes = true;
+        for (int k = 1; k <= 62; ++k)
+            for (std::size_t n : {10, 25}) {
+                const auto P = nlsproblems::large_problem(k, n);
+                sizes = sizes && P.x0.size() == P.prob.n && P.prob.n <= n && P.prob.n + 9 >= n && P.prob.m >= P.prob.n;
+                const Vector d = random_vector(P.prob.n, 5);
+                Vector x = P.x0, jd(P.prob.m), a(P.prob.m), b(P.prob.m);
+                for (std::size_t j = 0; j < x.size(); ++j) x[j] += 0.01 * d[j];      // away from kinks at x0
+                Vector xp = x, xm = x;
+                const double h = 1e-6;
+                for (std::size_t j = 0; j < x.size(); ++j) xp[j] += h * d[j], xm[j] -= h * d[j];
+                P.prob.jvp(x, d, jd);
+                P.prob.f(xp, a);
+                P.prob.f(xm, b);
+                const double noise = 1e-15 * (norm(b) + 1.0) / h;
+                for (std::size_t i = 0; i < P.prob.m; ++i) a[i] = (a[i] - b[i]) / (2 * h);
+                worst = std::max(worst, max_abs_diff(a, jd) / (norm(jd) + 1e5 * noise));
+            }
+        check(sizes, "62 problems: sizes");
+        check(worst < 1e-5, "62 problems: derivatives, rel. diff " + num(worst));
+
+        // The default is Levenberg-Marquardt.  On problem 5 the ABS sweeps do not arrive, from the published start.
+        {
+            const auto P = nlsproblems::large_problem(5, 100);
+            check(NonlinearLsOptions{}.sweep == LsSweep::Frozen, "the default method is Levenberg-Marquardt");
+            const auto r = solve_nonlinear_least_squares(P.prob, P.x0);
+            check(r.converged && r.F < 1e-20, "default method, far start: " + P.name + ", F = " + num(r.F));
+        }
+
+        // f(x*) = 0, but with terms so large that ||f|| cannot fall below 1e-14: the end is a small step with
+        // cosines made of rounding errors, and it is a success.
+        for (int k : {12, 49, 52, 60}) {
+            const auto P = nlsproblems::large_problem(k, 100);
+            for (LsSweep s : {LsSweep::Frozen, LsSweep::Predicted}) {
+                NonlinearLsOptions o;
+                o.sweep = s;
+                o.max_iter = 300;
+                const auto r = solve_nonlinear_least_squares(P.prob, P.x0, o);
+                check(r.converged && r.F < 1e-20, "zero to rounding is recognised: " + P.name + ", " + to_string(s) + ", F = " + num(r.F));
+            }
+        }
+        // A run that ends without a solution must not be reported as solved.
+        const auto P = nlsproblems::large_problem(21, 100);
+        const auto r = solve_nonlinear_least_squares(P.prob, P.x0);
+        check(!r.converged, "a run stopped by max_iter is not a success");
     }
 
     return finish();

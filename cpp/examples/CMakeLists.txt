@@ -92,6 +92,10 @@ target_link_libraries(benchmark_nonlinear_robust absla)
 add_executable(benchmark_nonlinear_ls benchmark_nonlinear_ls.cpp)
 target_link_libraries(benchmark_nonlinear_ls absla)
 
+# The 62 problems of Bodon, Luksan and Spedicato (2001), with their methods and with ours
+add_executable(benchmark_large_ls benchmark_large_ls.cpp)
+target_link_libraries(benchmark_large_ls absla)
+
 # Normal equations of the second kind A A^T x = b (normal_equations.hpp)
 add_executable(benchmark_normal_equations benchmark_normal_equations.cpp)
 target_link_libraries(benchmark_normal_equations absla)

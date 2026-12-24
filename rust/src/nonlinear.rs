@@ -172,7 +172,7 @@ unsafe extern "C" fn residuals(x: *const f64, _d: *const f64, out: *mut f64, dat
     let f = &mut r.f;
     r.guard.run(|| f(x, out))
 }
-/// Minimises the sum of the squares of m functions, from `x0`, by the orthogonally scaled ABS method with damping.  `f(x, out)` writes the
+/// Minimises the sum of the squares of m functions, from `x0`, by the Levenberg-Marquardt method.  `f(x, out)` writes the
 /// m values.  `tol = 0` means 1e-10, `max_iter = 0` means 200.  The point found is usually a local minimum.
 pub fn nonlinear_lstsq(
     m: usize, mut f: impl FnMut(&[f64], &mut [f64]), x0: &[f64], tol: f64, max_iter: usize,
@@ -184,7 +184,7 @@ pub fn nonlinear_lstsq(
     // SAFETY: the callback receives `r`, which outlives the call; x0 and x have n elements.
     let status = unsafe {
         ffi::absp_dnonlinear_lstsq(
-            0,
+            2, // ABSP_NLS_GAUSS_NEWTON, damped: Levenberg-Marquardt, the most reliable from a far start
             m as i64,
             n as i64,
             residuals,

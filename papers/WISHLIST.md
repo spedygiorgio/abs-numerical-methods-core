@@ -25,7 +25,7 @@ does not normally make scans, so it is better to ask for a few reports at a time
 | # | Work | Where | What it is for |
 |---|---|---|---|
 | 8 | Giudici, Vespucci (1993), *Numerical behaviour of the implicit QR algorithm in the ABS class for nonlinear least squares problems*, DMSIA 24/93 | Bergamo, 93.24 | experiments on nonlinear least squares. SH92 has none that we can repeat. Probably close to Giudici's dissertation (1993), which would then be less necessary |
-| 9 | Bodon, Luksan, Spedicato (2001), *Numerical performance of ABS codes for nonlinear least squares*, DMSIA 27/2001 | Bergamo, 2001.27 | the same, with the later codes |
+| 9 | Bodon (2001), *ABS codes for nonlinear least squares problems*, preprint, University of Bergamo | cited by BLS01 without a number | the Fortran listings of `nlls_huang`, `nlls_iqr`, `nlls_iqr0` |
 | 10 | Huang Z. (1993), *A class of ABS methods for nonlinear least squares problems*, Ricerca Operativa 26, 67-78, also DMSIA 3/92 | Bergamo, 92.3, or the journal | the class of which SH92 is a member |
 | 11 | Spedicato, Bodon (1992), *Numerical behaviour of the implicit QR algorithm in the ABS class for linear least squares*, Ricerca Operativa 22, 43-55, also DMSIA 13/89 | Bergamo, 89.13, or the journal | experiments with the double reprojection; the code is already found (BOD89) |
 | 12 | Spedicato, Xia, Zhang (1997), *The implicit LX method of the ABS class*, Optim. Methods Softw. 8, 99-110 | journal | original source of our main method; we use it as described in the reviews |
@@ -50,7 +50,7 @@ The listings of 1989-2004 are found, so the older ones are less urgent than befo
 |---|---|---|
 | 25 | Abaffy, Spedicato (1983), *A code for general linear systems*, Monografia di Software Matematico 21, IAC (CNR), Rome. Code | IAC-CNR |
 | 26 | Abaffy, Broyden, Spedicato (1984), *A class of direct methods of quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome. Code | IAC-CNR |
-| 27 | Bodon (1987), *Algoritmi ABS per minimi quadrati ed equazioni nonlineari*, PhD dissertation, University of Genoa. Still the only known listing of the **nonlinear** codes | University of Genoa |
+| 27 | Bodon (1987), *Algoritmi ABS per minimi quadrati ed equazioni nonlineari*, PhD dissertation, University of Genoa. The other known listing of **nonlinear** codes is number 9 | University of Genoa |
 | 28 | Abaffy (1987), *The description of a package for sparse linear systems using six algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield | University of Hertfordshire |
 | 29 | Galántai (2004), *Projectors and Projection Methods*, Kluwer | book |
 
@@ -60,6 +60,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 
 | Work | Key | Found |
 |---|---|---|
+| Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
 | Esmaeili, Mahdavi-Amiri, Spedicato (2001), integer inequalities, Optim. Methods Softw. 16, 179-192 | EMS01 | 2026-12-23 |

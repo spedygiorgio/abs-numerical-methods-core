@@ -522,7 +522,8 @@ enum {
     ABSP_NLS_PREDICTED = 0,   /* ABS: column j of the Jacobian at the point reached after j steps */
     ABSP_NLS_REFRESHED = 1,   /* ABS, with one more derivative and value of f per step: more robust local
                                  convergence when the residuals are large */
-    ABSP_NLS_GAUSS_NEWTON = 2,/* the whole Jacobian at one point (Levenberg-Marquardt), for comparison */
+    ABSP_NLS_GAUSS_NEWTON = 2,/* the whole Jacobian at one point (Levenberg-Marquardt): the most reliable
+                                 when x0 is far from the solution */
     ABSP_NLS_COLUMNS = 3      /* as PREDICTED, but f too is computed at each of those points: with the damping, the
                                  algorithm of Spedicato and Huang (1992) */
 };
