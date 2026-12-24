@@ -129,6 +129,11 @@ The existing tests showed no error. The random calls and the reading of the code
 | Rust, `null_space` | the same product of sizes, from safe code (found by reading) | not published |
 | C++ headers | NaN in the data given to `std::sort` and similar cases, which the C interface refuses (found by reading) | not checked |
 
+The same calls showed that `absp_dlp` and `absp_dstochastic` could answer `ABSP_INTERNAL`, "unexpected failure", on extreme data, and the
+second also on small integers with `dep_tol` = 0. Nothing was read outside the arrays: a check made for the data of the caller failed on
+the scaled ones, or a rounding error was used as a divisor. Corrected on 2026-12-24 (`test_no_internal_error` in
+`cpp/tests/test_robustness.cpp`); about 170,000 random calls of the two functions, small integers, ordinary and extreme numbers, no longer give that answer.
+
 The CI repeats the tests under the sanitizers and under Valgrind at every change. The random calls are not in the repository.
 
 ## 5. Limits that remain

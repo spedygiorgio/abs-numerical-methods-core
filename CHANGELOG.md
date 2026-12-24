@@ -63,6 +63,10 @@ returned "not converged" (see "Additions").
 * Reads and writes outside the arrays, with unusual arguments (`docs/ROBUSTNESS.md`, section 4). In 2.1.0: `absp_dstream_rank_one` on a
   stream without equations and with `dep_tol` >= 1; `absp_dstream_add` and `absp_dfeasible` with `dep_tol` = 0 or numbers near the limits of
   double precision; `absp_ihermite` with no rows and 2^32 columns or more.
+* `absp_dlp` and `absp_dstochastic` answered "internal error" on data that are only unusual. `absp_dlp`: an upper bound that vanishes
+  when the data are scaled; now `ABSP_NOT_CONVERGED`. `absp_dstochastic`: redundant equations with `dep_tol` close to 0 (also with
+  small integers; with `ABSP_STOCH_CONDITIONAL` it wrongly blamed the covariance), equations in very different units, rows whose norm
+  overflows; now these are solved.
 * A stream whose change was interrupted by the end of memory now refuses every other call (`ABSP_NO_MEMORY`): its arrays could
   disagree.
 
