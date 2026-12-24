@@ -33,6 +33,8 @@ returned "not converged" (see "Additions").
 * `absp_dlp` recognises problems without a solution. It returns `ABSP_INCOMPATIBLE` when no point satisfies the constraints and the
   new status `ABSP_UNBOUNDED` (8) when the objective decreases without limit, each with its proof (see `abspack.h`). Before,
   both ended as `ABSP_NOT_CONVERGED`: programs that test for that value must be adapted.
+* Benchmark suite in `benchmarks_suite/`: 139 problems with a known answer, reproducible bit by bit, and the results of ABSPACK and
+  LAPACK on all of them.
 * Rust package in `rust/`: a safe interface to the whole library, which it compiles by itself. Not yet on crates.io.
 
 **Speed**

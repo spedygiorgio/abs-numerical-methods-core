@@ -143,6 +143,37 @@
   <p>From 600 random starting points on the MINPACK test problems, the damped ABS methods solve 477 and 479, Newton with the same safeguards 454, and MINPACK's hybrj 395. On the ill-conditioned Watson problems Newton is far better: 58 of 60 against 11 to 14.</p>
 </section>
 <section>
+  <h2>A suite of 139 problems with a known answer</h2>
+  <p>We collected classical test matrices, certified regressions from NIST, linear programs from Netlib, portfolios of real shares, actuarial tables and integer systems. All come with a solution that is exact or computed with 500 bits. The tables below show the cases that tell the methods apart. All the methods use their default tolerances.</p>
+  <h3>Equations on very different scales</h3>
+  <p>Near the optimum, interior point methods produce systems with enormous condition numbers. Most of that comes from the scale of the rows. ABS judges each equation on its own scale and keeps the digits, and so does LU. The SVD does not, unless the rows are scaled first.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Netlib problem</th><th>Condition number</th><th>ABS LX</th><th>LAPACK LU</th><th>LAPACK SVD</th></tr></thead>
+    <tbody>
+      <tr><th>AFIRO</th><td>1e22</td><td>4e-13</td><td><b>8e-14</b></td><td>0.2</td></tr>
+      <tr><th>SC50A</th><td>8e23</td><td><b>4e-12</b></td><td>8e-12</td><td>0.3</td></tr>
+      <tr><th>ADLITTLE</th><td>6e34</td><td><b>1e-12</b></td><td>3e-12</td><td>0.3</td></tr>
+      <tr><th>SHARE2B</th><td>2e24</td><td>4e-10</td><td><b>3e-10</b></td><td>0.2</td></tr>
+    </tbody></table></div>
+  <p class="note">Relative error on the normal equations at complementarity 1e-8.</p>
+  <p>The larger, augmented form of the same systems goes the other way. There the default ABS tolerance discards equations that are needed: LX fails on 4 systems of 10, LU on none. A much smaller tolerance cures it.</p>
+  <h3>A portfolio, one constraint at a time</h3>
+  <p>We take the minimum variance portfolio of 79 shares of the FTSE 100 and add 55 or 66 constraints one by one. The ABS stream updates the solution. An updated QR factorisation does the same work in about the same time.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Constraints</th><th>ABS stream</th><th>QR, updated by SciPy</th><th>LAPACK LU, from scratch</th></tr></thead>
+    <tbody>
+      <tr><th>55, from 264 weeks of prices</th><td><b>2.6 ms</b></td><td>3.2 ms</td><td>15 ms</td></tr>
+      <tr><th>66, from 81 weeks of prices</th><td><b>3.8 ms</b></td><td>3.9 ms</td><td>21 ms</td></tr>
+    </tbody></table></div>
+  <p class="note">Total time for all the constraints. The Cholesky factor of the covariance matrix, which both updating methods need, is not counted.</p>
+  <p>With 48 shares of the EURO STOXX 50, one constraint is a combination of the others. The stream recognises it and goes on. LU stops there, because its matrix is singular.</p>
+  <h3>Digits certified by NIST</h3>
+  <p>Filip is a polynomial of degree 10 that defeats many regression programs. ABS least squares agree with the certified values to 2e-8, which is all that the stored data allow. NumPy's default tolerance drops a column and loses every digit. With a smaller tolerance, LAPACK's QR reaches 3e-8.</p>
+  <h3>Whole numbers only</h3>
+  <p>Twelve systems from chemistry, production planning, finance and number theory need integer solutions. The integer ABS method answers all twelve correctly in less than a millisecond each, and proves that three have none. Rounding the real solution works on two of the other nine.</p>
+  <p>The sources, the generating programs and the results on all the problems, defeats included, are in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/benchmarks_suite"><code>benchmarks_suite</code></a>.</p>
+</section>
+<section>
   <h2>Reproduce the numbers</h2>
   <p>Highlighted cells mark the best time, count or error in each row. Times come from a small machine with 4 cores and will differ on yours. The programs are in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/cpp/examples"><code>cpp/examples</code></a>, the saved outputs in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs/results"><code>docs/results</code></a>, and the detailed reports in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/tree/main/docs"><code>docs</code></a>.</p>
 </section>
