@@ -22,7 +22,8 @@
  *                          suit matrices known to have full rank with a condition number above 1e12;
  *                          on the others rounding errors may then be taken for new equations.
  *                          With the default, absp_dsolve and absp_dnullspace also keep an equation whose new
- *                          part is small only because of the units of the unknowns (docs/ROBUSTNESS.md).
+ *                          part is small only because of the units of the unknowns, and check the doubtful
+ *                          equations again at the end (docs/ROBUSTNESS.md).
  *                          A value >= 0 is applied exactly as described above.
  *                 res_tol  a dependent equation a'x = beta counts as satisfied when
  *                          |a'x - beta| <= res_tol (|beta| + ||a|| ||x||).  Default 1e-8.

@@ -61,34 +61,58 @@ Checking the table of editable streams after each change costs little. Replacing
 The error of the streams therefore becomes rare, but not impossible. If you already have all the equations, use
 `absp_dsolve`.
 
-**Units of the unknowns** (from 2.2.0; `absp_dsolve` and `absp_dnullspace`, double precision, default tolerance). The threshold is
-relative to the norm of the whole row. With the rows (1e12, 0) and (1e12, 1) the second one leaves 1, which is 1e-12 of its norm, and
-was discarded although it is exact. Now, before discarding an equation, the comparison is repeated with the unknowns in units that
-make the coefficients of comparable size (geometric scaling). An equation is kept if its new part is
+**Units of the unknowns and the certificate** (from 2.2.0; `absp_dsolve` and `absp_dnullspace`, double precision, default
+tolerance). The threshold is relative to the norm of the whole row. With the rows (1e12, 0) and (1e12, 1) the second one leaves 1,
+which is 1e-12 of its norm, and was discarded although it is exact. Two mechanisms now examine such equations again.
+
+*The second opinion*, while the computation runs. Before an equation is discarded the comparison is repeated with the unknowns in
+units that make the coefficients of comparable size (geometric scaling). The equation is kept if its new part is
 
 1. above 1e-15 of the row, in the original units;
 2. above 1e-11 of the row, in the new units;
-3. above 2.2e-10 (1e6 eps) times the terms added to compute it, entry by entry.
+3. counting only the entries above 2.2e-10 (1e6 eps) times the terms added to compute them.
 
-The rule never discards an equation that was kept before. A tolerance given by the caller is applied as it is.
+*The certificate*, at the end. The second opinion judges a new part computed with the table as it is at that moment, errors
+included, and its factor 1e6 covers them only by measure. At the end the doubtful equations (those that might be more than noise,
+and those above `dep_tol` but below 1e-9, which used to be accepted at once) are judged again. For an equation `a`, `y` solves
+`y'P = a` on the pivot unknowns (`P`: the accepted equations), and for each free unknown
 
-| | before | now |
-|---|---|---|
-| integer systems up to 12 x 12, columns times 2^-30 ... 2^30, rank too low (30,000 systems) | 4180 | 1112 |
-| the same up to 40 x 40, rows and columns times 2^-20 ... 2^20 (4000) | 107 | 1 |
-| random 100 x 100 of rank 66, columns times 1e-8 ... 1e8 (2000) | 173 | 0 |
-| random matrices with rows graded from 1 to 1e-7 ... 1e-9, rank too high (36,000); the other families do not get worse either | 29 | 29 |
-| Harwell-Boeing, 151 matrices | fs_183_3, fs_760_2, fs_760_3, nnc261, nnc1374 rank deficient, errors 0.02 to 0.5 | full rank, errors 3e-6 to 8e-3 |
-| augmented interior point systems that failed | ADLITTLE 1e-4 and 1e-8, AFIRO 1e-8, SHARE2B 1e-8 | only ADLITTLE 1e-8 (rank 192 of 194, was 179) |
+    S_q = (a - y'P) z_q    against    bound_q = (|a| + |y|'|P|) |z_q| ,
 
-The other 146 matrices give the same rank and an error of the same order. On matrices of full rank the time does not change; on large sparse matrices with many
-dependent equations it can grow, up to about twice at n = 1500.
+where `z_q` is the null vector of the table. The errors of the table cancel to first order in `S_q`, so its error is that of one
+formula, about u bound_q (u = 1.1e-16), whatever happened before. An entry counts if it exceeds 2e-15 bound_q (18 u). The
+equations are chosen one at a time, the most certain first, eliminating each from the others; then they are added to the table
+and the rest is certified again. The certificate costs a factorization of the accepted equations: it is computed when that costs
+at most half of the elimination, or 3e7 flops (n up to about 300). Otherwise the second opinion decides, as before.
 
-*Why three conditions.* Condition 3 alone, the first idea, was right on random matrices but accepted false equations in 0.1% of small
-integer systems: when an entry of the table should be zero and is noise, the terms are noise as well. Condition 2 stops them, but alone it
-gave a few more false equations on graded rows. Without condition 1 a column that should be zero, and holds rounding errors of about 1e-17,
-is taken for a good column in very small units; the price of condition 1 is the ranks still too low in the table. The scaling by the
-largest entry of each row and column, simpler, recovers the units badly on sparse matrices. All this is measured, not proved.
+Why 18 u: the same elimination repeated in quadruple precision (scripts in the project's measurements) gives, for the dependent
+equations, |S_q| below 7 u bound_q in every family tried (random, graded, badly scaled, small integer systems, augmented interior
+point systems); for the true equations the largest entry is above 60 u bound_q. The same measure shows why the second opinion
+needs its factor 1e6: the error of the new part computed during the elimination reaches 4e17 u times its terms on ADLITTLE.
+
+| | before | second opinion | with the certificate |
+|---|---|---|---|
+| integer systems up to 12 x 12, columns times 2^-30 ... 2^30, rank too low (30,000 systems) | 4180 | 1112 | 425 |
+| integer systems up to 40 x 40, columns times 2^-30 ... 2^30 (4000) | 1057 | 396 | 18 |
+| random 100 x 100 of rank 66, columns times 1e-8 ... 1e8 (2000) | 173 | 0 | 0 |
+| random of rank 2n/3, rows graded from 1 to 1e-7 ... 1e-9, rank too high (36,000) | 29 | 29 | 0 |
+| ranks too high in all the other families | 0 to 3 | the same | the same |
+| Harwell-Boeing, 151 matrices | fs_183_3, fs_760_2, fs_760_3, nnc261, nnc1374 rank deficient, errors 0.02 to 0.5 | full rank, errors 3e-6 to 8e-3 | full rank, errors 4e-6 to 1e-2 |
+| augmented interior point systems that failed | ADLITTLE 1e-4 and 1e-8, AFIRO 1e-8, SHARE2B 1e-8 | ADLITTLE 1e-8 (rank 192 of 194) | ADLITTLE 1e-8 (rank 193 of 194) |
+
+The other 146 matrices give the same rank and an error of the same order. A tolerance given by the caller gives the same results as
+before, bit by bit (9000 calls compared). On matrices of full rank the time does not change; on large sparse matrices with many
+dependent equations it can grow, up to about 1.5 times (`fs_760_2`, `fs_760_3`), and small matrices that need the certificate take
+up to twice as long (`gre_216b`: 1.2 ms instead of 0.6).
+
+*Why so many conditions.* Condition 3 alone, the first idea, was right on random matrices but accepted false equations in 0.1% of
+small integer systems: when an entry of the table should be zero and is noise, the terms are noise as well. Condition 2 stops them,
+but alone it gave a few more false equations on graded rows. Without condition 1 a column that should be zero, and holds rounding
+errors of about 1e-17, is taken for a good column in very small units; the price of condition 1 is most of the ranks still too low
+in the table. The scaling by the largest entry of each row and column, simpler, recovers the units badly on sparse matrices. A cheap
+version of the certificate without `y` (the new part recomputed with the final table) is not enough: it rejects all the true
+equations of rows graded down to 1e-11. The margins of the second opinion are measured, not proved; the certificate rests on the
+first-order argument above and on its measure.
 
 **Single precision** (from 2.2.0). The eps is 5e8 times larger and the thresholds were measured again, on real and
 complex random matrices of reduced and full rank. The noise of the implicit LX grows with the number of steps, that

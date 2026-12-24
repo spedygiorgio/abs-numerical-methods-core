@@ -9,6 +9,7 @@
 // by the integer methods of the library (absp_ihermite), which know no tolerance.
 // What each group found the first time it was run is written in docs/ROBUSTNESS.md.
 #include <cmath>
+#include <random>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -302,6 +303,22 @@ void test_units_of_the_unknowns() {
     }
     check(too_high == 0 && too_low == 0, "units: " + std::to_string(trials) + " integer systems with unknowns in units from 2^-20 to 2^20, rank too high "
                                              + std::to_string(too_high) + ", too low " + std::to_string(too_low));
+
+    // Graded rows, from 1 to 1e-8, of rank 2n/3: an equation whose new part is noise just above dep_tol was accepted, in
+    // about one matrix out of 400.  The certificate examines those equations again when the computation is over.
+    std::mt19937 generator(5);
+    std::normal_distribution<double> gauss;
+    int wrong = 0;
+    const int graded = 1500;
+    for (int trial = 0; trial < graded; ++trial) {
+        const std::size_t size = 90, rank = 60;
+        Matrix L(size, rank), R(rank, size);
+        for (double& t : L.data) t = gauss(generator);
+        for (std::size_t i = 0; i < rank; ++i)
+            for (std::size_t j = 0; j < size; ++j) R(i, j) = gauss(generator) * std::pow(10.0, -8.0 * double(i) / double(rank));
+        wrong += ranks(absla::matmul(L, R), -1) != std::pair<absp_int, absp_int>(absp_int(rank), absp_int(rank));
+    }
+    check(wrong == 0, "certificate: " + std::to_string(graded) + " matrices with graded rows, wrong ranks " + std::to_string(wrong));
 }
 
 // Random matrices of deficient rank.  In the order given, some equation is almost a combination of the previous
