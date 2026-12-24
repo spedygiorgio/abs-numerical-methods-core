@@ -47,6 +47,10 @@ returned "not converged" (see "Additions").
 
 **Corrections**
 
+* `absp_dlstsq_refined` and `least_squares_refined` could declare success with a wrong unknown when the rows and columns of `A` have
+  very different scales: error 0.1 on a system from the linear program ADLITTLE, condition number 6e34. Convergence is now checked also on
+  the unknowns of the user, not only on the scaled ones. `change` too now refers to both, so it can be larger than before. Some extremely
+  ill-conditioned problems that were solved to 12 digits now return `ABSP_NOT_CONVERGED`, with a solution of about the same accuracy.
 * `absp_dfeasible` and `absp_dqp` returned a wrong answer as a success when all the data were very small (from about 1e-10
   down): the violation accepted contained a constant. Now it is proportional to the data, so the units do not matter.
 * `absp_dqp` with an ill-conditioned `G` could declare compatible constraints impossible (up to one problem in five when all the

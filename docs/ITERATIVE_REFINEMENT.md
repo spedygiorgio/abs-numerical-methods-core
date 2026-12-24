@@ -49,6 +49,10 @@ What it means and what it does not:
   The result is that of `least_squares_min_norm`, with `converged = false`.
 - For least squares `x` and the residual are refined together (Björck's augmented system). Refining `x` alone converges to
   a wrong point when the residual is large.
+- Least squares scale the columns, so the iteration works on other unknowns than those of the user. An unknown can be
+  negligible among the first and the largest among the second. Up to 2.1.0 only the first were checked, and with rows and columns on very
+  different scales (cond above 1e19 in the cases found) the function could declare success with a wrong unknown. Now both must converge.
+  If they do not, the result says so, sometimes even with 12 or 13 correct digits.
 
 **Time.** With n = 400 and no BLAS, refining the LX costs about as much as the plain solution, because the factors in
 `float` are faster. `absp_dlstsq_refined` (factors in `double`, BLAS) costs 25-40% more than `absp_dlstsq`.

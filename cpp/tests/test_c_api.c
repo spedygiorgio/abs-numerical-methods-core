@@ -124,6 +124,21 @@ static void test_refined(void) {
     check(after < 1e-14 && before > 1e-10 && change > before / 100 && change < before * 100, "  exact to the last digits, and the error before is estimated");
     check(absp_dlstsq_refined(3, 2, 1, singular, 3, rhs, 3, -1, x, 2, &rank, &change) == ABSP_NOT_CONVERGED && rank == 1 &&
           change != change && fabs(x[1] - 2 * x[0]) < 1e-14, "  deficient rank: status, and the ordinary solution");
+    {   /* The last unknown is negligible in the scaled problem and the largest of x: (1, ..., 1, -9), apart from 1e-30.  Either
+           the answer is right or the function says that it is not. */
+        enum { M = 8 };
+        const double tiny = ldexp(1.0, -100);
+        double T[M * M], c[M], y[M], error = 0;
+        int i, j, status;
+        for (j = 0; j < M; ++j)
+            for (i = 0; i < M; ++i)
+                T[i + j * M] = i < 7 && j < 7 ? 360360.0 / (i + j + 1) : i == j ? 3 * tiny : tiny * (1 + (i < j ? i : j));
+        for (i = 0; i < M; ++i)
+            for (c[i] = i < 7 ? 0 : tiny, j = 0; i < 7 && j < 7; ++j) c[i] += T[i + j * M];
+        status = absp_dlstsq_refined(M, M, 1, T, M, c, M, -1, y, M, &rank, &change);
+        for (i = 0; i < M; ++i) error = fmax(error, fabs(y[i] - (i < 7 ? 1 : -9)));
+        check(status == ABSP_NOT_CONVERGED || (status == ABSP_OK && error < 1e-13), "  no false success with a row and a column of 1e-30");
+    }
     check(absp_dlstsq_refined(3, 2, 1, singular, 2, rhs, 3, -1, x, 2, &rank, &change) == -5, "  invalid argument");
     check(absp_dlstsq_refined(0, 2, 1, NULL, 1, NULL, 1, -1, x, 2, &rank, NULL) == 0 && x[0] == 0 && x[1] == 0, "  no equations");
 }
