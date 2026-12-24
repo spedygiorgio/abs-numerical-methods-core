@@ -11,7 +11,8 @@
 //! | random right-hand side | [`stochastic`] |
 //! | sparse matrices and matrices known by their products | [`Sparse`], [`krylov`] |
 //! | nonlinear equations and least squares | [`nonlinear`], [`nonlinear_by_equation`], [`nonlinear_lstsq`] |
-//! | integer solutions, exact, of any size | [`integer_solve`], [`hermite`] |
+//! | minimum of a function of many unknowns with a sparse Hessian, sparse quasi-Newton updates | [`minimize_sparse`], [`Sparse::secant`] |
+//! | integer solutions, exact, of any size | [`integer_solve`], [`hermite`], [`integer_inequalities`], [`integer_program`] |
 //!
 //! ```
 //! use abspack::{solve, Matrix};
@@ -69,6 +70,8 @@ pub enum ErrorKind {
     NoIntegerSolution,
     /// The objective decreases without limit.
     Unbounded,
+    /// The rows of the matrix are linearly dependent, or more than the columns: the method does not apply.
+    DependentRows,
     /// Not enough memory.
     NoMemory,
     /// An unexpected failure of the library: please report it.
@@ -108,6 +111,7 @@ impl Error {
             4 => ErrorKind::NotPositiveDefinite,
             5 => ErrorKind::NoIntegerSolution,
             8 => ErrorKind::Unbounded,
+            9 => ErrorKind::DependentRows,
             -1000 => ErrorKind::NoMemory,
             s if s < 0 && s > -1000 => ErrorKind::InvalidArgument,
             _ => ErrorKind::Internal,

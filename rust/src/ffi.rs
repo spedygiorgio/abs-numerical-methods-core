@@ -120,6 +120,14 @@ extern "C" {
         c: *const f64, ldc: Int, d: *const f64, x0: *const f64, tol: f64, max_iter: Int, x: *mut f64, y: *mut f64, z: *mut f64,
         value: *mut f64, iterations: *mut Int, evaluations: *mut Int,
     ) -> c_int;
+    pub fn absp_dsparse_secant(
+        method: c_int, m: Int, n: Int, row_ptr: *const Int, col: *const Int, val: *const f64, fixed: *const c_int, d: *const f64,
+        y: *const f64, new_val: *mut f64, failed: *mut Int,
+    ) -> c_int;
+    pub fn absp_dsparse_minimize(
+        method: c_int, n: Int, row_ptr: *const Int, col: *const Int, f: Objective, data: *mut c_void, x0: *const f64, tol: f64,
+        max_iter: Int, x: *mut f64, value: *mut f64, gradient: *mut f64, iterations: *mut Int, evaluations: *mut Int,
+    ) -> c_int;
 
     pub fn absp_isolve(
         m: Int, n: Int, a: *const i64, lda: Int, b: *const i64, reduction: c_int, x: *mut *mut AbspIntegers,
@@ -128,6 +136,14 @@ extern "C" {
     pub fn absp_ihermite(
         m: Int, n: Int, a: *const i64, lda: Int, reduction: c_int, l: *mut *mut AbspIntegers, u: *mut *mut AbspIntegers,
         rank: *mut Int, pivot_rows: *mut Int,
+    ) -> c_int;
+    pub fn absp_iinequalities(
+        m: Int, n: Int, a: *const i64, lda: Int, b: *const i64, reduction: c_int, max_points: Int, x: *mut *mut AbspIntegers,
+        steps: *mut *mut AbspIntegers, null: *mut *mut AbspIntegers, complete: *mut c_int,
+    ) -> c_int;
+    pub fn absp_ilp(
+        m: Int, n: Int, c: *const i64, a: *const i64, lda: Int, b: *const i64, max_steps: Int, x: *mut *mut AbspIntegers,
+        value: *mut *mut AbspIntegers, ray: *mut *mut AbspIntegers, bound: *mut *mut AbspIntegers,
     ) -> c_int;
     pub fn absp_integers_size(m: *const AbspIntegers, rows: *mut Int, columns: *mut Int) -> c_int;
     pub fn absp_integers_get(m: *const AbspIntegers, v: *mut i64, ldv: Int) -> c_int;
