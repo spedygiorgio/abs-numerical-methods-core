@@ -5,9 +5,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <type_traits>
 
 #include "absla/iterative_refinement.hpp"
 #include "absla/level2.hpp"
@@ -90,6 +93,28 @@ template <class T> Array row_norms(Int m, Int n, const T* A, Int lda) {
 // Measures: docs/ROBUSTNESS.md.
 // The thresholds and the tolerances are in scalar.hpp (Precision).
 
+// A SECOND OPINION (implicit LX, double precision, only when the caller leaves the tolerance to us).
+// dep_tol compares the new part of an equation with the norm of the whole row, and so it depends on the units of the
+// unknowns.  In the rows
+//     (1e+12, 0) and (1e+12, 1)
+// the second leaves the new part 1, which is 1e-12 of its norm, and yet is exact: measure the first unknown in units
+// 1e+12 times larger, and the rows are (1, 0) and (1, 1).  Matrices of this kind are common, for example in the interior
+// point methods.  So, before discarding an equation, the comparison is repeated with the unknowns in units that make the
+// nonzero coefficients of comparable size (class Units).  Three conditions, all needed, decide that the equation is kept.
+//   1. Its new part is above data_noise times the norm of the row, in the units of the caller.  This is for coefficients
+//      that should be zero and are the rounding error of the computation that produced the matrix: a column made only of
+//      them would look like a good column in very small units.  The price is that a true new part below 1e-15 of its row
+//      is not recognised.
+//   2. Its new part is above dep_tol times the norm of the row, in the new units.
+//   3. In 2. an entry of the new part counts only if it is above the rounding errors of its own computation.  Entry q is
+//          s_q = a_q + sum_t a_t W(t,q) - sum_l coef_l F(l,q) ,
+//      and its error is proportional to eps times  terms_q = |a_q| + sum_t |a_t W(t,q)| + sum_l |coef_l F(l,q)| .  It counts
+//      if |s_q| > rounding_tol terms_q.  The factor 1e+6 between rounding_tol and eps is for the errors already present in
+//      W and F.  Alone this test is not enough: when the exact W(t,q) are zero and the computed ones are noise, s_q and
+//      terms_q are both noise, of the same size.  Condition 2 stops these cases.
+//   The rule can only keep equations that dep_tol alone would discard, never the opposite.  Its numbers are measures, not
+// theorems: docs/ROBUSTNESS.md, which also tells which simpler rules failed.
+
 template <class T>
 std::vector<T> transposed(Int m, Int n, const T* A, Int lda) {
     std::vector<T> C(count(n, m));
@@ -101,6 +126,89 @@ std::vector<T> transposed(Int m, Int n, const T* A, Int lda) {
 // =============================================================================================
 // Implicit LX
 // =============================================================================================
+namespace {
+
+// Units for the equations and for the unknowns, as powers of 2:  |a_iq| 2^(row_i + col_q)  is as close to 1 as possible
+// for the nonzero entries, in the sense of the least squares of the logarithms (scaling by geometric means, Curtis and
+// Reid 1972).  Each sweep sets the row units, then the column units, to minus the mean of the exponents.  The largest
+// entry of a row or column would be a cheaper guide, but on sparse matrices it recovers the units badly.
+//   The last sweeps ignore the entries that turn out below 2^kNegligible: they are probably rounding errors in the place
+// of a zero, and would spoil the means.  Only the exponents of the entries are used, so a sweep costs about as much as reading A.
+class Units {
+public:
+    Units(Int m, Int n, const double* A, Int lda) : row_(count(m, 1), 0.0f), col_(count(n, 1), 0.0f) {
+        std::vector<float> e(count(m, n)), sum(row_.size()), number(row_.size()), old;
+        for (Int q = 0; q < n; ++q)
+            for (Int i = 0; i < m; ++i) e[i + q * m] = exponent(A[i + q * lda]);
+        for (int sweep = 0; sweep < kSweeps + kCleanSweeps; ++sweep) {
+            const float least = sweep < kSweeps ? kZero / 2 : kNegligible;
+            std::fill(sum.begin(), sum.end(), 0.0f), std::fill(number.begin(), number.end(), 0.0f);
+            old = row_;                                // the entries to ignore are chosen with the units of the last sweep
+            for (Int q = 0; q < n; ++q) {
+                const float* x = &e[q * m];
+                const float c = col_[q];
+                for (Int i = 0; i < m; ++i) {
+                    const bool used = x[i] + c + old[i] > least;
+                    sum[i] += used ? x[i] + c : 0.0f;
+                    number[i] += used ? 1.0f : 0.0f;
+                }
+            }
+            for (Int i = 0; i < m; ++i)
+                if (number[i] > 0) row_[i] = -sum[i] / number[i];
+            for (Int q = 0; q < n; ++q) {
+                const float* x = &e[q * m];
+                const float c = col_[q];
+                float t[8] = {}, k[8] = {};            // partial sums, as in norm()
+                for (Int i = 0; i < m; i += 8)
+                    for (Int l = 0; l < std::min<Int>(8, m - i); ++l) {
+                        const bool used = x[i + l] + c + old[i + l] > least;
+                        t[l] += used ? x[i + l] + row_[i + l] : 0.0f;
+                        k[l] += used ? 1.0f : 0.0f;
+                    }
+                const float total = std::accumulate(t, t + 8, 0.0f), entries = std::accumulate(k, k + 8, 0.0f);
+                if (entries > 0) col_[q] = -total / entries;
+            }
+        }
+        for (float u : row_) row_factor_.push_back(std::exp2(double(u)));
+        for (float u : col_) col_factor_.push_back(std::exp2(double(u)));
+        norm_.assign(count(m, 1), 0.0);
+        for (Int q = 0; q < n; ++q)
+            for (Int i = 0; i < m; ++i) norm_[i] += square((*this)(i, q, A[i + q * lda]));
+        for (double& t : norm_) t = std::sqrt(t);
+    }
+    // a, coefficient (or entry of the new part) of equation i on the unknown q, in the new units.  In the order written the
+    // partial product is about 1 / col_factor, so that neither factor overflows alone.
+    double operator()(Int i, Int q, double a) const { return a * row_factor_[i] * col_factor_[q]; }
+    // The norm of equation i in the new units.
+    double row_norm(Int i) const { return norm_[i]; }
+
+private:
+    static constexpr int kSweeps = 4, kCleanSweeps = 3;
+    static constexpr float kNegligible = -26;
+    static constexpr float kZero = -1e+6f;             // stands for the exponent of zero and of the subnormal numbers
+    static float exponent(double a) {
+        std::uint64_t bits;
+        std::memcpy(&bits, &a, sizeof bits);
+        const int field = static_cast<int>((bits >> 52) & 0x7ff);
+        return field == 0 ? kZero : static_cast<float>(field - 1023);
+    }
+    std::vector<float> row_, col_;                  // logarithms in base 2
+    std::vector<double> row_factor_, col_factor_, norm_;
+};
+
+// sum |a_i b_i|, with eight partial sums as in norm().
+double abs_dot(const double* a, const double* b, Int n) {
+    double s[8] = {}, rest = 0;
+    Int j = 0;
+    for (; j + 8 <= n; j += 8)
+        for (Int l = 0; l < 8; ++l) s[l] += std::fabs(a[j + l] * b[j + l]);
+    for (; j < n; ++j) rest += std::fabs(a[j] * b[j]);
+    for (double t : s) rest += t;
+    return rest;
+}
+
+}  // namespace
+
 // One panel handles the equations i0 .. i0+nb-1.  r0 is the number of pivots found before it.
 //   1. S = (panel of A and -B on the free columns) + (panel of A on the pivots) W        [product]
 //      S(j,q) = a_j^r0 z_q  is the vector s = H a of all the equations of the panel, for the Abaffian
@@ -113,7 +221,7 @@ std::vector<T> transposed(Int m, Int n, const T* A, Int lda) {
 // A column chosen as pivot is swapped to the front of the free ones, so all blocks are contiguous.
 template <class T>
 LxOf<T> implicit_lx(Int m, Int n, Int nrhs, const T* A, Int lda, const Same<T>* B, Int ldb, double dep_tol,
-                    const double* noise) {
+                    const double* noise, bool adaptive) {
     LxOf<T> r;
     r.m = m, r.n = n, r.nrhs = nrhs;
     const Int cap = std::min(m, n), ncol = n + nrhs;
@@ -129,6 +237,48 @@ LxOf<T> implicit_lx(Int m, Int n, Int nrhs, const T* A, Int lda, const Same<T>* 
     const Int nbmax = std::min(kBlock, std::max<Int>(m, 1));
     std::vector<T> S(count(nbmax, ncol)), F(count(nbmax, ncol)), Ap(count(nbmax, r.ldw));
     std::vector<T> s(static_cast<std::size_t>(ncol));
+    std::unique_ptr<Units> units;              // computed only if an equation needs the second opinion
+
+    // Conditions 2 and 3 of the second opinion for equation i, at position j of the panel: keep it?  The panel found e pivots
+    // after the r0 of the previous ones.  Condition 3 costs as much as computing the new part again and condition 2 needs the
+    // units, so the order of the tests matters: nearly all the dependent equations must stop at a cheap one.
+    [[maybe_unused]] const auto second_opinion = [&](Int i, Int j, Int r0, Int e, Int nfree, const std::vector<T>& coef) {
+        if constexpr (std::is_same_v<T, double>) {
+            constexpr double tol = Precision<double>::rounding_tol;
+            // terms_q is at least |a_q|: only the entries that pass this test can satisfy condition 3.
+            std::vector<Int> entries;
+            for (Int q = e; q < nfree; ++q)
+                if (std::fabs(s[q]) > tol * std::fabs(A[i + r.order[r0 + q] * lda])) entries.push_back(q);
+            const auto apply_condition_3 = [&] {
+                std::vector<double> old(static_cast<std::size_t>(r0));
+                for (Int t = 0; t < r0; ++t) old[t] = Ap[j + t * nbmax];
+                const auto rounding = [&](Int q) {
+                    const double terms = std::fabs(A[i + r.order[r0 + q] * lda]) + abs_dot(old.data(), W + (r0 + q) * ldw, r0) +
+                                         abs_dot(coef.data(), &F[q * nbmax], e);
+                    return !(std::fabs(s[q]) > tol * terms);
+                };
+                entries.erase(std::remove_if(entries.begin(), entries.end(), rounding), entries.end());
+            };
+            // Written so that NaN and infinity mean "discard".
+            const auto condition_2 = [&] {
+                std::vector<double> left;
+                for (Int q : entries) left.push_back((*units)(i, r.order[r0 + q], s[q]));
+                const double new_part = norm(left.data(), Int(left.size()));
+                return std::isfinite(new_part) && new_part > dep_tol * units->row_norm(i);
+            };
+            // On matrices without zeros few entries are left here, or none, and usually the units are never computed.
+            const bool few = entries.size() <= 16;
+            if (few) apply_condition_3();
+            if (entries.empty()) return false;
+            if (!units) units = std::make_unique<Units>(m, n, A, lda);
+            if (!condition_2()) return false;
+            if (few) return true;
+            apply_condition_3();
+            return condition_2();
+        } else {
+            return false;
+        }
+    };
 
     std::vector<Int> todo(static_cast<std::size_t>(m)), waiting;
     std::iota(todo.begin(), todo.end(), Int(0));
@@ -166,7 +316,13 @@ LxOf<T> implicit_lx(Int m, Int n, Int nrhs, const T* A, Int lda, const Same<T>* 
                 }
                 // Whether the dependent equations are satisfied is checked at the end (compatible()).
                 const double part = e == nfree ? 0.0 : norm(&s[e], nfree - e), whole = std::max(row_norm[eq[j]], Precision<Real<T>>::tiny);
-                if (e == nfree || part <= dep_tol * whole || (noise && part <= noise[eq[j]])) {
+                bool dependent = e == nfree || part <= dep_tol * whole;
+                if constexpr (std::is_same_v<T, double>) {
+                    if (adaptive && dependent && part > Precision<double>::data_noise * whole) {
+                        dependent = !second_opinion(eq[j], j, r0, e, nfree, coef);
+                    }
+                }
+                if (dependent || (noise && part <= noise[eq[j]])) {
                     r.dependent_rows.push_back(eq[j]);
                     continue;
                 }
@@ -508,7 +664,7 @@ bool compatible(const std::vector<Int>& rows, Int n, Int nrhs, const T* A, Int l
 #define ABSPACK_INSTANTIATE(T)                                                                                          \
     template struct LxOf<T>;                                                                                            \
     template std::vector<T> transposed(Int, Int, const T*, Int);                                                        \
-    template LxOf<T> implicit_lx(Int, Int, Int, const T*, Int, const Same<T>*, Int, double, const double*);             \
+    template LxOf<T> implicit_lx(Int, Int, Int, const T*, Int, const Same<T>*, Int, double, const double*, bool);       \
     template HuangOf<T> huang_factor(Int, Int, const T*, Int, double);                                                  \
     template void huang_min_norm(const HuangOf<T>&, Int, const T*, Int, T*, Int);                                       \
     template Int least_squares(Int, Int, Int, const T*, Int, const T*, Int, double, T*, Int);                           \

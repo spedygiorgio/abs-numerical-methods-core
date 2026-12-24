@@ -79,7 +79,9 @@ The tables are in [RESULTS.md](RESULTS.md), measured with the default tolerances
 **Where they do worse**
 
 * **Augmented systems.** With mu = 1e-8 (and already 1e-4 for ADLITTLE) the default tolerance, 1e-11, discards equations that are
-  needed: the methods fail on four systems of ten, LU on none. With `dep_tol=1e-30` implicit LX solves them all.
+  needed: the methods fail on four systems of ten, LU on none. With `dep_tol=1e-30` implicit LX solves them all. These are the
+  results before the default of `absp_dsolve` took the units of the unknowns into account: now only ADLITTLE with mu = 1e-8 fails
+  (rank 192 of 194, `docs/ROBUSTNESS.md`).
 * **Nearly dependent rows.** On IR500R with 2^-20 and on Pei's matrix with alpha = 1e-12 ABS declares a smaller rank, while LU keeps a few
   digits. `lstsq_refined` solves both.
 * **Refinement of the normal equations.** `lstsq_refined` refuses five of the ten interior point systems of full rank, with condition numbers from 1e22,
