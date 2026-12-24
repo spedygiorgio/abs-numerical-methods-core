@@ -236,8 +236,9 @@ ABSP_API int absp_dkkt(absp_int n, absp_int k,
  *   u may be NULL (no upper bounds) and may contain +infinity; its values must be positive.
  *   tol <= 0 means 1e-8 (relative infeasibility and gap); max_iter <= 0 means 100.
  *   y (m multipliers), objective and iterations may be NULL.
- * ABSP_NOT_CONVERGED: x and y are the best point found.  Before 2.2.0 infeasible and unbounded problems
- *   ended here too.
+ * ABSP_NOT_CONVERGED: x and y are the best point found, or NaN if there is none, for example when a bound
+ *   is so small with respect to the other data that it vanishes when they are scaled.  Before 2.2.0
+ *   infeasible and unbounded problems ended here too.
  * ABSP_INCOMPATIBLE: no x satisfies the constraints.  y proves it: let g = A'y and s = sum of
  *   u_j max(g_j, 0) over the finite u_j; then g_j <= 0 where there is no upper bound and b'y - s = 1,
  *   while a solution x would give b'y = g'x <= s.  x is NaN, objective +infinity.
@@ -308,8 +309,11 @@ enum {
  *   is, also its standard deviation is below sd_tol times the size of the terms.  Default 1e-6.
  *   Memory and time grow as n^2 and n^2 m.
  * ABSP_INCOMPATIBLE: no solution (for example dependent rows of A with independent entries of b).
- * ABSP_NOT_POSITIVE_DEFINITE: x1_cov is not positive semidefinite (only partly detected).  In both
- *   cases x, x_cov and G are set to NaN. */
+ * ABSP_NOT_POSITIVE_DEFINITE: x1_cov is not positive semidefinite (only partly detected).
+ * ABSP_NOT_CONVERGED: no answer, because numbers at the limits of double precision spoiled a step.
+ *   In these three cases x, x_cov and G are set to NaN.
+ *   dep_tol below 2e-14 (2e-14 n with ABSP_STOCH_CONDITIONAL) counts as that value: what is left of a
+ *   dependent equation is of that size, and the method cannot divide by it. */
 ABSP_API int absp_dstochastic(int kind, absp_int m, absp_int n, const double *A, absp_int lda,
                               const double *b_mean, const double *b_cov, absp_int ldb_cov,
                               const double *x1_mean, const double *x1_cov, absp_int ldx1_cov,

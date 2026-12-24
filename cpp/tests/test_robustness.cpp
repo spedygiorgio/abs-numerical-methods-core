@@ -441,6 +441,83 @@ void test_certain_equation_among_random_ones() {
     check(status == 0 && rank == 2, "dstochastic: redundant equation with a certain right-hand side");
 }
 
+// These calls ended with ABSP_INTERNAL, which is reserved for defects of the library.
+void test_no_internal_error() {
+    // absp_dlp: with b = 1e200 and entries of A down to 1e-300 the bounds become zero when they are scaled.
+    {
+        const double A[15] = {1, 3, 0, 3, 0, -2, -3, 2, 1e-150, -2, -3, -1e-300, 1e-200, -1, -2};
+        const double inf = std::numeric_limits<double>::infinity();
+        const double b[3] = {1e200, -2, 0}, c[5] = {2, 1e300, 1e-300, 1e-150, 1}, u[5] = {inf, 3, inf, 1, 1};
+        Vector x(5);
+        const int status = absp_dlp(3, 5, A, 3, b, c, u, 0, 0, x.data(), nullptr, nullptr, nullptr);
+        check(status == ABSP_NOT_CONVERGED && std::isnan(x[0]), "dlp: a bound that vanishes when it is scaled");
+        bool refused = false;
+        try {
+            absla::StandardLp lp;
+            lp.A = Matrix(1, 1, 1.0), lp.b = {1}, lp.c = {1}, lp.u = {0};
+            absla::solve_lp(lp);
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        check(refused, "  a bound equal to zero is still refused");
+    }
+    auto stochastic = [](int kind, const Matrix& A, const Vector& b, const Matrix& S, const Matrix& C, double tol, Vector& x,
+                         absp_int& rank, double* x_cov = nullptr) {
+        const absp_int m = absp_int(A.rows), n = absp_int(A.cols);
+        const Vector a = columns(A), s = columns(S), c = columns(C);
+        x.assign(A.cols, 0.0);
+        return absp_dstochastic(kind, m, n, a.data(), m, b.data(), S.rows ? s.data() : nullptr, m, nullptr,
+                                C.rows ? c.data() : nullptr, n, tol, -1, -1, x.data(), x_cov, n, nullptr, n, &rank);
+    };
+    Vector x, y;
+    absp_int rank = 0, expected = 0;
+    // Small integers, redundant equations and dep_tol = 0: the rounding errors of a redundant equation were divided by.
+    // The answer must be that of the default tolerance.
+    std::mt19937 g(77);
+    std::uniform_int_distribution<int> entry(-3, 3), size(1, 8);
+    bool same = true;
+    int redundant = 0;
+    for (int trial = 0; trial < 4000; ++trial) {
+        const std::size_t m = size(g), n = size(g);
+        Matrix A(m, n), F(n, n);
+        for (double& v : A.data) v = entry(g);
+        for (std::size_t j = 0; j < n && m > 1; ++j) A(m - 1, j) = 2 * A(0, j) - (m > 2 ? A(1, j) : 0);
+        for (double& v : F.data) v = entry(g);
+        Vector w(n);
+        for (double& v : w) v = entry(g);
+        const int kind = trial % 2 ? ABSP_STOCH_CONDITIONAL : ABSP_STOCH_MIN_VARIANCE;
+        const Matrix C = kind ? absla::matmul(F, absla::transpose(F)) : Matrix();
+        const Vector b = absla::matvec(A, w);
+        const int usual = stochastic(kind, A, b, Matrix(), C, -1, x, expected), zero = stochastic(kind, A, b, Matrix(), C, 0, y, rank);
+        same = same && usual == zero && rank == expected && (usual != ABSP_OK || max_abs_diff(x, y) < 1e-6);
+        same = same && (kind || usual == ABSP_OK);
+        redundant += expected < absp_int(m);
+    }
+    check(same && redundant > 1000, "dstochastic: small integers and dep_tol = 0");
+    // A row whose norm overflows, although its entries do not.
+    {
+        const int status = stochastic(ABSP_STOCH_MIN_VARIANCE, Matrix(1, 2, 1.7e308), {3.4e10}, Matrix(), Matrix(), -1, x, rank);
+        check(status == ABSP_OK && rank == 1 && std::fabs(x[0] * 1e298 - 1) < 1e-9 && x[0] == x[1], "dstochastic: a row of infinite norm");
+    }
+    // Independent equations  a_i x_i + e_i = a_i:  the solution is (1, 1) with covariance  S_ij / (a_i a_j).
+    auto two = [&](double a1, double a2, double s11, double s21, double s12, double s22, Vector& X) {
+        Matrix A(2, 2), S(2, 2);
+        A(0, 0) = a1, A(1, 1) = a2, S(0, 0) = s11, S(1, 0) = s21, S(0, 1) = s12, S(1, 1) = s22;
+        X.assign(4, 0.0);
+        return stochastic(ABSP_STOCH_MIN_VARIANCE, A, {a1, a2}, S, Matrix(), -1, x, rank, X.data()) == ABSP_OK && rank == 2 &&
+               max_abs_diff(x, {1, 1}) < 1e-12;
+    };
+    Vector X;
+    // A small asymmetry, accepted, that grows when the second equation is scaled.
+    check(two(1, 1e-8, 1, 5e-9, 5e-9 + 1e-13, 1e-16, X) && std::fabs(X[1] - 0.5) < 1e-4 && X[1] == X[2],
+          "dstochastic: asymmetry within the tolerance");
+    // S_21 times one factor overflows, times both it does not.
+    check(two(1e-200, 1e200, 1e-300, 1e150, 1e150, 1e300, X) && std::fabs(X[1] * 1e-150 - 1) < 1e-12 && X[1] == X[2],
+          "dstochastic: equations in very different units");
+    // A variance of 1e600 does not fit in a double: it is infinite, but the mean and the other variance are right.
+    check(two(1e-150, 1e-150, 1e300, 1e300, 1e300, 1e300, X) && std::isinf(X[0]) && std::isinf(X[1]), "dstochastic: infinite variances");
+}
+
 // ---- 4. constraints: every answer is checked by its own certificate -----------------------------------------
 // All the right-hand sides and the linear term are multiplied by `unit`.  The solution is multiplied by the same
 // number, and the answer (feasible or not) must not change.
@@ -707,6 +784,7 @@ int main() {
     test_singular_reduced_matrix();
     test_unknown_fixed_by_the_equations();
     test_certain_equation_among_random_ones();
+    test_no_internal_error();
     test_constraints(1, 9, 2000);
     test_constraints(1e-12, 10, 2000);
     test_constraints(1e-100, 11, 1000);
