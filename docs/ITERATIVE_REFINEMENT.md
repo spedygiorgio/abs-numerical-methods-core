@@ -53,6 +53,14 @@ What it means and what it does not:
   negligible among the first and the largest among the second. Up to 2.1.0 only the first were checked, and with rows and columns on very
   different scales (cond above 1e19 in the cases found) the function could declare success with a wrong unknown. Now both must converge.
   If they do not, the result says so, sometimes even with 12 or 13 correct digits.
+- That check was not enough. When an unknown is 1e-10 times the others or less in the scaled problem, its corrections can tend to
+  zero while it is still wrong: the large unknowns, rounded to 1e-16, leave a residual that cannot be removed, and through the
+  rounding errors of the factors it reaches the small one. In such cases the unknowns are now stored in two parts (as in Demmel,
+  Hida, Riedy and Li 2009), the residual has one more level of precision, and a bound of the error that remains counts as part of
+  the correction. The test starts when two column scales differ by more than 1e10. On 1125 random problems with scales down to
+  2^-300, compared with exact rational arithmetic, `absp_dlstsq_refined` was wrong and said "converged" 35 times, and now never;
+  `least_squares_refined` 61 times, and now never. The answers no longer depend on the processor. The price: on exactly
+  triangular matrices with scales of 1e-45 or less (1e-30 is still fine) the C function was right, and now it says "not converged".
 
 **Time.** With n = 400 and no BLAS, refining the LX costs about as much as the plain solution, because the factors in
 `float` are faster. `absp_dlstsq_refined` (factors in `double`, BLAS) costs 25-40% more than `absp_dlstsq`.
