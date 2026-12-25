@@ -12,6 +12,9 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   conjugate gradients among them.
 * `absp_dnonlinear_lstsq` and `solve_nonlinear_least_squares`: a solution where f is zero up to rounding, but not below 1e-14 because its
   terms are large, is now reported as converged. Before, the result was `ABSP_NOT_CONVERGED` with an exact solution.
+* `absp_dlstsq_refined` and `least_squares_refined`: when the columns of A differ by more than 1e10 in size, a very small unknown
+  could be wrong and the result still reported as converged, also depending on the processor. Now the result is right or is
+  reported as not converged (`docs/ITERATIVE_REFINEMENT.md`). These problems take longer; the results of all the others do not change.
 * C++: `solve_nonlinear_least_squares` now uses Levenberg-Marquardt unless told otherwise. Before, the default was the ABS variant
   `LsSweep::Predicted`, which solves fewer problems when the starting point is far (48 of 62 against 56, 100 variables). To keep it:
   `opt.sweep = LsSweep::Predicted`. In C the method is always an argument, so nothing changes.
