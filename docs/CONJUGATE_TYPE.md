@@ -78,7 +78,7 @@ For each of the other 109 there are two right-hand sides (random solution, rando
 
 - At the same error Fridman takes more products in 296 of 315 cases, as many in 14, fewer in 5. MINRES stopped at 1e-10 costs as much as Fridman stopped at 1e-8 (-3% to +3%), and its
   error is 8 to 80 times smaller.
-- The last row is the only merit left. Without a good preconditioner the best error that Fridman can reach is often better. It agrees with the analysis of Sleijpen, van der Vorst and
+- The last row is the only merit left. With diagonal scaling the best error that Fridman can reach is at least 10 times better in 28% of the systems, and at least 10 times worse in 5%. It agrees with the analysis of Sleijpen, van der Vorst and
   Modersitzki (SIAM J. Matrix Anal. Appl. 22, 2000): the rounding errors of MINRES can grow with the square of the condition number, those of SYMMLQ do not.
 - The 109 matrices belong to 29 families, some of them large. The medians by family are the same within 0.02 for the products.
 - We counted products and did not compare times.
