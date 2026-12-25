@@ -46,6 +46,7 @@
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
 //   conjugate_type.hpp chapter 8 of the 1989 book: Fridman (symmetric indefinite), Lanczos, Voyevodin, Hegedues-Bodocs (BiCG)
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
+//   nonlinear_block.hpp      the scaled BLOCK nonlinear ABS algorithm (chapter 13 of the 1989 book)
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_difference.hpp  discretized ABS (N4-N6): no derivatives, n(n+1)/2 differences per sweep
 //   nonlinear_robust.hpp     damping, order of the equations and fallback step for poor starting points
@@ -106,6 +107,7 @@
 #include "mps.hpp"
 #include "large_ls_problems.hpp"
 #include "nonlinear.hpp"
+#include "nonlinear_block.hpp"
 #include "nonlinear_difference.hpp"
 #include "nonlinear_hard_problems.hpp"
 #include "nonlinear_least_squares.hpp"

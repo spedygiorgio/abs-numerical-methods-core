@@ -15,6 +15,7 @@ foreach(name
     test_craig
     test_conjugate_type         # Abaffy and Spedicato 1989, chapter 8
     test_nonlinear
+    test_nonlinear_block
     test_nonlinear_multistep
     test_nonlinear_difference
     test_nonlinear_robust
