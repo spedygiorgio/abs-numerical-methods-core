@@ -18,6 +18,7 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   The Rust function `nonlinear_lstsq`, which has no such argument, now uses Levenberg-Marquardt too.
 * C++: `large_ls_problems.hpp`, 62 nonlinear least-squares problems with any number of variables, and `benchmark_large_ls`, which
   repeats the experiments of Bodon, Luksan and Spedicato (2001).
+* `benchmark_qp_solvers`: `solve_qp` against quadprog, DAQP and qpOASES (`docs/QP_SOLVERS.md`). The library is unchanged.
 
 ## 2.2.0
 

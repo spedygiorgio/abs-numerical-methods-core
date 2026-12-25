@@ -1,0 +1,88 @@
+# benchmark_qp_solvers (cmake -DABSLA_NATIVE=ON, all solvers with -O3 -march=native, g++ 13.3), one core, Intel(R) Xeon(R) Processor @ 2.10GHz, 2026-12-25
+# quadprog 0.1.14, DAQP 0.12.1, qpOASES 3.2 (its own replacement of BLAS and LAPACK)
+
+Table 1. Random programs, from scratch: microseconds (median of 10 programs, 5 for n = 200), then the largest error
+of x in brackets.  4n inequalities, n/2 of them active, cond(G) = 100
+    n        absla     quadprog         DAQP   DAQP 1e-10      qpOASES  qpOASES MPC
+    5          1.9          1.0          1.3          1.3         20.7          6.0
+         [  3e-15]    [  3e-15]    [  2e-15]    [  2e-15]    [  1e-15]    [  1e-12]
+   10          6.5          4.2          4.2          4.2         93.1         21.5
+         [  2e-15]    [  1e-15]    [  2e-15]    [  2e-15]    [  2e-15]    [  5e-13]
+   20         21.7         19.6         17.1         16.6        550.9         92.8
+         [  2e-15]    [  2e-15]    [  2e-15]    [  2e-15]    [  2e-15]    [  3e-13]
+   50        290.3        321.6        293.2        297.2      11168.9       1689.8
+         [  2e-15]    [  3e-15]    [  3e-15]    [  3e-15]    [  2e-15]    [  2e-13]
+  100       1467.3       1957.9       1434.8       1404.5      64355.2       9603.5
+         [  2e-15]    [  4e-15]    [  7e-15]    [  7e-15]    [  2e-15]    [  1e-13]
+  200      11133.9      17744.0      12591.1      11335.3     635443.2      85350.1
+         [  3e-15]    [  7e-15]    [  1e-14]    [  9e-15]    [  2e-15]    [  7e-14]
+
+Table 2. Control of a chain of masses, 100 programs in sequence: microseconds per program (median), then
+the slowest program of the sequence, then the largest difference of x from absla from scratch
+    n  rows active        absla   absla warm     quadprog         DAQP      qpOASES  qpOASES MPC
+   10    20      2          7.3          2.3          3.5          1.6          8.9          6.4
+           slowest         18.4          9.5         11.0          5.8         25.8         18.0
+        difference    [  0e+00]    [  1e-14]    [  4e-15]    [  5e-15]    [  4e-15]    [  8e-14]
+   20    30      9         34.8          9.5         30.4          6.0         39.6         24.5
+           slowest         55.7         29.2         51.3         16.4         98.9         58.1
+        difference    [  0e+00]    [  3e-14]    [  1e-14]    [  5e-14]    [  1e-14]    [  7e-11]
+   40    80     12        127.7         34.4        134.2         18.6        206.9        112.6
+           slowest        251.1        100.4        278.6         52.8        471.6        247.2
+        difference    [  0e+00]    [  7e-14]    [  3e-14]    [  2e-14]    [  3e-14]    [  6e-12]
+   90   180     24        946.1        231.4       1295.2        113.2       1586.5        816.6
+           slowest       1489.4        521.7       2530.7        249.0       3934.8       1862.0
+        difference    [  0e+00]    [  3e-13]    [  6e-14]    [  7e-14]    [  1e-13]    [  3e-11]
+  180   180     12       2616.0        430.5       1735.1        157.1       4078.3       1996.4
+           slowest       3897.4       1248.1       6073.2        449.1      10502.5       5049.2
+        difference    [  0e+00]    [  4e-13]    [  8e-14]    [  1e-13]    [  3e-13]    [  2e-13]
+
+Table 3. Difficult programs, n = 20, 200 of each kind: how many are answered correctly.  Correct = the known
+solution with an error of 1e-5 at most, or 'no solution' where there is none.  In brackets: wrong answers
+given as good, 'no solution' included (the others are failures that the solver reports)
+                                          absla     quadprog         DAQP   DAQP 1e-10      qpOASES  qpOASES MPC
+regular                              200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+cond(G) = 1e8                        200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+cond(G) = 1e12                       200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+redundant equations                  200 [  0]     2 [198]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+active inequalities repeated         200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+40 active inequalities (vertex)      200 [  0]   118 [ 82]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+nearly parallel rows (1e-7)          200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+incompatible equations               200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+incompatible inequalities            200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]   200 [  0]
+
+# Tables 1 and 2 again, all solvers with -O3 and without -march=native (cmake without ABSLA_NATIVE)
+
+Table 1. Random programs, from scratch: microseconds (median of 10 programs, 5 for n = 200), then the largest error
+of x in brackets.  4n inequalities, n/2 of them active, cond(G) = 100
+    n        absla     quadprog         DAQP   DAQP 1e-10      qpOASES  qpOASES MPC
+    5          1.8          1.0          1.3          1.2         19.9          5.9
+         [  6e-15]    [  3e-15]    [  3e-15]    [  3e-15]    [  6e-15]    [  1e-12]
+   10          5.9          4.5          3.8          3.9         84.3         20.7
+         [  1e-15]    [  1e-15]    [  1e-15]    [  1e-15]    [  2e-15]    [  1e-12]
+   20         25.8         24.3         17.3         17.2        501.3         88.0
+         [  2e-15]    [  2e-15]    [  1e-15]    [  1e-15]    [  1e-15]    [  5e-13]
+   50        286.7        335.3        217.1        207.3       8579.5       1453.7
+         [  4e-15]    [  3e-15]    [  4e-15]    [  4e-15]    [  2e-15]    [  3e-13]
+  100       2713.2       3085.1       2562.7       2493.6     104712.5      15818.8
+         [  2e-15]    [  5e-15]    [  5e-15]    [  5e-15]    [  2e-15]    [  3e-13]
+  200      13126.7      19651.3      13014.9      12426.7     694594.0      89091.3
+         [  3e-15]    [  6e-15]    [  9e-15]    [  9e-15]    [  2e-15]    [  1e-13]
+
+Table 2. Control of a chain of masses, 100 programs in sequence: microseconds per program (median), then
+the slowest program of the sequence, then the largest difference of x from absla from scratch
+    n  rows active        absla   absla warm     quadprog         DAQP      qpOASES  qpOASES MPC
+   10    20      2          7.5          2.6          3.5          1.7          9.0          6.3
+           slowest         18.4         10.7         11.1          5.7         24.9         17.9
+        difference    [  0e+00]    [  1e-14]    [  4e-15]    [  6e-15]    [  5e-15]    [  3e-13]
+   20    30      9         42.0         12.0         30.0          6.0         39.1         24.1
+           slowest         65.4         36.1         52.4         17.2        100.6         60.5
+        difference    [  0e+00]    [  2e-14]    [  9e-15]    [  2e-14]    [  1e-14]    [  7e-11]
+   40    80     12        138.7         41.3        115.4         16.8        127.3         72.0
+           slowest        261.7        109.6        254.1         46.9        264.5        156.1
+        difference    [  0e+00]    [  7e-14]    [  2e-14]    [  3e-14]    [  3e-14]    [  1e-11]
+   90   180     24        704.5        182.5        753.7         65.0        885.1        463.9
+           slowest       1223.7        414.1       1477.1        146.1       2178.8       1054.4
+        difference    [  0e+00]    [  3e-13]    [  6e-14]    [  9e-14]    [  9e-14]    [  3e-11]
+  180   180     12       1939.0        371.1       1386.8        111.9       2379.1       1190.2
+           slowest       3148.8       1139.6       3532.4        313.2       5708.5       2799.4
+        difference    [  0e+00]    [  3e-13]    [  8e-14]    [  1e-13]    [  2e-13]    [  2e-13]
