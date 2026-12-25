@@ -92,7 +92,7 @@ The question is always the same: is there a use for which an ABS code is the one
 | Sparse direct solution | UMFPACK | 20 to 140 times slower | `README.md`, `docs/MEASUREMENTS.md` |
 | Band matrices | LAPACK `dgbsv` | 1.1 to 1.4 times faster with up to 2 diagonals on each side, slower from 5 | `README.md` |
 | Iterative methods | CG, GMRES, LSQR | converge where the others stall; full re-orthogonalisation does the same for less | `README.md` |
-| Symmetric indefinite systems | MINRES | no advantage: about 12% more products to reach the same error (median, 109 SuiteSparse matrices) | `docs/CONJUGATE_TYPE.md` |
+| Symmetric indefinite systems | MINRES | not faster: about 12% more products to reach the same error (median, 109 SuiteSparse matrices). With diagonal scaling only, the best error it can reach is at least 10 times smaller in 62 of 218 systems and 10 times larger in 11; with an incomplete factorisation, 5 against 22 | `docs/CONJUGATE_TYPE.md` |
 | Randomised methods | LSQR, randomised Kaczmarz | better than LSQR only on dense matrices with many more rows than columns | `docs/RANDOMISED.md` |
 | Nonlinear equations | Newton, Broyden, MINPACK `hybrj` | more reliable from far starting points, except on ill-conditioned problems | `docs/NONLINEAR_ROBUST.md` |
 | Nonlinear least squares | Levenberg-Marquardt, MINPACK `lmder` (figures of the 2001 report) | cheaper when the residual is large, less reliable far from the solution | `docs/NONLINEAR_LEAST_SQUARES.md` |
