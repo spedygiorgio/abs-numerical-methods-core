@@ -385,6 +385,17 @@ int main() {
               num(max_abs_diff(ro.x, xs)) + " instead of " + num(max_abs_diff(r.x, xs)) + ")");
         full.reorth_vectors = 5;
         check(fridman(A, c, full).memory_doubles <= 17 * N1, "  limited re-orthogonalisation: bounded memory");
+        // Asked for more accuracy than possible, the iteration must settle and not grow.  With the recurrence of Freund (form STOD),
+        // used at first, the residual came down to 1.5e-11 and then grew up to overflow in 245 steps.
+        SparseMatrix P = problems::poisson2d(30);
+        for (std::size_t i = 0; i < P.rows; ++i)
+            for (std::size_t q = P.row_ptr[i]; q < P.row_ptr[i + 1]; ++q) if (P.col[q] == i) P.val[q] -= 0.05;
+        const Vector ps = random_vector(P.rows, 3);
+        IterativeOptions beyond;
+        beyond.tol = 1e-300, beyond.max_iter = 2000;
+        const IterativeResult far = fridman(P, matvec(P, ps), beyond);
+        check(!far.converged && far.history.back() < 1e-13 && max_abs_diff(far.x, ps) < 1e-11,
+              "Fridman continued past the attainable accuracy: no growth (residual " + num(far.history.back()) + ")");
         // Singular but compatible system: the minimum-norm solution.  b in the null space: no solution.
         Vector d = indefinite_spectrum(20, 10);
         d[4] = d[9] = 0.0;
