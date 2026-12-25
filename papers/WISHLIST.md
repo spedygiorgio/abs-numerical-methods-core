@@ -1,6 +1,6 @@
 # Literature to recover
 
-Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3, most useful first, with what each one
+Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
 would let us do. What we have is in `LITERATURE.md`; the last section says what has been found since the first version of this list.
 A work that is found leaves its number free: the other numbers do not change.
 
@@ -8,6 +8,23 @@ A work that is found leaves its number free: the other numbers do not change.
 di Matematica*, "DMSIA", on paper only). The shelf mark is `S UBG IV` followed by year and number, for example `S UBG IV 93.24`. The library
 does not normally make scans, so it is better to ask for a few reports at a time, starting from section 1.
 "Not in the catalogue" means that the list of 450 titles received from the library on 2026-12-22 does not contain the report.
+
+## Pages of the 1989 book still to read
+
+The book (AS89) is at hand as a paper copy: these pages only need to be photographed. So far we have chapter 8 (pp. 117-152) and
+the table of contents; what the others would give is judged from the titles. Chapters 1-4 are not needed. Photographs are never
+committed to the repository.
+
+| Order | Pages | Chapter | What it is for |
+|---|---|---|---|
+| 1 | 192-207 | 13, nonlinear systems | the block form (several equations per step), which the library does not have; a second superlinear convergence theorem to check; numerical experiments to repeat |
+| 2 | 208-215 | references | to find works missing from this list |
+| 3 | from 218 | subject index | whether the algorithms of issue #54 are treated somewhere |
+| 4 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have |
+| 5 | 153-171 | 9 and 10, least squares, performance of modified Huang | to repeat the experiments of the book |
+| 6 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
+| 7 | 93-116 | 7, the scaled class | tests of further theorems |
+| 8 | 181-191 | 12, error analysis | mostly documentation |
 
 ## 1. Needed by open work
 
@@ -60,7 +77,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 
 | Work | Key | Found |
 |---|---|---|
-| Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152). It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. Still to read: chapter 5 (Huang algorithm, from p. 50), which may treat the symmetric algorithms, chapter 13 (nonlinear systems, pp. 192-207) and the references (pp. 208-215) | AS89 | 2026-12-25 |
+| Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152). It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
