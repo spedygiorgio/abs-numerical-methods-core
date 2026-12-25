@@ -6,6 +6,8 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## Not yet released
 
+* C++: `nonlinear_block.hpp`, the scaled block nonlinear ABS algorithm of chapter 13 of the same book
+  (`docs/NONLINEAR_BLOCK.md`).
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
 * C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned

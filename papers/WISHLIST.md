@@ -11,20 +11,18 @@ does not normally make scans, so it is better to ask for a few reports at a time
 
 ## Pages of the 1989 book still to read
 
-The book (AS89) is at hand as a paper copy: these pages only need to be photographed. So far we have chapter 8 (pp. 117-152) and
-the table of contents; what the others would give is judged from the titles. Chapters 1-4 are not needed. Photographs are never
-committed to the repository.
+The book (AS89) is at hand as a paper copy: these pages only need to be photographed. So far we have chapter 8 (pp. 117-152),
+chapter 13 (pp. 192-207), the references (pp. 208-215) and the table of contents; what the others would give is judged from the
+titles. Chapters 1-4 are not needed. Photographs are never committed to the repository.
 
 | Order | Pages | Chapter | What it is for |
 |---|---|---|---|
-| 1 | 192-207 | 13, nonlinear systems | the block form (several equations per step), which the library does not have; a second superlinear convergence theorem to check; numerical experiments to repeat |
-| 2 | 208-215 | references | to find works missing from this list |
-| 3 | from 218 | subject index | whether the algorithms of issue #54 are treated somewhere |
-| 4 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have |
-| 5 | 153-171 | 9 and 10, least squares, performance of modified Huang | to repeat the experiments of the book |
-| 6 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
-| 7 | 93-116 | 7, the scaled class | tests of further theorems |
-| 8 | 181-191 | 12, error analysis | mostly documentation |
+| 1 | from 218 | subject index | whether the algorithms of issue #54 are treated somewhere |
+| 2 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have |
+| 3 | 153-171 | 9 and 10, least squares, performance of modified Huang | to repeat the experiments of the book |
+| 4 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
+| 5 | 93-116 | 7, the scaled class | tests of further theorems |
+| 6 | 181-191 | 12, error analysis | mostly documentation |
 
 ## 1. Needed by open work
 
@@ -36,6 +34,9 @@ committed to the repository.
 | 5 | Abaffy, Spedicato (1983), *On the symmetric algorithm in the ABS class of direct methods for linear systems*, DMSIA 13/83 | Bergamo, 83.13 | symmetric algorithm, issue #54 |
 | 6 | Abaffy, Spedicato (1987), *Numerical experiments with the symmetric algorithm in the ABS class for linear systems*, Optimization 18, 197-212 | Bergamo, 85.18, or the journal | its experiments, issue #54 |
 | 7 | Abaffy (1988), *Formulation of the conjugate gradient type algorithm of Fridman for indefinite symmetric systems in the subclass of the generalized symmetric ABS algorithms*, DMSIA 3/88 | not in the catalogue | generalised symmetric algorithms, issue #54. Its main result, Fridman's method as an ABS method, is theorem 8.5 of AS89 |
+| 30 | Abaffy, Spedicato (1985), *A generalization of the ABS algorithm for linear systems*, DMSIA 4/85 | Bergamo, 85.4 | from its title, the generalised ABS class on which the generalised symmetric algorithms of issue #54 are built |
+| 31 | Abaffy, Broyden, Spedicato (1983), *Numerical performance of the pseudosymmetric algorithm in the ABS class*, Report SOFTMAT 1983/80 | cited by AS89; not in the catalogue | the pseudosymmetric algorithm of issue #54 |
+| 32 | Abaffy (1984), *A generalization of the ABS class*, Proc. Second Conference on Automata, Languages and Mathematical Systems, Budapest, 7-11 | proceedings | issue #54 |
 
 ## 2. To check or complete methods that we already have
 
@@ -58,6 +59,10 @@ committed to the repository.
 | 22 | Spedicato, Huang Z. (1995), *Optimally stable ABS methods for nonlinear underdetermined systems*, Optim. Methods Softw. 5, 17-26, also DMSIA 20/92 | journal; the report is not in the catalogue | nonlinear systems with fewer equations than unknowns |
 | 23 | Jeney (1996), *Numerical comparison of multistep Quasi-Newton ABS methods with the multistep Broyden method*, Publ. Univ. Miskolc, Series D, 36, 47-54; Galántai, Jeney (1996), *Quasi-Newton ABS methods for solving nonlinear algebraic systems of equations*, JOTA 89, 561-573 | journals | the numbers behind the conclusions of GS07 (`docs/NONLINEAR_MULTISTEP.md`) |
 | 24 | Spedicato, Vespucci (1993), *Variations on the Gram-Schmidt and the Huang algorithms for linear systems: a numerical study*, Applications of Mathematics 2, 81-100 | journal | variants of Huang |
+| 33 | Spedicato, Bodon (1987), *Numerical experiments in the ABS class for nonlinear systems of algebraic equations*, Report SOFTMAT 1987/1 | cited by AS89; not in the catalogue | the experiments on about 30 problems of which Table 13.1 of AS89 is a part |
+| 34 | Cosnard (1975), Report TR 239, University of Grenoble; Spedicato (1977), Report IAC III/29, Rome | cited by AS89 | the definitions of the test problems of Table 13.1; our trigonometric function is not theirs |
+| 35 | Abaffy, Galantai (1986), *Conjugate direction methods for linear and nonlinear systems of algebraic equations*, Colloq. Math. Soc. Janos Bolyai 50, 481-502 | proceedings | the original block nonlinear algorithm and the proof of Theorem 13.3 |
+| 36 | Abaffy (1988), *Reorthogonalized methods in the ABSg class*, DMSIA 17/88 | Bergamo, 88.17 | stability of the generalised class |
 
 ## 3. Historical, or older code
 
@@ -77,7 +82,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 
 | Work | Key | Found |
 |---|---|---|
-| Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152). It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
+| Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152), chapter 13 (pp. 192-207) and the references. It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
