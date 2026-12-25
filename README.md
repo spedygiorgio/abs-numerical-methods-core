@@ -6,6 +6,8 @@ Recovery and modern re-implementation of the **ABS (Abaffy-Broyden-Spedicato) al
 for linear and nonlinear systems of equations, developed from 1984 by J. Abaffy,
 C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran...).
 
+**Web site: <https://spedygiorgio.github.io/abs-numerical-methods-core/>** (guide, benchmarks, history).
+
 ## Honest summary: where ABS stands
 
 State of `main` on 23 December 2026. ABS is a unifying framework that is as accurate as the standard
