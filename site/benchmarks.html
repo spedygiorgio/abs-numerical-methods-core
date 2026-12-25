@@ -40,7 +40,7 @@
       <tr><th>Exact data, ill-conditioned matrix<br><span class="note">against LAPACK</span></th><td><b>Better</b> with iterative refinement: all digits correct up to condition number 1e14. Refinement works on any factorisation, not only on ABS.</td></tr>
       <tr><th>Quadratic programming<br><span class="note">against quadprog, DAQP, qpOASES</span></th><td>As fast as the best from 50 unknowns. For many similar programs in sequence DAQP is 2 to 3.4 times faster.</td></tr>
       <tr><th>Smoothing of mortality tables<br><span class="note">against the R package WH</span></th><td>Same results. Equal speed on one dimension, 1.4 to 2.3 times slower on two.</td></tr>
-      <tr><th>Symmetric indefinite systems<br><span class="note">against MINRES</span></th><td>2 to 15% more products, with an error 2 to 18 times smaller at the same residual.</td></tr>
+      <tr><th>Symmetric indefinite systems<br><span class="note">against MINRES</span></th><td>No advantage: about 12% more products to reach the same error, in the median of 109 public matrices.</td></tr>
       <tr><th>Sparse direct solves<br><span class="note">against UMFPACK</span></th><td>Much worse: 20 to 140 times slower.</td></tr>
       <tr><th>Integer systems<br><span class="note">against FLINT, PARI</span></th><td>Exact answers. Fine up to about 20 unknowns; with 80, FLINT and PARI are 30 to 130 times faster.</td></tr>
     </tbody></table></div>
