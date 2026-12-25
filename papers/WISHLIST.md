@@ -1,7 +1,8 @@
 # Literature to recover
 
-Updated on 2026-12-24. Only works that we do **not** have are listed in sections 1-3, most useful first, with what each one
+Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3, most useful first, with what each one
 would let us do. What we have is in `LITERATURE.md`; the last section says what has been found since the first version of this list.
+A work that is found leaves its number free: the other numbers do not change.
 
 **Bergamo** means that the report is in the catalogue of the library of the University of Bergamo (series *Quaderni del Dipartimento
 di Matematica*, "DMSIA", on paper only). The shelf mark is `S UBG IV` followed by year and number, for example `S UBG IV 93.24`. The library
@@ -12,13 +13,12 @@ does not normally make scans, so it is better to ask for a few reports at a time
 
 | # | Work | Where | What it is for |
 |---|---|---|---|
-| 1 | Abaffy, Spedicato (1989), *ABS Projection Algorithms: Mathematical Techniques for Linear and Nonlinear Algebraic Equations*, Ellis Horwood, Chichester | book: library or second hand | the main source of the theory; generalised symmetric and pseudosymmetric algorithms, issue #54 |
 | 2 | Li, Deng, Wang (1996), *ABS-type methods with ordering strategies for solving nonlinear equations*, DMSIA 12/96 | Bergamo, 96.12 | the published ordering rule, to compare with ours, issue #61 |
 | 3 | Chen, Deng, Spedicato, *Truncated difference ABS-type algorithm for nonlinear systems of equations*, Optim. Methods Softw. (13, 2000, 263-274 according to GS07; 10, 1999, 1-12 according to math/0105056) | Bergamo, 93.21 (report with nearly the same title), or the journal | truncated nonlinear methods, issue #61 |
 | 4 | Deng, Chen (1990), *Truncated nonlinear ABS algorithm and its convergence property*, Computing 45, 169-173 | journal | the same, issue #61 |
 | 5 | Abaffy, Spedicato (1983), *On the symmetric algorithm in the ABS class of direct methods for linear systems*, DMSIA 13/83 | Bergamo, 83.13 | symmetric algorithm, issue #54 |
 | 6 | Abaffy, Spedicato (1987), *Numerical experiments with the symmetric algorithm in the ABS class for linear systems*, Optimization 18, 197-212 | Bergamo, 85.18, or the journal | its experiments, issue #54 |
-| 7 | Abaffy (1988), *Formulation of the conjugate gradient type algorithm of Fridman for indefinite symmetric systems in the subclass of the generalized symmetric ABS algorithms*, DMSIA 3/88 | not in the catalogue | generalised symmetric algorithms, issue #54 |
+| 7 | Abaffy (1988), *Formulation of the conjugate gradient type algorithm of Fridman for indefinite symmetric systems in the subclass of the generalized symmetric ABS algorithms*, DMSIA 3/88 | not in the catalogue | generalised symmetric algorithms, issue #54. Its main result, Fridman's method as an ABS method, is theorem 8.5 of AS89 |
 
 ## 2. To check or complete methods that we already have
 
@@ -60,6 +60,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 
 | Work | Key | Found |
 |---|---|---|
+| Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152). It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. Still to read: chapter 5 (Huang algorithm, from p. 50), which may treat the symmetric algorithms, chapter 13 (nonlinear systems, pp. 192-207) and the references (pp. 208-215) | AS89 | 2026-12-25 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |

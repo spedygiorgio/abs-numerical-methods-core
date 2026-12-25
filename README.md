@@ -169,6 +169,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `simplex_lx.hpp` | simplex method on the Abaffian of implicit LX (`solve_simplex`): upper bounds, proofs of infeasibility and unboundedness, restart after a change of the data (`SimplexLx`). Results in `docs/SIMPLEX_LX.md` |
 | `limited_memory.hpp` | the Abaffian as `I - sum s_j g_j^T` (any subclass with H_1 = I), `StreamingHuang` |
 | `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
+| `conjugate_type.hpp` | methods with short recurrences from the 1989 book: **symmetric indefinite systems** (`fridman`), nonsymmetric ones (`bicg`), preconditioned CG and the class of Voyevodin. Results, and misprints of the book, in `docs/CONJUGATE_TYPE.md` |
 | `truncated.hpp` | ABS methods that keep only the last K directions (`solve_truncated`): K = 1 gives Kaczmarz, Gauss-Seidel and De la Garza, K = n the direct methods. Results in `docs/TRUNCATED.md` |
 | `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
@@ -188,7 +189,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 32 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 33 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -219,6 +220,7 @@ All code is commented for readers who do not know the ABS literature.
   theory, and the growth monitor flags the unstable Markowitz threshold 0.1.
 * `test_blocked`, `test_incremental`, `test_limited_memory`: blocked LX, streaming LX, limited memory.
 * `test_craig`: ABS-Craig in limited memory = dense optimally stable Craig = textbook Craig, iterate by iterate.
+* `test_conjugate_type`: the theorems of chapter 8 of the 1989 book, one by one; Fridman, Lanczos, Voyevodin and Hegedüs-Bodócs = scaled ABS methods, iterate by iterate.
 * `test_kkt_sparse`: projected CG with the Huang projector, with and without the incomplete Cholesky preconditioner, against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
@@ -561,7 +563,7 @@ The open work is tracked in the [GitHub issues](https://github.com/spedygiorgio/
 whether it can be done with the material available or what is missing. The main ones:
 
 - GPU versions of the blocked implicit LX and of block Huang ([#41](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/41)): needs a machine with a GPU.
-- Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)): needs a book we do not have.
+- Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)): defined in works we do not have (`papers/WISHLIST.md`).
 - Nonlinear ABS: truncated methods and the published ordering rule ([#61](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/61)).
 - The original Fortran codes as a regression reference ([#58](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/58)): needs the permission of the authors.
 - Python and R: the methods added in 2.2 ([Python #6](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/6),

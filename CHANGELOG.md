@@ -6,6 +6,10 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## Not yet released
 
+* `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
+  indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
+* C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned
+  conjugate gradients among them.
 * `absp_dnonlinear_lstsq` and `solve_nonlinear_least_squares`: a solution where f is zero up to rounding, but not below 1e-14 because its
   terms are large, is now reported as converged. Before, the result was `ABSP_NOT_CONVERGED` with an exact solution.
 * C++: `solve_nonlinear_least_squares` now uses Levenberg-Marquardt unless told otherwise. Before, the default was the ABS variant

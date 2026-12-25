@@ -37,7 +37,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_ilp` (2.2) | minimise `c'x` with `A x <= b`, x integer, m <= n | integer ABS method, then search or shortest path in a group, exact |
 | `absp_integers_*` (2.1) | reading results made of integers of any size | |
 | `absp_dsparse_solve` (2.2) | `A x = b`, sparse `A` of any shape and rank | implicit LX on sparse rows |
-| `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms |
+| `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms; Fridman and BiCG (2.3), see `CONJUGATE_TYPE.md` |
 | `absp_dkrylov` (2.2) | the same, with `A` known only through its products | the same |
 | `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang, preconditioned by an incomplete Cholesky factorization of `G` |
 | `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |

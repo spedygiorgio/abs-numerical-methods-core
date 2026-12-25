@@ -44,6 +44,7 @@
 //   incomplete_cholesky.hpp  incomplete L L^T of a sparse matrix, to choose H_1 = M^-1 in krylov.hpp and kkt_sparse.hpp
 //   kkt_sparse.hpp     large sparse KKT / QP: Huang projector in limited memory + projected CG
 //   krylov.hpp         CG, GMRES, LSQR and their ABS forms (ABS-CG, ABS-GMRES, ABS-LSQR)
+//   conjugate_type.hpp chapter 8 of the 1989 book: Fridman (symmetric indefinite), Lanczos, Voyevodin, Hegedues-Bodocs (BiCG)
 //   nonlinear.hpp      nonlinear ABS class for F(x)=0 (Huang, Brent, Brown/implicit LU) + Newton
 //   nonlinear_multistep.hpp  multistep block ABS (N3) and quasi-Newton ABS (N7-N11)
 //   nonlinear_difference.hpp  discretized ABS (N4-N6): no derivatives, n(n+1)/2 differences per sweep
@@ -76,6 +77,7 @@
 //   max_iter           limit on the iterations
 #pragma once
 #include "classic.hpp"
+#include "conjugate_type.hpp"
 #include "core.hpp"
 #include "explicit_inequalities.hpp"
 #include "feasible_direction.hpp"

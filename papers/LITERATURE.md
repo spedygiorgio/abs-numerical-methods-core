@@ -7,6 +7,7 @@ is in `.gitignore`). The arXiv preprints are linked from `papers/README.md`.
 |---|---|---|---|
 | ABS84 | Abaffy, Broyden, Spedicato, *A class of direct methods for linear systems*, Numer. Math. 45 (1984) 361-376 | `BF01391414.pdf` | basic class, Theorems 1-19, implicit LU, symmetric methods |
 | AS90 | Abaffy, Spedicato, *A class of scaled direct methods for linear systems*, Ann. Inst. Stat. Math. 42 (1990) 187-201 | `BF00050789.pdf` | scaled class, A-conjugate directions |
+| AS89 | Abaffy, Spedicato, *ABS Projection Algorithms: Mathematical Techniques for Linear and Nonlinear Algebraic Equations*, Ellis Horwood, Chichester, 1989 | paper copy; chapter 8 (pp. 117-152) photographed | the main source of the theory. Chapter 8, subclasses: `docs/CONJUGATE_TYPE.md` |
 | Huang75 | Huang, *A direct method for the general solution of a system of linear equations*, JOTA 16 (1975) | `BF00933852.pdf` | origin of the Huang method |
 | NM87 | Abaffy, Galántai, Spedicato, *The local convergence of ABS methods for nonlinear algebraic equations*, Numer. Math. 51 (1987) 429-439 | `BF01397545.pdf` | nonlinear ABS class |
 | Comp89 | Spedicato, Bodon, *Solving linear least squares by orthogonal factorization and pseudoinverse computation via the modified Huang algorithm*, Computing 42 (1989) 195-205 | `BF02239748.pdf` | LS, pseudoinverse |
