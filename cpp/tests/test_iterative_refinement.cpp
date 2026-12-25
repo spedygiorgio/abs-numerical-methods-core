@@ -202,11 +202,57 @@ int main() {
         check((n > 5 && !r.converged) || rel(r.x, x) < 1e-14, "row and column of 1e-30, n = " + std::to_string(n) + ": " +
               (r.converged ? "error " + num(rel(r.x, x)) : "not converged, and it says so"));
     }
+    // The same matrix for many sizes of the last row and column.  Every answer must be right: the residuals of this example are exact.
+    // The compiled library, before the unknowns were kept in two parts, gave wrong answers here and called them right.
+    {
+        const std::size_t n = 7;
+        const Matrix H = integer_hilbert(n);
+        std::size_t right = 0, wrong = 0, total = 0;
+        for (int e = 60; e <= 480; e += 4, ++total) {
+            const double tiny = std::ldexp(1.0, -e);
+            Matrix A(n + 1, n + 1);
+            Vector b(n + 1, 0.0), x(n + 1, 1.0);
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j) A(i, j) = H(i, j), b[i] += H(i, j);
+            for (std::size_t i = 0; i < n; ++i) A(i, n) = A(n, i) = tiny * static_cast<double>(i + 1);
+            A(n, n) = 3 * tiny, b[n] = tiny, x[n] = -9;
+            const RefinedResult r = least_squares_refined(A, b);
+            if (r.converged) ++(rel(r.x, x) < 1e-14 ? right : wrong);
+        }
+        check(wrong == 0 && right == total, "row and column from 2^-60 to 2^-480: " + std::to_string(right) + " right, " +
+              std::to_string(wrong) + " wrong, of " + std::to_string(total));
+    }
+    // A solution that is not made of integers.  The data are a triangle, so substitution gives each unknown exactly up to
+    // rounding.  The last ones are too small for any precision used here: then the iteration must say that it failed.
+    {
+        std::size_t wrong = 0, right = 0;
+        for (int e = 0; e <= 300; e += 10) {
+            const double tiny = std::ldexp(1.0, -e);
+            Matrix A(4, 4);
+            const double t[4][4] = {{0.7, 0.31, -0.23, 0.9}, {0, 1.1, 0.37, -0.53}, {0, 0, 0.83, 0.41}, {0, 0, 0, 1.3}};
+            for (std::size_t i = 0; i < 4; ++i)
+                for (std::size_t j = 0; j < 4; ++j) A(i, j) = t[i][j] * (j == 3 ? tiny : 1.0);
+            const Vector b{0.6, -0.17, 0.29, 0.77 * tiny};
+            Vector x(4);
+            for (std::size_t i = 4; i-- > 0;) {
+                x[i] = b[i];
+                for (std::size_t j = i + 1; j < 4; ++j) x[i] -= A(i, j) * x[j];
+                x[i] /= A(i, i);
+            }
+            const RefinedResult r = least_squares_refined(A, b);
+            if (r.converged) ++(rel(r.x, x) < 1e-13 ? right : wrong);
+        }
+        check(wrong == 0 && right > 0, "small unknown, solution not made of integers: " + std::to_string(right) + " right, " +
+              std::to_string(wrong) + " wrong");
+    }
     // The sum in twice the working precision: 1e16 + 1 - 1e16 = 1.
     {
         detail::TwofoldSum s;
         s.add(1e16), s.add(1.0), s.add_product(-1e8, 1e8);
         check(s.result() == 1.0, "TwofoldSum keeps the digits that a sum loses");
+        detail::MeasuredSum t;                             // three levels: 1e32, 1e16 and 1 are held together
+        t.add(1e32), t.add(1e16), t.add(1.0), t.add(-1e32), t.add(-1e16);
+        check(t.result() == 1.0 && t.bound() < 1e-15, "MeasuredSum keeps one level more");
     }
     return finish();
 }
