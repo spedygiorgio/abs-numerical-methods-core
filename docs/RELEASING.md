@@ -5,7 +5,8 @@
    of the release in `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
-3. **`CHANGELOG.md`**: add the section of the new version.
+3. **`CHANGELOG.md`**: complete the section of the new version. Remove "not yet released" from its title, from the `README.md`,
+   from `docs/C_API.md` and from `site/`.
 4. **Checks.** The workflows `library` and `library-macos` must be green on `main`. The second is often
    cancelled because GitHub has no macOS machine free: start it again until it really runs. The C test of the previous version,
    compiled with its own header, must pass with the new library, except for the check of the version number:

@@ -10,7 +10,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 ## Honest summary: where ABS stands
 
-State of version 2.3.0, 25 December 2026. ABS is a unifying framework that is as accurate as the standard
+State of `main` on 25 December 2026 (2.3.0, not yet released). ABS is a unifying framework that is as accurate as the standard
 solvers. It is rarely faster. It pays off when a problem changes a little and must be solved again, and
 in a few ill-conditioned cases.
 

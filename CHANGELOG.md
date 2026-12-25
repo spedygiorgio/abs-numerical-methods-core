@@ -4,7 +4,7 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
-## 2.3.0
+## 2.3.0 (not yet released)
 
 The C interface of 2.2.0 is unchanged; three functions and two methods are new.
 
