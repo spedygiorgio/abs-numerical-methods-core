@@ -78,6 +78,7 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>The same, from a poor starting point</th><td><code>solve_nonlinear_robust</code></td><td><code>nonlinear_robust.hpp</code></td></tr>
       <tr><th>The same, without derivatives</th><td><code>solve_difference_abs</code></td><td><code>nonlinear_difference.hpp</code></td></tr>
       <tr><th>The same, one Jacobian only</th><td><code>solve_quasi_newton</code></td><td><code>nonlinear_multistep.hpp</code></td></tr>
+      <tr><th>The same, by blocks of equations (from 2.3.0, not yet released)</th><td><code>solve_block_nonlinear</code></td><td><code>nonlinear_block.hpp</code></td></tr>
       <tr><th>Nonlinear least squares, curve fitting</th><td><code>solve_nonlinear_least_squares</code></td><td><code>nonlinear_least_squares.hpp</code></td></tr>
       <tr><th>Iterative methods in ABS form</th><td>see the header</td><td><code>krylov.hpp</code></td></tr>
       <tr><th>Large symmetric indefinite systems (from 2.3.0, not yet released)</th><td><code>fridman</code></td><td><code>conjugate_type.hpp</code></td></tr>
@@ -118,7 +119,7 @@ cd abs-numerical-methods-core
 cmake -S cpp -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release</code></pre>
-  <p>There are 43 test programs for the C++ core, plus those of the compiled library. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
+  <p>There are 44 test programs for the C++ core, plus those of the compiled library. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
 </section>
 <section>
   <h2>Licence and citation</h2>

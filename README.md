@@ -179,6 +179,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
 | `nonlinear.hpp` | **nonlinear ABS class** for F(x) = 0 (`solve_nonlinear`): Huang, modified Huang, orthonormal Huang (Brent), implicit LU (Brown), classical Newton as reference; analytic, finite-difference or reduced finite-difference derivatives (n(n+1)/2 per sweep), halving line search, cost statistics. Test functions of math/0106029 in `nonlinear_problems.hpp`. Results in `docs/NONLINEAR_ABS.md` |
 | `nonlinear_multistep.hpp` | multistep block ABS (order t+2 with one Jacobian per iteration) and quasi-Newton ABS (one Jacobian in total, O(n^2) per iteration), from the Galántai-Spedicato 2007 survey. Results in `docs/NONLINEAR_MULTISTEP.md` |
+| `nonlinear_block.hpp` | the scaled **block** nonlinear ABS algorithm of the 1989 book: blocks of equations between Newton and Brown/Brent, several choices of directions. Results in `docs/NONLINEAR_BLOCK.md` |
 | `nonlinear_robust.hpp` | nonlinear ABS from **poor starting points** (`solve_nonlinear_robust`): damping, automatic order of the equations, Levenberg-Marquardt fallback. The 14 MINPACK test systems are in `nonlinear_hard_problems.hpp`. Results in `docs/NONLINEAR_ROBUST.md` |
 | `nonlinear_quasi_newton.hpp` | the same safeguards for the quasi-Newton methods (`solve_quasi_newton_robust`): damped step, a new Jacobian only when the updated matrix no longer gives a good step |
 | `nonlinear_difference.hpp` | nonlinear ABS **without derivatives** (`solve_difference_abs`): Schmidt-Hoyer and Jeney classes (N4-N6 of the 2007 survey), n(n+1)/2 differences per sweep, multistep form |
@@ -191,7 +192,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 43 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 44 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -228,6 +229,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
 * `test_truncated`: truncated ABS methods against textbook Kaczmarz, Gauss-Seidel and De la Garza (memory 1) and against the direct methods (full memory).
 * `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX.
+* `test_nonlinear_block`: one block = Newton, blocks of one = the methods of `nonlinear.hpp`, one cycle solves a linear system, quadratic convergence with and without scaling.
 * `test_nonlinear_quasi_newton`: same iterates as the plain methods near a solution, ||F|| never increases, singular Jacobian at the start, no solution, regions where F is not defined.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.

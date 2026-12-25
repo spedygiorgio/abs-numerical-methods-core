@@ -12,6 +12,8 @@ The C interface of 2.2.0 is unchanged; three functions and two methods are new.
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
 * C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned
   conjugate gradients among them.
+* C++: `nonlinear_block.hpp`, the scaled block nonlinear ABS algorithm of chapter 13 of the same book
+  (`docs/NONLINEAR_BLOCK.md`).
 * `absp_dnonlinear_lstsq` and `solve_nonlinear_least_squares`: a solution where f is zero up to rounding, but not below 1e-14 because its
   terms are large, is now reported as converged. Before, the result was `ABSP_NOT_CONVERGED` with an exact solution.
 * `absp_dlstsq_refined` and `least_squares_refined`: when the columns of A differ by more than 1e10 in size, a very small unknown
