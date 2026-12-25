@@ -1,80 +1,80 @@
 
 1. symmetric indefinite, n = 200, cond(A) = 1e+01, tolerance 1e-10
-  Fridman (original)             3766 it (no c.)   3767 prod.  residual 3.2e-08  error 4.9e-08    0.080 s      1400 numbers
-  Fridman                         172 it            173 prod.  residual 8.7e-11  error 1.5e-10    0.004 s      1400 numbers
-  Fridman, re-orthogonalised      141 it            142 prod.  residual 7.1e-11  error 1.5e-10    0.005 s     57400 numbers
+  Fridman (original)             3766 it (no c.)   3767 prod.  residual 3.2e-08  error 4.9e-08    0.082 s      1000 numbers
+  Fridman                         172 it            173 prod.  residual 9.5e-11  error 1.4e-10    0.004 s      1600 numbers
+  Fridman, re-orthogonalised      141 it            142 prod.  residual 7.1e-11  error 1.5e-10    0.005 s     29800 numbers
   MINRES                          169 it            169 prod.  residual 8.8e-11  error 2.7e-10    0.003 s      1000 numbers
   GMRES                           140 it            140 prod.  residual 9.1e-11  error 2.9e-10    0.004 s     48081 numbers
   Craig                           100 it            201 prod.  residual 9.7e-11  error 1.3e-10    0.003 s       600 numbers
 
 1. symmetric indefinite, n = 200, cond(A) = 1e+02, tolerance 1e-10
-  Fridman (original)             4000 it (no c.)   4001 prod.  residual 1.2e-08  error 1.8e-07    0.079 s      1400 numbers
-  Fridman                         765 it            766 prod.  residual 9.1e-11  error 4.7e-10    0.015 s      1400 numbers
-  Fridman, re-orthogonalised      190 it            191 prod.  residual 6.6e-11  error 1.2e-09    0.008 s     77000 numbers
+  Fridman (original)             4000 it (no c.)   4001 prod.  residual 1.2e-08  error 1.8e-07    0.076 s      1000 numbers
+  Fridman                         768 it            769 prod.  residual 7.9e-11  error 4.6e-10    0.016 s      1600 numbers
+  Fridman, re-orthogonalised      190 it            191 prod.  residual 6.6e-11  error 1.2e-09    0.008 s     39600 numbers
   MINRES                          745 it            745 prod.  residual 9.9e-11  error 2.0e-09    0.015 s      1000 numbers
-  GMRES                           190 it            190 prod.  residual 9.6e-11  error 2.0e-09    0.007 s     74681 numbers
+  GMRES                           190 it            190 prod.  residual 9.6e-11  error 2.0e-09    0.008 s     74681 numbers
   Craig                           615 it           1231 prod.  residual 9.8e-11  error 5.8e-10    0.019 s       600 numbers
 
 1. symmetric indefinite, n = 200, cond(A) = 1e+03, tolerance 1e-10
-  Fridman (original)             4000 it (no c.)   4001 prod.  residual 2.7e-08  error 3.8e-06    0.080 s      1400 numbers
-  Fridman                        2815 it           2816 prod.  residual 8.2e-11  error 6.8e-10    0.056 s      1400 numbers
-  Fridman, re-orthogonalised      199 it            200 prod.  residual 9.3e-11  error 1.4e-08    0.008 s     80600 numbers
+  Fridman (original)             4000 it (no c.)   4001 prod.  residual 2.7e-08  error 3.8e-06    0.079 s      1000 numbers
+  Fridman                        2791 it           2792 prod.  residual 8.1e-11  error 2.4e-10    0.058 s      1600 numbers
+  Fridman, re-orthogonalised      199 it            200 prod.  residual 9.3e-11  error 1.4e-08    0.008 s     41400 numbers
   MINRES                         2627 it           2627 prod.  residual 9.7e-11  error 1.2e-08    0.051 s      1000 numbers
-  GMRES                           200 it            200 prod.  residual 2.9e-15  error 5.6e-14    0.008 s     80601 numbers
-  Craig                          3023 it           6047 prod.  residual 7.4e-11  error 2.7e-09    0.093 s       600 numbers
+  GMRES                           200 it            200 prod.  residual 2.9e-15  error 5.6e-14    0.007 s     80601 numbers
+  Craig                          3023 it           6047 prod.  residual 7.4e-11  error 2.7e-09    0.094 s       600 numbers
 
 1. symmetric indefinite, n = 200, cond(A) = 1e+04, tolerance 1e-10
-  Fridman (original)             4000 it (no c.)   4001 prod.  residual 1.5e-05  error 1.7e-03    0.080 s      1400 numbers
-  Fridman                        4000 it (no c.)   4001 prod.  residual 1.5e-05  error 1.7e-03    0.079 s      1400 numbers
-  Fridman, re-orthogonalised      200 it            201 prod.  residual 8.8e-13  error 7.7e-10    0.009 s     81000 numbers
+  Fridman (original)             4000 it (no c.)   4001 prod.  residual 1.5e-05  error 1.7e-03    0.080 s      1000 numbers
+  Fridman                        4000 it (no c.)   4001 prod.  residual 1.1e-05  error 1.2e-03    0.082 s      1600 numbers
+  Fridman, re-orthogonalised      200 it            200 prod.  residual 1.9e-15  error 5.0e-13    0.008 s     41600 numbers
   MINRES                         4000 it (no c.)   4000 prod.  residual 2.7e-06  error 3.3e-03    0.078 s      1000 numbers
   GMRES                           200 it            200 prod.  residual 2.5e-15  error 5.0e-13    0.007 s     80601 numbers
-  Craig                          4000 it (no c.)   8001 prod.  residual 3.3e-04  error 8.1e-03    0.121 s       600 numbers
+  Craig                          4000 it (no c.)   8001 prod.  residual 3.3e-04  error 8.1e-03    0.127 s       600 numbers
 
 2. Poisson - 0.05 I, n = 10000, tolerance 1e-8
-  Fridman                         853 it            854 prod.  residual 7.2e-09  error 3.4e-07    0.074 s     70000 numbers
-  MINRES                          740 it            740 prod.  residual 9.5e-09  error 5.0e-06    0.048 s     50000 numbers
-  BiCG                            781 it           1561 prod.  residual 9.7e-09  error 3.9e-07    0.088 s     70000 numbers
-  Craig                          8964 it          17929 prod.  residual 9.2e-09  error 5.6e-08    1.025 s     30000 numbers
-  GMRES                           716 it            716 prod.  residual 9.3e-09  error 4.8e-06    3.257 s   7684089 numbers
+  Fridman                         857 it            858 prod.  residual 9.5e-09  error 1.1e-07    0.096 s     80000 numbers
+  MINRES                          740 it            740 prod.  residual 9.5e-09  error 5.0e-06    0.053 s     50000 numbers
+  BiCG                            781 it           1561 prod.  residual 9.7e-09  error 3.9e-07    0.101 s     70000 numbers
+  Craig                          8964 it          17929 prod.  residual 9.2e-09  error 5.6e-08    1.200 s     30000 numbers
+  GMRES                           716 it            716 prod.  residual 9.3e-09  error 4.8e-06    3.780 s   7684089 numbers
 
 2. Poisson - 0.50 I, n = 10000, tolerance 1e-8
-  Fridman                        2614 it           2615 prod.  residual 6.3e-09  error 8.6e-08    0.240 s     70000 numbers
-  MINRES                         2508 it           2508 prod.  residual 9.5e-09  error 5.3e-07    0.164 s     50000 numbers
-  BiCG                           2617 it           5233 prod.  residual 9.8e-09  error 1.0e-07    0.296 s     70000 numbers
-  Craig                          9941 it          19883 prod.  residual 9.3e-09  error 2.1e-08    1.099 s     30000 numbers
-  GMRES                          1500 it (no c.)   1500 prod.  residual 6.6e-06  error 2.0e-02   17.957 s  17263001 numbers
+  Fridman                        2603 it           2604 prod.  residual 8.8e-09  error 9.4e-08    0.272 s     80000 numbers
+  MINRES                         2508 it           2508 prod.  residual 9.5e-09  error 5.3e-07    0.173 s     50000 numbers
+  BiCG                           2617 it           5233 prod.  residual 9.8e-09  error 1.0e-07    0.322 s     70000 numbers
+  Craig                          9941 it          19883 prod.  residual 9.3e-09  error 2.1e-08    1.135 s     30000 numbers
+  GMRES                          1500 it (no c.)   1500 prod.  residual 6.6e-06  error 2.0e-02   17.754 s  17263001 numbers
 
 3. convection-diffusion, Peclet 0.5, n = 10000, tolerance 1e-8
-  BiCG                            344 it            687 prod.  residual 8.2e-09  error 3.7e-08    0.056 s     70000 numbers
-  Hegedues-Bodocs tridiagonal    2436 it           4871 prod.  residual 9.9e-09  error 4.8e-08    0.459 s     70000 numbers
-  Craig                          1853 it           3707 prod.  residual 9.8e-09  error 6.4e-08    0.203 s     30000 numbers
-  LSQR                           1369 it           2739 prod.  residual 1.0e-07  error 8.8e-06    0.138 s     40000 numbers
-  GMRES(30)                       437 it            451 prod.  residual 9.7e-09  error 3.4e-07    0.084 s    310961 numbers
-  GMRES                           206 it            206 prod.  residual 3.2e-09  error 2.3e-08    0.214 s   2112849 numbers
+  BiCG                            344 it            687 prod.  residual 8.2e-09  error 3.7e-08    0.039 s     70000 numbers
+  Hegedues-Bodocs tridiagonal    2436 it           4871 prod.  residual 9.9e-09  error 4.8e-08    0.291 s     70000 numbers
+  Craig                          1853 it           3707 prod.  residual 9.8e-09  error 6.4e-08    0.214 s     30000 numbers
+  LSQR                           1369 it           2739 prod.  residual 1.0e-07  error 8.8e-06    0.157 s     40000 numbers
+  GMRES(30)                       437 it            451 prod.  residual 9.7e-09  error 3.4e-07    0.088 s    310961 numbers
+  GMRES                           206 it            206 prod.  residual 3.2e-09  error 2.3e-08    0.227 s   2112849 numbers
 
 3. convection-diffusion, Peclet 5.0, n = 10000, tolerance 1e-8
-  BiCG                            317 it            633 prod.  residual 9.2e-09  error 8.7e-09    0.032 s     70000 numbers
-  Hegedues-Bodocs tridiagonal    1327 it           2653 prod.  residual 9.8e-09  error 4.3e-08    0.142 s     70000 numbers
-  Craig                           816 it           1633 prod.  residual 1.0e-08  error 5.6e-08    0.081 s     30000 numbers
-  LSQR                            628 it           1257 prod.  residual 7.7e-08  error 3.4e-06    0.060 s     40000 numbers
-  GMRES(30)                       412 it            425 prod.  residual 9.7e-09  error 1.4e-07    0.077 s    310961 numbers
-  GMRES                           243 it            243 prod.  residual 8.6e-09  error 1.7e-08    0.282 s   2499536 numbers
+  BiCG                            317 it            633 prod.  residual 9.2e-09  error 8.7e-09    0.038 s     70000 numbers
+  Hegedues-Bodocs tridiagonal    1327 it           2653 prod.  residual 9.8e-09  error 4.3e-08    0.172 s     70000 numbers
+  Craig                           816 it           1633 prod.  residual 1.0e-08  error 5.6e-08    0.098 s     30000 numbers
+  LSQR                            628 it           1257 prod.  residual 7.7e-08  error 3.4e-06    0.073 s     40000 numbers
+  GMRES(30)                       412 it            425 prod.  residual 9.7e-09  error 1.4e-07    0.082 s    310961 numbers
+  GMRES                           243 it            243 prod.  residual 8.6e-09  error 1.7e-08    0.313 s   2499536 numbers
 
 4. I + N, N antisymmetric, ||N|| = 1, n = 100000, tolerance 1e-8
   Complete Hermitian CG            22 it             22 prod.  residual 5.1e-09  error 4.8e-09    0.028 s    500000 numbers
-  BiCG                             22 it             43 prod.  residual 5.1e-09  error 4.8e-09    0.037 s    700000 numbers
+  BiCG                             22 it             43 prod.  residual 5.1e-09  error 4.8e-09    0.036 s    700000 numbers
   LSQR                             11 it             23 prod.  residual 5.0e-09  error 4.9e-09    0.017 s    400000 numbers
-  GMRES                            22 it             22 prod.  residual 4.7e-09  error 4.5e-09    0.043 s   2300529 numbers
+  GMRES                            22 it             22 prod.  residual 4.7e-09  error 4.5e-09    0.046 s   2300529 numbers
 
 4. I + N, N antisymmetric, ||N|| = 5, n = 100000, tolerance 1e-8
-  Complete Hermitian CG            94 it             94 prod.  residual 8.6e-09  error 1.0e-08    0.108 s    500000 numbers
-  BiCG                             94 it            187 prod.  residual 8.6e-09  error 1.0e-08    0.155 s    700000 numbers
-  LSQR                             45 it             91 prod.  residual 1.4e-08  error 2.7e-08    0.067 s    400000 numbers
-  GMRES                            91 it             91 prod.  residual 8.9e-09  error 1.7e-08    0.801 s   9208464 numbers
+  Complete Hermitian CG            94 it             94 prod.  residual 8.6e-09  error 1.0e-08    0.118 s    500000 numbers
+  BiCG                             94 it            187 prod.  residual 8.6e-09  error 1.0e-08    0.156 s    700000 numbers
+  LSQR                             45 it             91 prod.  residual 1.4e-08  error 2.7e-08    0.066 s    400000 numbers
+  GMRES                            91 it             91 prod.  residual 8.9e-09  error 1.7e-08    0.855 s   9208464 numbers
 
 5. Poisson, n = 90000, tolerance 1e-8
-  incomplete Cholesky factorization 0.018 s
-  CG                              649 it            649 prod.  residual 9.9e-09  error 3.4e-06    0.574 s    270000 numbers
-  Lanczos CG                      649 it            649 prod.  residual 9.9e-09  error 3.4e-06    0.809 s    540000 numbers
-  Preconditioned CG                32 it             32 prod.  residual 8.1e-09  error 2.8e-06    0.096 s    450000 numbers
+  incomplete Cholesky factorization 0.019 s
+  CG                              649 it            649 prod.  residual 9.9e-09  error 3.4e-06    0.534 s    270000 numbers
+  Lanczos CG                      649 it            649 prod.  residual 9.9e-09  error 3.4e-06    0.808 s    540000 numbers
+  Preconditioned CG                32 it             32 prod.  residual 8.1e-09  error 2.8e-06    0.099 s    450000 numbers
