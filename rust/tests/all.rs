@@ -168,7 +168,7 @@ fn sparse_matrices() {
     let b = a.times(&vec![1.0; n]);
     assert!(distance(&a.solve(&b, Tolerances::default()).unwrap().x, &vec![1.0; n]) < 1e-10);
     use Krylov::*;
-    for method in [Cg, Gmres, Lsqr, Craig, AbsCg, AbsGmres, AbsLsqr, AbsCraig] {
+    for method in [Cg, Gmres, Lsqr, Craig, AbsCg, AbsGmres, AbsLsqr, AbsCraig, Fridman, Bicg] {
         let opt = KrylovOptions { tol: 1e-10, max_iter: 2000, restart: 0 };
         let r = a.krylov(method, &b, opt).unwrap();
         assert!(distance(&r.x, &vec![1.0; n]) < 1e-5 && r.iterations > 0, "{method:?}");

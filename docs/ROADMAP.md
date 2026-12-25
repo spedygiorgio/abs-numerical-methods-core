@@ -64,9 +64,11 @@ basis, implicit factors `P`, `L`, and diagnostics (growth factor `||A^T v_i|| / 
 | basic | z = a_i, symmetric/pseudosymmetric w | symmetric and pseudosymmetric algorithms [ABS84 §4] | to do ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)) |
 | basic | H_1 = G^-1, z = w = a_i | weighted Huang (min G-norm solution), Xia's algorithm = Goldfarb-Idnani | done: `xia.hpp` (rows added and removed, BFGS update of G), QP in `quadratic_programming.hpp` [NATO94 §4.2, §8] |
 | conjugate direction (v = p) | z = w = e_i | ABS Cholesky | done |
-| conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | done: ABS-CG = Hestenes-Stiefel (`krylov.hpp`, `subclasses.hpp`); Lanczos form not separate |
+| conjugate direction | Krylov z | ABS Hestenes-Stiefel, Lanczos | done: ABS-CG = Hestenes-Stiefel (`krylov.hpp`, `subclasses.hpp`); Lanczos form `lanczos_cg` and preconditioned CG in `conjugate_type.hpp` |
 | orthogonally scaled (v = A p) | z = w = e_i | implicit QR (least squares for m > n) | done; compact form with reprojection of search and scaling vectors in `implicit_qr.hpp` (`docs/IMPLICIT_QR_BLOCK_HUANG.md`) |
 | orthogonally scaled | Krylov z | ABS GMRES, conjugate residual | done: ABS-GMRES and ABS-LSQR (`krylov.hpp`) |
+| scaled symmetric | v = previous direction | Fridman, symmetric indefinite systems | done: `conjugate_type.hpp` (`docs/CONJUGATE_TYPE.md`) |
+| Voyevodin; Hegedüs-Bodócs | Krylov z | conjugate gradient-type methods, BiCG | done: `conjugate_type.hpp` |
 | optimally stable (v = A^-T p) | z = A^T t | Huang, ABS Craig, Gram-Schmidt | done (`subclasses.hpp`, Craig in `krylov.hpp`) |
 | variational (Bodon) | V = A^-T Y P | unifies the three subclasses: x_{i+1} minimises the Y-norm error [CEJOR10 §4] | test only |
 
@@ -140,7 +142,7 @@ Later extensions:
 ## 5. Literature still missing
 
 The list is in `papers/WISHLIST.md`, with the reason for each work, where to look for it and what has already been found. The most
-useful are the book by Abaffy and Spedicato (1989) and the works on truncated methods and on the order of the equations, because
+useful are the works on the symmetric algorithms, on truncated methods and on the order of the equations, because
 issues #54 and #61 wait for them.
 
 ## 6. The original Bergamo codes (2026-12-23)

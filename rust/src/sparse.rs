@@ -217,6 +217,10 @@ pub enum Krylov {
     AbsLsqr = 6,
     /// ABS form of `Craig`.
     AbsCraig = 7,
+    /// `A` symmetric, also indefinite.
+    Fridman = 8,
+    /// `A` square, two products with the matrix and no stored vectors.
+    Bicg = 9,
 }
 /// Options of the iterative methods; `Default` leaves the choice to the library.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -257,7 +261,7 @@ unsafe extern "C" fn product(transposed: c_int, x: *const f64, y: *mut f64, data
     op.guard.run(|| f(t, x, y))
 }
 /// As [`Sparse::krylov`], for an m x n matrix known by its products: `product(transposed, x, y)` writes `A x`, or `A'x`, into `y`.
-/// The transposed product is never asked for by `Cg`, `Gmres` and `AbsCg`.
+/// The transposed product is never asked for by `Cg`, `Gmres`, `AbsCg` and `Fridman`.
 pub fn krylov(
     method: Krylov, m: usize, n: usize, mut product_fn: impl FnMut(bool, &[f64], &mut [f64]), b: &[f64], opt: KrylovOptions,
 ) -> Result<Iterative> {

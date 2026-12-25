@@ -809,18 +809,20 @@ static void test_sparse(void) {
 }
 
 static void test_krylov(void) {
-    static sparse S, U;
+    static sparse S, U, K;
     double x0[60], b[60], x[60], y[60], history[201], residual;
     absp_int iterations;
     int method, restart;
     tridiagonal(&S, 60, 0);
     tridiagonal(&U, 60, 0.4);
+    tridiagonal(&K, 60, 0);                    /* symmetric indefinite: the signs of the diagonal alternate */
+    { absp_int i, k; for (i = 1; i < 60; i += 2) for (k = K.row_ptr[i]; k < K.row_ptr[i + 1]; ++k) if (K.col[k] == i) K.val[k] = -K.val[k]; }
     fill(x0, 60);
-    for (method = ABSP_CG; method <= ABSP_ABS_CRAIG; ++method)
+    for (method = ABSP_CG; method <= ABSP_BICG; ++method)
         for (restart = 0; restart <= 20; restart += 20) {
-            sparse *A = method == ABSP_CG || method == ABSP_ABS_CG ? &S : &U;
+            sparse *A = method == ABSP_CG || method == ABSP_ABS_CG ? &S : method == ABSP_FRIDMAN ? &K : &U;
             char text[80];
-            int forward = method == ABSP_CG || method == ABSP_ABS_CG || method == ABSP_GMRES;
+            int forward = method == ABSP_CG || method == ABSP_ABS_CG || method == ABSP_GMRES || method == ABSP_FRIDMAN;
             product(0, x0, b, A);
             sprintf(text, "krylov, method %d, restart %d", method, restart);
             check(absp_dsparse_krylov(method, 60, 60, A->row_ptr, A->col, A->val, b, 1e-12, 200, restart, x, &iterations,
@@ -839,6 +841,9 @@ static void test_krylov(void) {
           "krylov: history needs max_iter");
     check(absp_dsparse_krylov(ABSP_CG, 59, 60, S.row_ptr, S.col, S.val, b, 0, 0, 0, x, NULL, NULL, NULL) == -3,
           "krylov: CG needs a square matrix");
+    check(absp_dsparse_krylov(ABSP_FRIDMAN, 59, 60, S.row_ptr, S.col, S.val, b, 0, 0, 0, x, NULL, NULL, NULL) == -3 &&
+          absp_dsparse_krylov(ABSP_BICG + 1, 60, 60, S.row_ptr, S.col, S.val, b, 0, 0, 0, x, NULL, NULL, NULL) == -1,
+          "krylov: wrong arguments");
     {
         /* Least squares: x = 1, x = 2, 2 y = 2.  Minimum norm: x + y = 2. */
         const absp_int r[] = {0, 1, 2, 3}, c[] = {0, 0, 1}, r1[] = {0, 2}, c1[] = {0, 1}, r2[] = {0, 1, 2};
