@@ -32,15 +32,17 @@
       <tr><th>Constraints added or removed, rank-one changes<br><span class="note">against our own solve from scratch</span></th><td><b>Better</b>: 20 to 290 times cheaper. The algebra matches known update formulas.</td></tr>
       <tr><th>Ill-conditioned iterative problems<br><span class="note">against CG, LSQR</span></th><td>Converges where they stall, but full re-orthogonalisation does the same for less.</td></tr>
       <tr><th>Linear programs with nearly dependent constraints<br><span class="note">against Refined Cholesky</span></th><td>More accurate, 2 to 3 times slower.</td></tr>
-      <tr><th>Nonlinear least squares<br><span class="note">against Levenberg-Marquardt</span></th><td>Mixed: cheaper when the residual at the minimum is large, 6% more work on 23 classic problems.</td></tr>
+      <tr><th>Nonlinear least squares<br><span class="note">against Levenberg-Marquardt</span></th><td>Mixed: cheaper when the residual at the minimum is large, 6% more work on 23 classic problems, less reliable from far starting points.</td></tr>
       <tr><th>Two equations per step<br><span class="note">against one equation per step</span></th><td>Same accuracy and cost, if the pair is combined by a rotation. The published version loses digits.</td></tr>
       <tr><th>Linear inequalities<br><span class="note">against our own Goldfarb-Idnani</span></th><td>Slower, but it proves with a checked certificate that there is no solution.</td></tr>
       <tr><th>Nonlinear equations<br><span class="note">against Newton, Broyden</span></th><td>Mixed: fewer derivatives on some problems. With damping, slightly more robust than Newton overall, much less on ill-conditioned problems.</td></tr>
       <tr><th>Dense systems and least squares<br><span class="note">against LAPACK</span></th><td>Same accuracy, equal speed at best.</td></tr>
       <tr><th>Exact data, ill-conditioned matrix<br><span class="note">against LAPACK</span></th><td><b>Better</b> with iterative refinement: all digits correct up to condition number 1e14. Refinement works on any factorisation, not only on ABS.</td></tr>
-      <tr><th>Quadratic programming<br><span class="note">against quadprog</span></th><td>Same method, about 1.4 times slower.</td></tr>
+      <tr><th>Quadratic programming<br><span class="note">against quadprog, DAQP, qpOASES</span></th><td>As fast as the best from 50 unknowns. For many similar programs in sequence DAQP is 2 to 3.4 times faster.</td></tr>
+      <tr><th>Smoothing of mortality tables<br><span class="note">against the R package WH</span></th><td>Same results. Equal speed on one dimension, 1.4 to 2.3 times slower on two.</td></tr>
+      <tr><th>Symmetric indefinite systems<br><span class="note">against MINRES</span></th><td>2 to 15% more products, with an error 2 to 18 times smaller at the same residual.</td></tr>
       <tr><th>Sparse direct solves<br><span class="note">against UMFPACK</span></th><td>Much worse: 20 to 140 times slower.</td></tr>
-      <tr><th>Integer systems<br><span class="note">not compared with other libraries</span></th><td>Exact answers. Specialised libraries are expected to be much faster.</td></tr>
+      <tr><th>Integer systems<br><span class="note">against FLINT, PARI</span></th><td>Exact answers. Fine up to about 20 unknowns; with 80, FLINT and PARI are 30 to 130 times faster.</td></tr>
     </tbody></table></div>
 </section>
 <section>
@@ -127,6 +129,24 @@
 <section>
   <h2>Linear programming</h2>
   <p>We ran the same interior point algorithm with different linear solvers on 14 Netlib problems. The version based on Huang's method solved all 14, and refined Cholesky solved 13. The missing one, perold, can also be solved with Cholesky by shortening the step. On the other 13 there was no advantage, and ABS took 2 to 3 times longer.</p>
+</section>
+<section>
+  <h2>Quadratic programming</h2>
+  <p>Is a program with constraints that enter and leave the place where ABS wins? We compared it with three solvers in common use, and the answer is no. From scratch it is level with the best of them. When the same matrices return with other right-hand sides, as in predictive control, DAQP remains the fastest.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>Unknowns, constraints</th><th>ABS, from scratch</th><th>ABS, in sequence</th><th>quadprog</th><th>DAQP</th><th>qpOASES</th></tr></thead>
+    <tbody>
+      <tr><th>10, 20</th><td>4.1 µs</td><td>2.4 µs</td><td>1.9 µs</td><td><b>1.0 µs</b></td><td>3.8 µs</td></tr>
+      <tr><th>40, 80</th><td>74 µs</td><td>24 µs</td><td>79 µs</td><td><b>11 µs</b></td><td>64 µs</td></tr>
+      <tr><th>180, 180</th><td>1496 µs</td><td>287 µs</td><td>1203 µs</td><td><b>112 µs</b></td><td>1151 µs</td></tr>
+    </tbody></table></div>
+  <p class="note">Median time per program, on 100 programs in sequence: a chain of masses with bounded forces and positions.</p>
+  <p>On 1800 difficult programs ABS, DAQP and qpOASES are always right, while quadprog declares "no solution" when equations are redundant. The sequences are available from version 2.3.0. Details in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/QP_SOLVERS.md"><code>docs/QP_SOLVERS.md</code></a>.</p>
+</section>
+<section>
+  <h2>Smoothing mortality tables</h2>
+  <p>Actuaries smooth observed death rates with the Whittaker-Henderson method. We put an ABS solver inside the R package WH, on French, English and insurance data. The fits are the same. The time is equal for one table by age and grows to about twice for tables by age and year.</p>
+  <p>When the weights are tiny WH refuses the problem, because its matrix becomes singular. Written as a larger system, the same problem can be solved to 15 digits. That is a merit of the formulation: LAPACK solves it as well as ABS. Details in <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/WHITTAKER_HENDERSON.md"><code>docs/WHITTAKER_HENDERSON.md</code></a>.</p>
 </section>
 <section>
   <h2>Nonlinear equations</h2>

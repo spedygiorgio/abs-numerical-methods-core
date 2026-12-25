@@ -143,7 +143,7 @@ Later extensions:
 
 The list is in `papers/WISHLIST.md`, with the reason for each work, where to look for it and what has already been found. The most
 useful are the works on the symmetric algorithms, on truncated methods and on the order of the equations, because
-issues #54 and #61 wait for them.
+issues #54 and #61 wait for them. The same file lists the comparisons with other software, made and still to make.
 
 ## 6. The original Bergamo codes (2026-12-23)
 

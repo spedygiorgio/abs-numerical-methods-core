@@ -18,7 +18,8 @@
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.
-8. **Python and R packages.** They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
+8. **Python and R packages, always with the same number.** A release of the library, of the Python package and of the R package
+   carries the same tag, also when only one of them has changed. They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
    [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat)) and compile this library at a fixed commit: move them to the new
    tag, as their READMEs explain under "Building" and "Development", then publish their own releases.
 
