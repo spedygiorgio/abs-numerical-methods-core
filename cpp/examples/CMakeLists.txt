@@ -236,3 +236,15 @@ target_link_libraries(benchmark_integer_lp absla)
 # Quasi-Newton updates with sparsity and symmetry (sparse_secant.hpp)
 add_executable(benchmark_sparse_secant benchmark_sparse_secant.cpp)
 target_link_libraries(benchmark_sparse_secant absla)
+
+# solve_qp against quadprog, DAQP and qpOASES.  Only this program uses them: scripts/get_qp_solvers.sh DIR downloads
+# and compiles them, then cmake -DQP_SOLVERS_DIR=DIR.  quadprog is GPL and qpOASES is LGPL.
+set(QP_SOLVERS_DIR "" CACHE PATH "folder made by scripts/get_qp_solvers.sh")
+add_executable(benchmark_qp_solvers benchmark_qp_solvers.cpp)
+target_link_libraries(benchmark_qp_solvers absla)
+if(QP_SOLVERS_DIR)
+  target_include_directories(benchmark_qp_solvers SYSTEM PRIVATE ${QP_SOLVERS_DIR}/include)
+  target_link_libraries(benchmark_qp_solvers ${QP_SOLVERS_DIR}/lib/libdaqp.a ${QP_SOLVERS_DIR}/lib/libquadprog.a
+                        ${QP_SOLVERS_DIR}/lib/libqpOASES.a)
+  target_compile_definitions(benchmark_qp_solvers PRIVATE HAVE_QP_SOLVERS LINUX SOLVER_NONE)
+endif()

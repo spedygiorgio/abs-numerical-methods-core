@@ -249,6 +249,17 @@ void test_out_of_memory() {
         return absp_dqp(n, 1, m, G.data(), n, ones.data(), A.data() + 4, n, b.data() + 4, A.data(), n, b.data(), 0, -1, 0, x.data(),
                         y.data(), z.data(), nullptr);
     });
+    out_of_memory("a sequence of quadratic programs", [&] {
+        absp_dqp_sequence* s = nullptr;
+        int status = absp_dqp_create(n, 1, m, G.data(), n, A.data() + 4, n, A.data(), n, 0, -1, 0, &s);
+        for (int t = 0; t < 3 && !status; ++t) {
+            const double g[6] = {1.0 - t, 1.0, 1.0 + t, 1.0, 1.0, 1.0};         // not a Vector: that would ask for memory
+            status = absp_dqp_next(s, g, b.data() + 4, b.data(), x.data(), y.data(), z.data(), nullptr);
+        }
+        if (s) absp_dqp_next(s, ones.data(), b.data() + 4, b.data(), x.data(), y.data(), z.data(), nullptr);   // must be safe
+        absp_dqp_free(s);
+        return status;
+    });
     out_of_memory("absp_dnonlinear", [&] {
         const double x0[2] = {1, 1};
         return absp_dnonlinear(0, 2, 0, equations, nullptr, nullptr, x0, 1, 0, 0, x.data(), nullptr, nullptr, nullptr);

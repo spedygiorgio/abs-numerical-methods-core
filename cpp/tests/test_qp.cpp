@@ -112,6 +112,41 @@ int main() {
         b[4] += 1;
         check(solve_equality_qp(G, g, A, b).status == QpResult::Status::Infeasible, "contradictory equations detected");
     }
+    // ---- programs in sequence: the answers must be those of solve_qp ---------------------------------
+    {
+        int programs = 0, none = 0, different = 0;
+        std::size_t cold = 0, warm = 0;
+        double worst_x = 0, worst_kkt = 0;
+        for (unsigned seed = 0; seed < 60; ++seed) {
+            const std::size_t n = 12, m = 40, me = seed % 4 == 0 ? 0 : 4;
+            LinearConstraints c{random_matrix(m, n, 5000 + seed), Vector(m), me};
+            if (seed % 4 == 2)                              // a redundant equation
+                for (std::size_t j = 0; j < n; ++j) c.A(3, j) = c.A(0, j) - 2 * c.A(1, j);
+            const Matrix G = spd_matrix(n, 6000 + seed);
+            QpSequence sequence(G, c);
+            Vector centre = random_vector(n, 7000 + seed), g = random_vector(n, 8000 + seed);
+            for (unsigned t = 0; t < 50; ++t) {             // small changes, a large one every ten programs
+                const double size = t % 10 == 9 ? 3.0 : 0.1;
+                const Vector dc = random_vector(n, 100 * seed + t), dg = random_vector(n, 9000 + 100 * seed + t);
+                for (std::size_t j = 0; j < n; ++j) centre[j] += size * dc[j], g[j] += 10 * size * dg[j];
+                c.b = matvec(c.A, centre);
+                for (std::size_t i = me; i < m; ++i) c.b[i] -= 0.1 * double(i % 5);
+                if (t % 17 == 16) c.b[seed % 4 == 2 ? 3 : m - 1] += 100;      // often without solution
+                const QpResult a = solve_qp(G, g, c), b = sequence.solve(g, c.b);
+                ++programs;
+                different += a.status != b.status;
+                none += a.status == QpResult::Status::Infeasible;
+                if (!a.ok() || !b.ok()) continue;
+                cold += a.iterations, warm += b.iterations;
+                worst_x = std::max(worst_x, max_abs_diff(a.x, b.x) / (1 + detail::max_abs(a.x)));
+                worst_kkt = std::max(worst_kkt, kkt_error(G, g, c, b) / (1 + detail::max_abs(b.lambda)));
+            }
+        }
+        check(different == 0 && none > 30, "QpSequence: same outcome as solve_qp on " + std::to_string(programs) + " programs (" +
+                                               std::to_string(none) + " without solution)");
+        check(worst_x < 1e-9 && worst_kkt < 1e-9, "QpSequence: same solutions " + num(worst_x) + ", Kuhn-Tucker " + num(worst_kkt));
+        check(2 * warm < cold, "QpSequence: fewer steps (" + std::to_string(warm) + " against " + std::to_string(cold) + ")");
+    }
     // ---- feasible points -----------------------------------------------------------------------------
     {
         // The unit square, its corner (1,1) described four times (a degenerate vertex).
@@ -128,5 +163,12 @@ int main() {
     Matrix no = Matrix::identity(3);
     no(1, 1) = 0;
     check(solve_qp(no, Vector(3, 1.0), {}).status == QpResult::Status::NotPositiveDefinite, "singular G reported");
+    bool thrown = false;
+    try {
+        QpSequence bad(no, {});
+    } catch (const std::domain_error&) {
+        thrown = true;
+    }
+    check(thrown, "QpSequence: singular G reported");
     return finish();
 }

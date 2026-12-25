@@ -126,7 +126,7 @@ random changes (n = 20) the error on H is 8e-15 and `|A Z|` for the implicit LX 
 
 The solutions agree (full table in the results file). **No speed advantage**: it is the same algorithm, and our code is
 about 1.4 times slower. With cond(G) = 1e10 `quadprog` stops at a non-optimal point (objective +2.3%) if the function is not
-scaled first; ours does not.
+scaled first; ours does not. A later comparison, with DAQP and qpOASES too, is in `QP_SOLVERS.md`.
 
 **Feasible directions** (n = 50, 100 inequalities, tolerance 1e-6), iterations:
 

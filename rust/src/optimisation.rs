@@ -1,6 +1,6 @@
 // Linear and quadratic programming, feasible points, random right-hand side.
 use crate::{check, ffi, require, square, Error, Matrix, Result, Tolerances};
-use std::ptr::{null, null_mut};
+use std::ptr::{null, null_mut, NonNull};
 
 /// Linear constraints `A x = b`, `C x <= d`.  Either part may be missing (a matrix with 0 rows and n columns).
 #[derive(Clone, Copy, Debug)]
@@ -169,6 +169,88 @@ pub fn quadratic_program(g_matrix: &Matrix<f64>, g: &[f64], constraints: Constra
     match check(status) {
         Ok(()) => Ok(QuadraticProgram { x, y, z }),
         Err(e) => Err(e.with_best(x)),
+    }
+}
+
+/// Quadratic programs with the same `G`, `A` and `C`, while `g`, `b` and `d` change.  Each one starts from the constraints active at
+/// the solution before, which saves most of the work when the programs are similar.
+///
+/// ```
+/// use abspack::{Matrix, QpSequence};
+/// let eye = Matrix::from_rows(&[[1.0, 0.0], [0.0, 1.0]]);
+/// let c = Matrix::from_rows(&[[1.0, 1.0]]);
+/// let mut q = QpSequence::new(&eye, &Matrix::from_columns(0, 2, vec![]), &c)?;   // no equations, x1 + x2 <= d
+/// assert!((q.solve(&[1.0, 1.0], &[], &[1.0])?.x[0] - 0.5).abs() < 1e-12);
+/// assert!((q.solve(&[1.0, 1.0], &[], &[3.0])?.x[0] - 1.0).abs() < 1e-12);
+/// # Ok::<(), abspack::Error>(())
+/// ```
+#[derive(Debug)]
+pub struct QpSequence {
+    handle: NonNull<ffi::AbspDqpSequence>,
+    n: usize,
+    m: usize,
+    k: usize,
+}
+// SAFETY: the object has no link with the thread that created it.  It is not Sync: one thread at a time.
+unsafe impl Send for QpSequence {}
+
+impl QpSequence {
+    /// The matrices, which are copied.  `a` and `c` need as many columns as `G`, also when they have no rows.
+    /// Fails with `NotPositiveDefinite`.
+    pub fn new(g_matrix: &Matrix<f64>, a: &Matrix<f64>, c: &Matrix<f64>) -> Result<Self> {
+        let n = g_matrix.rows();
+        require(g_matrix.cols() == n && a.cols() == n && c.cols() == n, "G must be n x n, A and C must have n columns")?;
+        let mut p = null_mut();
+        // SAFETY: sizes checked above; p receives the object.
+        check(unsafe {
+            ffi::absp_dqp_create(
+                n as i64,
+                a.rows() as i64,
+                c.rows() as i64,
+                g_matrix.as_slice().as_ptr(),
+                g_matrix.ld(),
+                a.as_slice().as_ptr(),
+                a.ld(),
+                c.as_slice().as_ptr(),
+                c.ld(),
+                0.0,
+                -1.0,
+                0,
+                &mut p,
+            )
+        })?;
+        Ok(QpSequence { handle: NonNull::new(p).expect("the library returned a sequence"), n, m: a.rows(), k: c.rows() })
+    }
+    /// The program with these data, as in [`quadratic_program`].  After an error the sequence can still be used.
+    pub fn solve(&mut self, g: &[f64], b: &[f64], d: &[f64]) -> Result<QuadraticProgram> {
+        require(
+            g.len() == self.n && b.len() == self.m && d.len() == self.k,
+            "g needs one element for each unknown, b and d one for each constraint",
+        )?;
+        let (mut x, mut y, mut z) = (vec![0.0; self.n], vec![0.0; self.m], vec![0.0; self.k]);
+        // SAFETY: sizes checked above.
+        let status = unsafe {
+            ffi::absp_dqp_next(
+                self.handle.as_ptr(),
+                g.as_ptr(),
+                b.as_ptr(),
+                d.as_ptr(),
+                x.as_mut_ptr(),
+                y.as_mut_ptr(),
+                z.as_mut_ptr(),
+                null_mut(),
+            )
+        };
+        match check(status) {
+            Ok(()) => Ok(QuadraticProgram { x, y, z }),
+            Err(e) => Err(e.with_best(x)),
+        }
+    }
+}
+impl Drop for QpSequence {
+    fn drop(&mut self) {
+        // SAFETY: created by the library and released only here.
+        unsafe { ffi::absp_dqp_free(self.handle.as_ptr()) }
     }
 }
 
