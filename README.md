@@ -160,7 +160,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `least_squares.hpp` | the six least-squares algorithms of Spedicato-Bodon (MP93), minimum-norm solutions for any rank (`least_squares_min_norm`, `implicit_lx_least_squares`), pseudoinverse |
 | `kkt.hpp` | equality-constrained QP / KKT systems: null-space method built on the ABS factors, one-sided reduction, modified Huang (minimum norm when the minimiser is not unique), plus a full-system baseline |
 | `xia.hpp` | **Xia's symmetric algorithm** (`XiaAbaffian`: Huang with `H_1 = G^-1`), rows added and removed in O(n^2), BFGS update of `G` |
-| `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), nearest feasible point |
+| `quadratic_programming.hpp` | strictly convex QP with equalities and inequalities (`solve_qp`, Goldfarb-Idnani = Xia), also many in sequence with a warm start (`QpSequence`), nearest feasible point |
 | `feasible_direction.hpp` | smooth `f` with linear constraints (`minimize_linear_constraints`): Wolfe, Rosen and Xia as one ABS class. Results of the three headers in `docs/XIA_FEASIBLE_DIRECTIONS.md`; comparison with quadprog, DAQP and qpOASES in `docs/QP_SOLVERS.md` |
 | `normal_equations.hpp` | normal equations of the second kind `A A^T x = b` (interior point methods) without forming `A A^T` (`solve_normal_second_kind`, `ScaledNormalEquations`), after Spedicato-Bonomi 2007. Results in `docs/NORMAL_EQUATIONS.md` |
 | `explicit_inequalities.hpp` | **all** the solutions of `A x <= b` (m <= n, full rank) with a formula, and the LP `max c^T x` on that set without iterations (Esmaeili, Mahdavi-Amiri, Spedicato 2004) |

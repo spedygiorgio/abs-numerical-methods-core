@@ -122,6 +122,13 @@ fn optimisation() {
         other => panic!("{other:?}"),
     }
     assert_eq!(quadratic_program(&eye, &[1.0, 1.0], none).unwrap_err().kind, ErrorKind::Incompatible);
+    // the same programs in sequence, one without solution among them
+    let mut q = QpSequence::new(&eye, &a, &two).unwrap();
+    for (d, x) in [([0.0, 5.0], [0.0, 1.0]), ([-1.0, 5.0], [-1.0, 2.0]), ([5.0, 5.0], [0.5, 0.5])] {
+        assert!(distance(&q.solve(&[1.0, 1.0], &[1.0], &d).unwrap().x, &x) < 1e-12);
+        assert_eq!(q.solve(&[1.0, 1.0], &[1.0], &[0.0, -1.0]).unwrap_err().kind, ErrorKind::Incompatible);
+    }
+    assert!(q.solve(&[1.0], &[1.0], &[0.0, 0.0]).is_err());
     // two measures x = 1 and x = 3 of variance 1 on a prior of variance 1 and mean 0, one at a time
     let one = Matrix::from_rows(&[[1.0, 1.0]]);
     let prior = Matrix::from_rows(&[[1.0, 0.0], [0.0, 1.0]]);

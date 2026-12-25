@@ -114,97 +114,18 @@ struct AbsSolver : Solver {
     Answer first(const Problem& p) override { return answer(solve_qp(p.G, p.g, rows->c)); }
 };
 
-// PROTOTYPE, not in the library: solve_qp started from the constraints active in the program before.
-// The Abaffian (J and R of xia.hpp) of those rows does not depend on g and b, so it is still valid.  The point and the
-// multipliers for the new data are explicit:
-//      y = R^{-T} b_W,    x = P y - H g,    lambda = R^{-1} (y + P^T g)
-// If a multiplier is negative its row is removed, O(n^2), and they are computed again.  When none is left, x solves the
-// program restricted to the rows held: this is all that the Goldfarb-Idnani method needs to go on from there.
-struct WarmAbsSolver : Solver {
-    WarmAbsSolver() : Solver("absla warm") {}
+// The class for sequences: it starts from the constraints active in the program before.
+struct SequenceSolver : Solver {
+    SequenceSolver() : Solver("QpSequence") {}
     std::unique_ptr<OneSided> rows;
-    std::unique_ptr<detail::UnitRows> unit;
-    std::unique_ptr<XiaAbaffian> xia;
-    std::vector<std::size_t> held;                       // inequalities only: enough for the sequences of table 2
-    std::vector<char> in;
+    std::unique_ptr<QpSequence> sequence;
     void load(const Problem& p) override { rows = std::make_unique<OneSided>(p); }
     void load_next(const Problem& p) override { rows->update(p); }
     Answer first(const Problem& p) override {
-        unit = std::make_unique<detail::UnitRows>(rows->c, p.n());
-        xia = std::make_unique<XiaAbaffian>(p.G);
-        held.clear();
-        in.assign(unit->A.rows, 0);
-        return go(p.g);
+        sequence = std::make_unique<QpSequence>(p.G, rows->c);
+        return answer(sequence->solve(p.g));
     }
-    Answer next(const Problem& p) override {
-        for (std::size_t i = 0; i < unit->b.size(); ++i) unit->b[i] = rows->c.b[i] / unit->length[i];
-        return go(p.g);
-    }
-    void drop(std::size_t j) {
-        in[held[j]] = 0;
-        xia->remove_row(j);
-        held.erase(held.begin() + std::ptrdiff_t(j));
-    }
-    Answer go(const Vector& g) {
-        const std::size_t n = g.size(), m = unit->A.rows;
-        const double tol = 1e-10, dep_tol = 1e-10;
-        Vector x, u;
-        for (;;) {                                       // the point and the multipliers for the rows held
-            const std::size_t k = held.size();
-            Vector d = xia->apply_JT(g.data()), b(k);
-            for (std::size_t j = 0; j < k; ++j) b[j] = unit->b[held[j]];
-            const Vector y = xia->solve_RT(b);
-            Vector w(n);
-            for (std::size_t j = 0; j < n; ++j) w[j] = j < k ? y[j] : -d[j];
-            x = xia->apply_J(w);
-            for (std::size_t j = 0; j < k; ++j) d[j] += y[j];
-            u = xia->solve_R(d.data());
-            const auto worst = std::min_element(u.begin(), u.end());
-            if (worst == u.end() || *worst >= 0) break;
-            drop(std::size_t(worst - u.begin()));
-        }
-        for (std::size_t steps = 0; steps < 50 + 20 * (m + n);) {
-            const Vector slack = unit->slacks(x);
-            std::size_t p = m;
-            double most = 0;
-            const double size = detail::max_abs(x);
-            for (std::size_t i = 0; i < m; ++i)
-                if (!in[i] && -slack[i] > most && -slack[i] > tol * (std::fabs(unit->b[i]) + size)) most = -slack[i], p = i;
-            if (p == m) return {Outcome::Solved, x};
-            const double* a = unit->A.row(p);
-            for (double up = 0;; ++steps) {              // as in dual_active_set, without equations
-                Vector d = xia->apply_JT(a);
-                const std::size_t k = held.size();
-                const double part = norm(d.data() + k, n - k);
-                const bool dependent = k == n || !(part > dep_tol * norm(d));
-                const Vector r = xia->solve_R(d.data());
-                double t1 = std::numeric_limits<double>::infinity();
-                std::size_t out = 0;
-                for (std::size_t j = 0; j < k; ++j)
-                    if (r[j] > 1e-13 && u[j] / r[j] < t1) t1 = u[j] / r[j], out = j;
-                const double t2 = dependent ? std::numeric_limits<double>::infinity()
-                                            : std::max(0.0, -unit->slack(p, x)) / (part * part);
-                const double t = std::min(t1, t2);
-                if (std::isinf(t)) return {Outcome::NoSolution, x};
-                if (!dependent) {
-                    std::fill(d.begin(), d.begin() + std::ptrdiff_t(k), 0.0);
-                    const Vector z = xia->apply_J(d);
-                    for (std::size_t j = 0; j < n; ++j) x[j] += t * z[j];
-                }
-                for (std::size_t j = 0; j < k; ++j) u[j] -= t * r[j];
-                up += t;
-                if (t2 <= t1) {
-                    if (!xia->add_row(a, dep_tol)) return {Outcome::Failed, x};
-                    held.push_back(p), u.push_back(up), in[p] = 1;
-                    break;
-                }
-                drop(out);
-                u.erase(u.begin() + std::ptrdiff_t(out));
-            }
-            ++steps;
-        }
-        return {Outcome::Failed, x};
-    }
+    Answer next(const Problem& p) override { return answer(sequence->solve(p.g, rows->c.b)); }
 };
 
 #ifdef HAVE_QP_SOLVERS
@@ -335,7 +256,7 @@ struct QpOases : Solver {
 static std::vector<std::unique_ptr<Solver>> all_solvers(bool sequence) {
     std::vector<std::unique_ptr<Solver>> s;
     s.push_back(std::make_unique<AbsSolver>());
-    if (sequence) s.push_back(std::make_unique<WarmAbsSolver>());
+    if (sequence) s.push_back(std::make_unique<SequenceSolver>());
 #ifdef HAVE_QP_SOLVERS
     s.push_back(std::make_unique<Quadprog>());
     s.push_back(std::make_unique<Daqp>());

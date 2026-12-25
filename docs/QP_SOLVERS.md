@@ -2,8 +2,8 @@
 
 Is quadratic programming with constraints that enter and leave a field where the ABS code is the one to choose? Measured on
 2026-12-25 against three solvers of common use. **Answer: no.** From scratch `solve_qp` is as fast as the best of them on
-random programs with at least 50 unknowns. On sequences of similar programs, as in control, DAQP is 5 to 17 times faster than
-`solve_qp`, and still 1.4 to 3.3 times faster than a prototype of ours that starts from the previous active set.
+random programs with at least 50 unknowns. On sequences of similar programs, as in control, DAQP is 4 to 16 times faster than
+`solve_qp`, and still 2.0 to 3.4 times faster than `QpSequence`, our class that starts from the previous active set.
 
 | Solver | Method |
 |---|---|
@@ -22,9 +22,9 @@ Random programs with known solution, 4n inequalities, n/2 active, microseconds, 
 
 | n | absla | quadprog | DAQP | qpOASES MPC |
 |---|---|---|---|---|
-| 10 | 6.5 | 4.2 | 4.2 | 21.5 |
-| 50 | 290 | 322 | 293 | 1690 |
-| 200 | 11134 | 17744 | 12591 | 85350 |
+| 10 | 5.6 | 3.8 | 3.8 | 19.8 |
+| 50 | 201 | 262 | 196 | 1217 |
+| 200 | 10990 | 18000 | 11582 | 88816 |
 
 Below n = 20 the others are up to 1.9 times faster; from n = 50 absla and DAQP are equal within the noise. All the errors are
 below 2e-12. qpOASES is slow here because it follows a path from a program without constraints, one change at a time: it is
@@ -37,21 +37,32 @@ the faster kernels of `level2.hpp`; here it is not slower from n = 50.
 
 A chain of masses with bounded forces and positions, 100 programs with the same G and A. Median microseconds per program:
 
-| n | rows | absla | absla, warm prototype | quadprog | DAQP | qpOASES MPC |
+| n | rows | `solve_qp` | `QpSequence` | quadprog | DAQP | qpOASES MPC |
 |---|---|---|---|---|---|---|
-| 10 | 20 | 7.3 | 2.3 | 3.5 | 1.6 | 6.4 |
-| 20 | 30 | 34.8 | 9.5 | 30.4 | 6.0 | 24.5 |
-| 40 | 80 | 128 | 34.4 | 134 | 18.6 | 113 |
-| 90 | 180 | 946 | 231 | 1295 | 113 | 817 |
-| 180 | 180 | 2616 | 431 | 1735 | 157 | 1996 |
+| 10 | 20 | 4.1 | 2.4 | 1.9 | 1.0 | 3.8 |
+| 20 | 30 | 20.0 | 8.1 | 16.1 | 4.0 | 15.7 |
+| 40 | 80 | 73.7 | 24.2 | 78.6 | 11.4 | 63.6 |
+| 90 | 180 | 531 | 158 | 676 | 66.8 | 438 |
+| 180 | 180 | 1496 | 287 | 1203 | 112 | 1151 |
 
 - `solve_qp` factorises G again and starts with no constraint each time. quadprog receives the factor of G; DAQP and qpOASES
   also keep the active set.
-- The **warm prototype** (class `WarmAbsSolver` in the benchmark, not in the library) keeps Xia's Abaffian of the active rows,
-  which does not depend on g and b. It is 3 to 6 times faster than `solve_qp`, and 1.7 to 4.6 times faster than qpOASES,
-  with differences below 1e-12.
-- DAQP remains 1.4 to 3.3 times faster than the prototype. Part of the reason is probably that it treats the bounds on x and the two sides
-  of a constraint directly, where absla has two dense rows for each; we did not measure this separately.
+- `QpSequence` keeps Xia's Abaffian of the active rows, which does not depend on g and b. It is 1.6 to 5.2 times faster than
+  `solve_qp`, more on larger programs, and 1.5 to 4 times faster than qpOASES, with differences below 1e-12. (The ranges
+  include the measurements without `-march=native`.)
+- DAQP remains 2.0 to 3.4 times faster than `QpSequence`. Part of the reason is probably that it treats the bounds on x and the
+  two sides of a constraint directly, where absla has two dense rows for each; we did not measure this separately.
+
+### Using it
+
+```cpp
+QpSequence q(G, constraints);          // C++: the matrices; constraints.b is the first right-hand side
+QpResult r = q.solve(g, b);            // each program starts from the active constraints of the one before
+```
+
+In C `absp_dqp_create`, `absp_dqp_next`, `absp_dqp_free`; in Rust `QpSequence`. The answers are those of `solve_qp`: on 3000
+random programs, with equations, redundant equations and 120 cases without solution, the outcome is always the same and the
+solutions differ by 6e-15 at most, with 7 times fewer steps. "No solution" found from a warm start is confirmed from scratch.
 
 ## 3. Difficult programs
 
@@ -66,6 +77,6 @@ So reliability with redundant constraints is an advantage over quadprog, not ove
 
 - Do not present the package as a QP solver for control or as a rival of DAQP. DAQP is also plain C with fixed memory after the
   setup, while our code allocates at every step: on a small processor the gap would probably grow (not measured).
-- For users who already have the package, a warm start in `solve_qp` would be worth adding: 3 to 6 times on sequences.
+- For users who already have the package, `QpSequence` makes sequences of similar programs 1.6 to 5.2 times faster.
 - What was not compared: large sparse programs, G only semidefinite (`solve_qp` refuses it, DAQP and qpOASES accept it), the
   Maros-Meszaros collection, embedded hardware, qpOASES with an optimised BLAS.

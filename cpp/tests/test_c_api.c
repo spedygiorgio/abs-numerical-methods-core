@@ -360,9 +360,36 @@ static void test_qp(void) {
         for (i = 0; i < M; ++i) worst = fmax(worst, fabs(l[i] - y[i]));
         check(st == ABSP_OK && worst < 1e-9, "dqp: equals dkkt without inequalities");
     }
+    /* programs in sequence: the answers of absp_dqp */
+    {
+        absp_dqp_sequence *s = NULL, *none = NULL;
+        static double p[N], u[M], v[K];
+        double worst = 0;
+        int t, same = absp_dqp_create(N, M, K, G, N, A, LDA, C, LDC, 0, -1, 0, &s) == ABSP_OK;
+        for (t = 0; t < 5; ++t) {
+            g[0] += t, d[1] += 0.01 * t;
+            same = same && absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 0, x, y, z, NULL) == ABSP_OK &&
+                   absp_dqp_next(s, g, b, d, p, u, v, &it) == ABSP_OK;
+            for (j = 0; j < N; ++j) worst = fmax(worst, fabs(p[j] - x[j]));
+            for (i = 0; i < M; ++i) worst = fmax(worst, fabs(u[i] - y[i]));
+            for (i = 0; i < K; ++i) worst = fmax(worst, fabs(v[i] - z[i]));
+        }
+        check(same && worst < 1e-8, "dqp_next: equals dqp");
+        check(absp_dqp_next(NULL, g, b, d, p, u, v, NULL) == -1 && absp_dqp_next(s, NULL, b, d, p, u, v, NULL) == -2 &&
+              absp_dqp_next(s, g, b, NULL, p, u, v, NULL) == -4 && absp_dqp_next(s, g, b, d, NULL, u, v, NULL) == -5 &&
+              absp_dqp_create(N, M, K, G, N - 1, A, LDA, C, LDC, 0, -1, 0, &none) == -5 && none == NULL &&
+              absp_dqp_create(N, M, K, G, N, A, LDA, C, LDC, 0, -1, 0, NULL) == -13, "dqp_create, dqp_next: arguments");
+        absp_dqp_free(s);
+        absp_dqp_free(NULL);
+    }
     check(absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 1, x, y, z, &it) == ABSP_NOT_CONVERGED && it == 1 &&
           isfinite(x[0]), "dqp: iteration limit");
     G[0] = -1;
+    {
+        absp_dqp_sequence *s = NULL;
+        check(absp_dqp_create(N, M, K, G, N, A, LDA, C, LDC, 0, -1, 0, &s) == ABSP_NOT_POSITIVE_DEFINITE && s == NULL,
+              "dqp_create: G not positive definite");
+    }
     check(absp_dqp(N, M, K, G, N, g, A, LDA, b, C, LDC, d, 0, -1, 0, x, y, z, NULL) == ABSP_NOT_POSITIVE_DEFINITE &&
           isnan(x[0]) && isnan(y[0]) && isnan(z[0]), "dqp: G not positive definite");
 }

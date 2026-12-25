@@ -27,6 +27,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dkkt` | quadratic programming with equality constraints | ABS null-space method |
 | `absp_dlp` | linear programming | interior point method with Huang's factors |
 | `absp_dqp` (2.1) | convex quadratic programming with equations and inequalities | dual active set on Xia's form |
+| `absp_dqp_create`, `_next`, `_free` (2.3) | quadratic programs in sequence: same matrices, other right-hand sides | as `absp_dqp`, from the active constraints of the program before; see `QP_SOLVERS.md` |
 | `absp_dstochastic` (2.1) | mean and covariance of the solution of `A x = b` with random `b` | Huang, or weighted Huang for conditioning; see `STOCHASTIC.md` |
 | `absp_dfeasible` (2.1) | a point with `A x = b`, `C x <= d`, or a proof that none exists | implicit LX, then active set |
 | `absp_dstream_*` | equations arriving one at a time | implicit LX or Huang, one step per equation |
@@ -48,6 +49,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
 Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, and those marked 2.2 from 2.2.0, `>= 20200`.
+Those marked 2.3 are not in a release yet.
 Some methods are available only from C++, through `absla/absla.hpp`: among them the multistep and the discretized nonlinear
 methods, the explicit solution of inequalities, and the WZ and ZW factorizations. They can be added later without disturbing what is there.
 

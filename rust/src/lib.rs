@@ -6,7 +6,7 @@
 //! |---|---|
 //! | linear systems of any shape and rank, least squares, null space | [`solve`], [`min_norm`], [`lstsq`], [`lstsq_refined`], [`null_space`] |
 //! | equations arriving one at a time, removed or changed | [`Stream`] |
-//! | linear and quadratic programming, feasible points with proofs | [`linear_program`], [`kkt`], [`quadratic_program`], [`feasible_point`] |
+//! | linear and quadratic programming, feasible points with proofs | [`linear_program`], [`kkt`], [`quadratic_program`], [`QpSequence`], [`feasible_point`] |
 //! | a general function under linear constraints | [`minimize`], [`minimize_with_gradient`] |
 //! | random right-hand side | [`stochastic`] |
 //! | sparse matrices and matrices known by their products | [`Sparse`], [`krylov`] |

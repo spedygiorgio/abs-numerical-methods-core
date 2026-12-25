@@ -18,7 +18,10 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   The Rust function `nonlinear_lstsq`, which has no such argument, now uses Levenberg-Marquardt too.
 * C++: `large_ls_problems.hpp`, 62 nonlinear least-squares problems with any number of variables, and `benchmark_large_ls`, which
   repeats the experiments of Bodon, Luksan and Spedicato (2001).
-* `benchmark_qp_solvers`: `solve_qp` against quadprog, DAQP and qpOASES (`docs/QP_SOLVERS.md`). The library is unchanged.
+* `absp_dqp_create`, `absp_dqp_next`, `absp_dqp_free`: quadratic programs in sequence, with the same matrices and other right-hand
+  sides. Each one starts from the constraints active at the solution before: 1.6 to 5.2 times faster than `absp_dqp` in our tests.
+  In C++ and in Rust: `QpSequence`.
+* `benchmark_qp_solvers`: `solve_qp` and `QpSequence` against quadprog, DAQP and qpOASES (`docs/QP_SOLVERS.md`).
 
 ## 2.2.0
 

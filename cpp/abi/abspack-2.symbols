@@ -15,6 +15,9 @@ absp_dnonlinear
 absp_dnonlinear_lstsq
 absp_dnullspace
 absp_dqp
+absp_dqp_create
+absp_dqp_free
+absp_dqp_next
 absp_dsolve
 absp_dsparse_kkt
 absp_dsparse_krylov

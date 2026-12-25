@@ -10,6 +10,11 @@ pub type Int = i64;
 pub struct AbspDstream {
     _private: [u8; 0],
 }
+/// Opaque: a sequence of quadratic programs.
+#[repr(C)]
+pub struct AbspDqpSequence {
+    _private: [u8; 0],
+}
 /// Opaque: a matrix of integers of any size.
 #[repr(C)]
 pub struct AbspIntegers {
@@ -70,6 +75,15 @@ extern "C" {
         c: *const f64, ldc: Int, d: *const f64, tol: f64, dep_tol: f64, max_iter: Int, x: *mut f64, y: *mut f64, z: *mut f64,
         iterations: *mut Int,
     ) -> c_int;
+    pub fn absp_dqp_create(
+        n: Int, m: Int, k: Int, g_matrix: *const f64, ldg: Int, a: *const f64, lda: Int, c: *const f64, ldc: Int, tol: f64,
+        dep_tol: f64, max_iter: Int, sequence: *mut *mut AbspDqpSequence,
+    ) -> c_int;
+    pub fn absp_dqp_next(
+        sequence: *mut AbspDqpSequence, g: *const f64, b: *const f64, d: *const f64, x: *mut f64, y: *mut f64, z: *mut f64,
+        iterations: *mut Int,
+    ) -> c_int;
+    pub fn absp_dqp_free(sequence: *mut AbspDqpSequence);
     pub fn absp_dfeasible(
         n: Int, m: Int, k: Int, a: *const f64, lda: Int, b: *const f64, c: *const f64, ldc: Int, d: *const f64, tol: f64,
         dep_tol: f64, max_iter: Int, x: *mut f64, y: *mut f64, z: *mut f64, violation: *mut f64,
