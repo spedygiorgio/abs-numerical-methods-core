@@ -121,7 +121,7 @@ The question is always the same: is there a use for which an ABS code is the one
 | Sparse direct solution | UMFPACK | 20 to 140 times slower | `README.md`, `docs/MEASUREMENTS.md` |
 | Band matrices | LAPACK `dgbsv` | 1.1 to 1.4 times faster with up to 2 diagonals on each side, slower from 5 | `README.md` |
 | Band matrices with full rows and columns at the end | `dgbsv` and Schur complement, KLU | up to 1.5 times slower than LAPACK, more accurate when the band is ill-conditioned, works when it is singular | `docs/BANDED.md` |
-| Least squares and minimum norm, band matrices | SuiteSparseQR, normal equations | same accuracy as SuiteSparseQR and 2 to 3 times faster (Householder reflections) | `docs/BANDED.md` |
+| Least squares and minimum norm, band matrices | SuiteSparseQR, normal equations | same accuracy as SuiteSparseQR and about 2 times faster (Householder reflections) | `docs/BANDED.md` |
 | Iterative methods | CG, GMRES, LSQR | converge where the others stall; full re-orthogonalisation does the same for less | `README.md` |
 | Symmetric indefinite systems | MINRES | not faster: about 12% more products to reach the same error (median, 109 SuiteSparse matrices). With diagonal scaling only, the best error it can reach is at least 10 times smaller in 62 of 218 systems and 10 times larger in 11; with an incomplete factorisation, 5 against 22 | `docs/CONJUGATE_TYPE.md` |
 | Randomised methods | LSQR, randomised Kaczmarz | better than LSQR only on dense matrices with many more rows than columns | `docs/RANDOMISED.md` |

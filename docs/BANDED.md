@@ -62,12 +62,12 @@ the minimum norm it is Huang's method with `H` kept as a product of reflections.
 
 | Problem, rows x columns, w = elements per row or column | `banded_qr.hpp` | SuiteSparseQR | normal equations, `dpbsv` | Huang in the window |
 |---|---|---|---|---|
-| least squares, 100,000 x 50,000, 4 | 14 | 33 | 5 | |
-| least squares, 100,000 x 50,000, 10 | 22 | 52 | 11 | |
-| least squares, 20,000 x 10,000, 40 | 14 | 32 | 10 | |
-| minimum norm, 50,000 x 100,000, 4 | 19 | 43 | 5 | 9 |
-| minimum norm, 50,000 x 100,000, 10 | 38 | 78 | 14 | 46 |
-| minimum norm, 10,000 x 20,000, 40 | 20 | 40 | 11 | 119 |
+| least squares, 100,000 x 50,000, 4 | 17 | 35 | 5 | |
+| least squares, 100,000 x 50,000, 10 | 26 | 56 | 12 | |
+| least squares, 20,000 x 10,000, 40 | 16 | 33 | 10 | |
+| minimum norm, 50,000 x 100,000, 4 | 23 | 44 | 5 | 9 |
+| minimum norm, 50,000 x 100,000, 10 | 45 | 78 | 14 | 47 |
+| minimum norm, 10,000 x 20,000, 40 | 25 | 43 | 10 | 122 |
 
 Relative error of `x` when `A` is ill-conditioned (pairs of almost equal rows, or columns, that differ by `delta`):
 
@@ -80,11 +80,12 @@ Relative error of `x` when `A` is ill-conditioned (pairs of almost equal rows, o
 | minimum norm | 1e-6 | 1e-9 | 1e-9 | 1e-9 | 9e-10 |
 | minimum norm | 1e-8 | 1e-7 | 1e-7 | fails | 1e-5 |
 
-* Same accuracy as SuiteSparseQR and about 2 to 3 times faster, on matrices of this form only. LAPACK has no QR factorisation for bands.
-* The normal equations are 1.4 to 5 times faster. For the minimum norm they are as accurate until they fail, at a condition number of about
+* Same accuracy as SuiteSparseQR and about 2 times faster (1.7 to 2.3), on matrices of this form only. LAPACK has no QR factorisation for bands.
+* The normal equations are 1.5 to 6 times faster. For the minimum norm they are as accurate until they fail, at a condition number of about
   1e8; for least squares they lose twice the digits.
-* The rank is decided without exchanges of columns. A band can be almost singular without any small pivot; then it is overestimated, but
-  the solution still satisfies the equations.
+* The rank. A band can be almost singular without any small pivot, so the smallest singular value is estimated, and if it is doubtful the
+  triangular factor is factorised again, transposed. On 12,080 random staircases, half of them with proportional rows and columns, 2 ranks
+  were wrong in 24,160 solutions; by the pivots alone they were 4,186.
 
 Full output: `docs/results/benchmark_banded_qr.txt`.
 

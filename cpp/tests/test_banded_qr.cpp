@@ -80,6 +80,32 @@ void random_problems(bool integer) {
     if (integer) check(worst_out < 1e-8, kind + "x in the space of the rows, distance at most " + num(worst_out));
 }
 
+// Real numbers, with proportional rows and columns, more rows than columns and the contrary.  Here the first rows, or columns, are often
+// ill-conditioned, and the rounding errors of a dependent one look like something new (see THE RANK in banded_qr.hpp).  If x is the least
+// squares solution of minimum norm, it is also the solution of minimum norm of  A y = A x : the two methods must agree.
+void test_dependent() {
+    std::mt19937 g(17);
+    std::uniform_real_distribution<double> d(-1.4, 1.4);
+    std::size_t wrong = 0, runs = 0;
+    for (; runs < 3000; ++runs) {
+        const std::size_t shapes[][2] = {{60, 25}, {25, 60}, {200, 30}, {30, 200}};
+        const std::size_t m = shapes[runs % 4][0], n = shapes[runs % 4][1], width = 6;
+        Matrix A(m, n);
+        for (std::size_t i = 0; i < m; ++i)
+            for (std::size_t j = i * n / m; j < std::min(n, i * n / m + width); ++j) A(i, j) = d(g);
+        if (runs % 8 >= 4) {
+            for (std::size_t j = 3; j < n; j += 7)
+                for (std::size_t i = 0, t = g(); i < m; ++i) A(i, j) = A(i, j - 1) * (1.0 + double(t % 7) / 9);
+            for (std::size_t i = 3; i < m; i += 7)
+                for (std::size_t j = 0, t = g(); j < n; ++j) A(i, j) = A(i - 1, j) * (1.0 + double(t % 7) / 9);
+        }
+        const SparseMatrix S = SparseMatrix::from_dense(A);
+        const BandedQrResult ls = least_squares_banded(S, random_vector(m, (unsigned)runs)), mn = minimum_norm_banded(S, matvec(A, ls.x));
+        wrong += ls.rank != mn.rank || max_abs_diff(ls.x, mn.x) > 1e-6 * (1 + largest(ls.x));
+    }
+    check(wrong <= 2, "proportional rows and columns: the two methods agree (" + std::to_string(wrong) + " of " + std::to_string(runs) + " do not)");
+}
+
 // Smoothing of 20,000 points by a piecewise linear function with 2,000 nodes: the exact function is recovered.
 void test_spline() {
     const std::size_t m = 20000, n = 2000;
@@ -139,6 +165,7 @@ void test_special() {
 int main() {
     random_problems(false);
     random_problems(true);
+    test_dependent();
     test_spline();
     test_ill_conditioned();
     test_special();
