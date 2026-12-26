@@ -102,6 +102,55 @@ static void test_systems(int m, int n) {
     free(A), free(B), free(X), free(Y), free(x0), free(copy);
 }
 
+/* Staircase matrices with real numbers (6 nonzeros in each row, moving to the right).  Their first rows are often
+ * ill-conditioned all together, although each has a good part of its own: a basis chosen in the order of the rows spoils
+ * the other equations.  With deficient != 0 one column in seven is proportional to the one before, so that the rank is
+ * smaller than n.  The solution is taken in the space of the rows, x0 = A^T y: it is the one of minimum norm. */
+static double uniform(unsigned long long *state) {
+    *state = *state * 6364136223846793005ull + 1442695040888963407ull;
+    return (double)(*state >> 11) / 9007199254740992.0 * 2.8 - 1.4;
+}
+static void test_staircase(int m, int n, int deficient) {
+    unsigned long long state = 7;
+    double *A = malloc(sizeof(double) * (size_t)(m * n)), *x0 = malloc(sizeof(double) * (size_t)n),
+           *x = malloc(sizeof(double) * (size_t)n), *b = malloc(sizeof(double) * (size_t)m), worst;
+    int trial, i, j, wrong = 0, rank_wanted = n;
+    char text[100];
+    if (deficient)
+        for (j = 3; j < n; j += 7) --rank_wanted;
+    if (rank_wanted > m) rank_wanted = m;
+    for (trial = 0; trial < 100; ++trial) {
+        absp_int rank = 0;
+        int status;
+        memset(A, 0, sizeof(double) * (size_t)(m * n));
+        for (i = 0; i < m; ++i)
+            for (j = i * n / m; j < n && j < i * n / m + 6; ++j) A[i + j * m] = uniform(&state);
+        if (deficient)
+            for (j = 3; j < n; j += 7) {
+                const double factor = 1.0 + (double)(int)(uniform(&state) * 2) / 9;
+                for (i = 0; i < m; ++i) A[i + j * m] = A[i + (j - 1) * m] * factor;
+            }
+        for (j = 0; j < n; ++j) x0[j] = 0;
+        for (i = 0; i < m; ++i) {
+            const double y = uniform(&state) / 3;
+            for (j = 0; j < n; ++j) x0[j] += A[i + j * m] * y;
+        }
+        for (i = 0; i < m; ++i)
+            for (b[i] = 0, j = 0; j < n; ++j) b[i] += A[i + j * m] * x0[j];
+        status = absp_dminnorm(m, n, 1, A, m, b, m, -1, -1, x, n, &rank);
+        for (worst = 0, j = 0; j < n; ++j) worst = fmax(worst, fabs(x[j] - x0[j]) / (1 + fabs(x0[j])));
+        if (status != ABSP_OK || rank != rank_wanted || worst > 1e-7) ++wrong;
+        if (m >= n) {                                  /* the same x is the least squares solution of minimum norm */
+            status = absp_dlstsq(m, n, 1, A, m, b, m, -1, x, n, &rank);
+            for (worst = 0, j = 0; j < n; ++j) worst = fmax(worst, fabs(x[j] - x0[j]) / (1 + fabs(x0[j])));
+            if (status != ABSP_OK || rank != rank_wanted || worst > 1e-7) ++wrong;
+        }
+    }
+    sprintf(text, "dminnorm, dlstsq on staircase matrices %dx%d%s (%d wrong)", m, n, deficient ? ", deficient" : "", wrong);
+    check(wrong == 0, text);
+    free(A), free(x0), free(x), free(b);
+}
+
 /* Integer data with a known solution: the Hilbert matrix of order 8 times 360360, cond 1.5e10. */
 static void test_refined(void) {
     enum { N = 8 };
@@ -1235,6 +1284,11 @@ int main(void) {
     test_systems(90, 90);
     test_systems(120, 50);
     test_systems(50, 120);
+    test_staircase(60, 25, 0);
+    test_staircase(60, 25, 1);
+    test_staircase(200, 30, 0);
+    test_staircase(200, 30, 1);
+    test_staircase(25, 60, 1);
     test_refined();
     test_small();
     test_deficient(60, 60, 30);
