@@ -5,7 +5,8 @@
    of the release in `date-released`). `cpp/tests/test_c_api.c` checks the number returned by the library.
 2. **C interface.** Within 2.x functions may only be added (`docs/C_API.md`). A new function goes in
    `cpp/abi/abspack-2.symbols` too, and raises the minor number.
-3. **`CHANGELOG.md`**: add the section of the new version.
+3. **`CHANGELOG.md`**: complete the section of the new version. Remove "not yet released" from its title, from the `README.md`,
+   from `docs/C_API.md` and from `site/`.
 4. **Checks.** The workflows `library` and `library-macos` must be green on `main`. The second is often
    cancelled because GitHub has no macOS machine free: start it again until it really runs. The C test of the previous version,
    compiled with its own header, must pass with the new library, except for the check of the version number:
@@ -18,7 +19,8 @@
 7. **DOI.** Zenodo gives one DOI to each version and one to all the versions together. `CITATION.cff` and the
    README hold the second, 10.5281/zenodo.25554865, which does not change: only the DOI of the single version in
    the README has to be updated.
-8. **Python and R packages.** They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
+8. **Python and R packages, always with the same number.** A release of the library, of the Python package and of the R package
+   carries the same tag, also when only one of them has changed. They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
    [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat)) and compile this library at a fixed commit: move them to the new
    tag, as their READMEs explain under "Building" and "Development", then publish their own releases.
 

@@ -1,7 +1,8 @@
-# Literature to recover
+# Wish list: literature to recover, comparisons to make
 
 Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
-would let us do. What we have is in `LITERATURE.md`; the last section says what has been found since the first version of this list.
+would let us do. What we have is in `LITERATURE.md`; section 4 says what has been found since the first version of this list. Section 5 lists the
+comparisons with other software, made and still to make.
 A work that is found leaves its number free: the other numbers do not change.
 
 **Bergamo** means that the report is in the catalogue of the library of the University of Bergamo (series *Quaderni del Dipartimento
@@ -93,3 +94,40 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 | Abaffy, Broyden, Spedicato (1984), the founding paper, Numer. Math. 45, 361-376 | ABS84 | 2026-12-20 |
 | Abaffy, Spedicato (1990), the scaled class, Ann. Inst. Stat. Math. 42, 187-201 | AS90 | 2026-12-20 |
 | Broyden (1985), stability of Huang's method, JOTA 47, 401-412 | BROY85 | 2026-12 |
+
+## 5. Comparisons with other software
+
+The question is always the same: is there a use for which an ABS code is the one to choose? Outcomes are given as they are, also when ABS loses.
+
+### Made
+
+| Field | Compared with | Outcome | Where |
+|---|---|---|---|
+| Dense systems and least squares | LAPACK, Eigen | same accuracy, equal speed at best | `README.md`, `docs/MEASUREMENTS.md` |
+| Equations that arrive one at a time | QR from scratch, QR updated by SciPy | 100 times cheaper than from scratch, level with the updated QR | `README.md`, `benchmarks_suite/` |
+| Quadratic programming, one program | quadprog, DAQP, qpOASES | level with DAQP from 50 unknowns, up to 1.9 times slower than the fastest below 20 | `docs/QP_SOLVERS.md` |
+| Quadratic programs in sequence (control) | the same | DAQP 2.0 to 3.4 times faster than `QpSequence`: **not a niche for ABS** | `docs/QP_SOLVERS.md` |
+| Smoothing of mortality tables (Whittaker-Henderson) | R package WH 3.0.0 | same fits; equal speed on one dimension, 1.4 to 2.3 times slower on two | `docs/WHITTAKER_HENDERSON.md` |
+| Linear programming, interior point | Cholesky, refined Cholesky | more accurate with nearly dependent constraints, 2 to 3 times slower | `README.md` |
+| Linear programming, simplex | HiGHS | HiGHS up to 60 times faster on sparse problems | `docs/SIMPLEX_LX.md` |
+| Linear inequalities | HiGHS | Goldfarb-Idnani with the Huang matrix is faster on small dense problems; large sparse ones not tried | `docs/LINEAR_INEQUALITIES.md` |
+| Sparse direct solution | UMFPACK | 20 to 140 times slower | `README.md`, `docs/MEASUREMENTS.md` |
+| Band matrices | LAPACK `dgbsv` | 1.1 to 1.4 times faster with up to 2 diagonals on each side, slower from 5 | `README.md` |
+| Iterative methods | CG, GMRES, LSQR | converge where the others stall; full re-orthogonalisation does the same for less | `README.md` |
+| Symmetric indefinite systems | MINRES | not faster: about 12% more products to reach the same error (median, 109 SuiteSparse matrices). With diagonal scaling only, the best error it can reach is at least 10 times smaller in 62 of 218 systems and 10 times larger in 11; with an incomplete factorisation, 5 against 22 | `docs/CONJUGATE_TYPE.md` |
+| Randomised methods | LSQR, randomised Kaczmarz | better than LSQR only on dense matrices with many more rows than columns | `docs/RANDOMISED.md` |
+| Nonlinear equations | Newton, Broyden, MINPACK `hybrj` | more reliable from far starting points, except on ill-conditioned problems | `docs/NONLINEAR_ROBUST.md` |
+| Nonlinear least squares | Levenberg-Marquardt, MINPACK `lmder` (figures of the 2001 report) | cheaper when the residual is large, less reliable far from the solution | `docs/NONLINEAR_LEAST_SQUARES.md` |
+| Integer systems, Hermite and Smith forms | FLINT, PARI | fine up to about 20 unknowns (Smith: about 10), then much slower | `docs/INTEGER_ABS.md`, `docs/SMITH_NORMAL_FORM.md` |
+
+### Still to make
+
+| Field | What is missing | What it would tell |
+|---|---|---|
+| Quadratic programming | the Maros-Meszaros collection; large sparse programs; G only semidefinite (`solve_qp` refuses it) | whether the results on random programs hold on real ones |
+| Quadratic programming on small processors | DAQP and qpOASES on embedded hardware | our code allocates memory at each step: the gap would probably grow |
+| Whittaker-Henderson with tiny weights | variances and REML in the larger form | whether the form is of use to WH, whatever the solver |
+| Linear inequalities | large sparse problems against HiGHS | the only case measured is the least favourable to HiGHS |
+| Nonlinear least squares | MINPACK `lmder` run by us, with the same stopping rule | today's comparison uses the figures of the report and is only indicative |
+| Matrices of tables 6 and 7 of SB04 | the Harwell-Boeing matrices can now be downloaded | comparison with the published ABSPACK figures |
+| GPU | blocked implicit LX and block Huang against the dense solvers of the GPU, issue #41 | whether the products of large blocks pay |

@@ -70,6 +70,7 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>Least squares, with all digits correct (from 2.1.0)</th><td><code>least_squares_refined</code></td><td><code>iterative_refinement.hpp</code></td></tr>
       <tr><th>Quadratic problems with equality constraints</th><td>see the header</td><td><code>kkt.hpp, kkt_sparse.hpp</code></td></tr>
       <tr><th>Quadratic programming with inequalities</th><td><code>solve_qp</code></td><td><code>quadratic_programming.hpp</code></td></tr>
+      <tr><th>Many similar quadratic programs in sequence (from 2.3.0, not yet released)</th><td><code>QpSequence</code></td><td><code>quadratic_programming.hpp</code></td></tr>
       <tr><th>Smooth function, linear constraints</th><td><code>minimize_linear_constraints</code></td><td><code>feasible_direction.hpp</code></td></tr>
       <tr><th>The matrix changes by u vᵀ</th><td><code>IncrementalLx::rank_one_update</code></td><td><code>incremental.hpp</code></td></tr>
       <tr><th>Linear programming, small and dense</th><td><code>solve_lp</code></td><td><code>linear_programming.hpp</code></td></tr>
@@ -77,13 +78,32 @@ rank 3, x = 5.000 1.000 1.000</code></pre>
       <tr><th>The same, from a poor starting point</th><td><code>solve_nonlinear_robust</code></td><td><code>nonlinear_robust.hpp</code></td></tr>
       <tr><th>The same, without derivatives</th><td><code>solve_difference_abs</code></td><td><code>nonlinear_difference.hpp</code></td></tr>
       <tr><th>The same, one Jacobian only</th><td><code>solve_quasi_newton</code></td><td><code>nonlinear_multistep.hpp</code></td></tr>
+      <tr><th>The same, by blocks of equations (from 2.3.0, not yet released)</th><td><code>solve_block_nonlinear</code></td><td><code>nonlinear_block.hpp</code></td></tr>
       <tr><th>Nonlinear least squares, curve fitting</th><td><code>solve_nonlinear_least_squares</code></td><td><code>nonlinear_least_squares.hpp</code></td></tr>
       <tr><th>Iterative methods in ABS form</th><td>see the header</td><td><code>krylov.hpp</code></td></tr>
+      <tr><th>Large symmetric indefinite systems (from 2.3.0, not yet released)</th><td><code>fridman</code></td><td><code>conjugate_type.hpp</code></td></tr>
+      <tr><th>Large nonsymmetric systems, little memory (from 2.3.0, not yet released)</th><td><code>bicg</code></td><td><code>conjugate_type.hpp</code></td></tr>
       <tr><th>Your own ABS method</th><td><code>solve_generic</code></td><td><code>core.hpp</code></td></tr>
     </tbody>
   </table></div>
   <p class="note">The compiled library <code>abspack</code> offers the main solvers through a C interface: see <a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/C_API.md"><code>docs/C_API.md</code></a>.</p>
   <p class="note"><code>absla/absla.hpp</code> includes them all. Each header starts with an explanation for readers who do not know the ABS literature.</p>
+</section>
+<section>
+  <h2>From Python and R</h2>
+  <p>The packages called <code>abspack</code> contain the compiled library and offer its methods on NumPy arrays and R matrices. Their releases have the same version number as the library.</p>
+  <pre><code># Python
+pip install abspack
+
+# R
+remotes::install_github("spedygiorgio/abs-numerical-methods-rstat")</code></pre>
+  <pre><code># Python: the shortest solution of x + y + z = 3
+import abspack
+abspack.minnorm([[1, 1, 1]], [3]).x                 # [1, 1, 1]
+
+# R: the same
+abspack::absp_minnorm(rbind(c(1, 1, 1)), 3)$x       # 1 1 1</code></pre>
+  <p>The functions are listed on the pages of the <a href="https://github.com/spedygiorgio/abs-numerical-methods-python">Python package</a> and of the <a href="https://github.com/spedygiorgio/abs-numerical-methods-rstat">R package</a>.</p>
 </section>
 <section>
   <h2>Set the tolerance on difficult matrices</h2>
@@ -99,7 +119,7 @@ cd abs-numerical-methods-core
 cmake -S cpp -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release</code></pre>
-  <p>There are 32 test programs for the C++ core, plus those of the compiled library. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
+  <p>There are 44 test programs for the C++ core, plus those of the compiled library. Add <code>-DABSLA_NATIVE=ON</code> to the first <code>cmake</code> command to tune the code for your machine.</p>
 </section>
 <section>
   <h2>Licence and citation</h2>

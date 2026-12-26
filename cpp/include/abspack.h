@@ -53,7 +53,7 @@
 #include <stdint.h>
 
 #define ABSP_VERSION_MAJOR 2
-#define ABSP_VERSION_MINOR 2
+#define ABSP_VERSION_MINOR 3
 #define ABSP_VERSION_PATCH 0
 
 /* ABSP_STATIC must be defined by programs that link the static library on Windows (CMake does it). */

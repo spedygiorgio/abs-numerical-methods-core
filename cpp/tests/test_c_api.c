@@ -50,7 +50,7 @@ static double norm2(const double *x, int n) {
 }
 
 static void test_info(void) {
-    check(absp_version() == 20200, "version");
+    check(absp_version() == 20300, "version");
     printf("      matrix products: %s\n", absp_blas());
     check(strcmp(absp_status_string(ABSP_OK), "success") == 0 && absp_status_string(12345) != NULL &&
           strcmp(absp_status_string(-3), "invalid argument") == 0, "status strings");

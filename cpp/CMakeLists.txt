@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.18)
 # The version is that of the C interface (include/abspack.h), see docs/C_API.md.
-project(abspack VERSION 2.2.0 LANGUAGES C CXX)
+project(abspack VERSION 2.3.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)

@@ -4,14 +4,16 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
-## Not yet released
+## 2.3.0 (not yet released)
 
-* C++: `nonlinear_block.hpp`, the scaled block nonlinear ABS algorithm of chapter 13 of the same book
-  (`docs/NONLINEAR_BLOCK.md`).
+The C interface of 2.2.0 is unchanged; three functions and two methods are new.
+
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
 * C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned
   conjugate gradients among them.
+* C++: `nonlinear_block.hpp`, the scaled block nonlinear ABS algorithm of chapter 13 of the same book
+  (`docs/NONLINEAR_BLOCK.md`).
 * `absp_dnonlinear_lstsq` and `solve_nonlinear_least_squares`: a solution where f is zero up to rounding, but not below 1e-14 because its
   terms are large, is now reported as converged. Before, the result was `ABSP_NOT_CONVERGED` with an exact solution.
 * `absp_dlstsq_refined` and `least_squares_refined`: when the columns of A differ by more than 1e10 in size, a very small unknown
@@ -27,6 +29,8 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
   sides. Each one starts from the constraints active at the solution before: 1.6 to 5.2 times faster than `absp_dqp` in our tests.
   In C++ and in Rust: `QpSequence`.
 * `benchmark_qp_solvers`: `solve_qp` and `QpSequence` against quadprog, DAQP and qpOASES (`docs/QP_SOLVERS.md`).
+* `docs/WHITTAKER_HENDERSON.md`: ABS solvers inside the R package WH, on mortality tables. `papers/WISHLIST.md` now also lists the
+  comparisons with other software, made and still to make.
 
 ## 2.2.0
 

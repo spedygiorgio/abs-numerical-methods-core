@@ -107,6 +107,8 @@ Later extensions:
 - damping, order of the equations, discretized methods N4-N6: DONE (`nonlinear_robust.hpp`,
   `nonlinear_difference.hpp`, `docs/NONLINEAR_ROBUST.md`); the same safeguards for quasi-Newton:
   DONE (`nonlinear_quasi_newton.hpp`)
+- block form of the nonlinear class [AS89 ch. 13]: done (`nonlinear_block.hpp`, `docs/NONLINEAR_BLOCK.md`); it does not
+  replace the methods that take one equation at a time
 - nonlinear least squares with the orthogonally scaled subclass [NATO94 ch. 11 §6]: done
   (`nonlinear_least_squares.hpp`, `docs/NONLINEAR_LEAST_SQUARES.md`), rebuilt from the definition and then
   confirmed by Spedicato-Huang 1992 [SH92]; Huang 1992 is not available
@@ -143,7 +145,7 @@ Later extensions:
 
 The list is in `papers/WISHLIST.md`, with the reason for each work, where to look for it and what has already been found. The most
 useful are the works on the symmetric algorithms, on truncated methods and on the order of the equations, because
-issues #54 and #61 wait for them.
+issues #54 and #61 wait for them. The same file lists the comparisons with other software, made and still to make.
 
 ## 6. The original Bergamo codes (2026-12-23)
 

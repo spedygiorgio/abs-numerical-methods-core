@@ -10,7 +10,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 ## Honest summary: where ABS stands
 
-State of `main` on 23 December 2026. ABS is a unifying framework that is as accurate as the standard
+State of `main` on 25 December 2026 (2.3.0, not yet released). ABS is a unifying framework that is as accurate as the standard
 solvers. It is rarely faster. It pays off when a problem changes a little and must be solved again, and
 in a few ill-conditioned cases.
 
@@ -19,14 +19,16 @@ in a few ill-conditioned cases.
 | Dense square systems and least squares, solved once | LAPACK | Same accuracy (within a factor 2-4). The compiled library takes 1.5x the time of `dgesv` on 1 thread and about the same on 4; least squares takes 1.2-1.3x the time of `dgels` (up to 2.2x if the matrix is square) |
 | Equations added one at a time | QR from scratch | 100x or more cheaper per equation. A row-updated QR has the same order of cost |
 | Constraint added or removed, rank-one change | our own solve from scratch | 20 to 290x cheaper. The same algebra as known update formulas. After many changes call `solve(b)`: the carried solution drifts |
-| Quadratic programming | `quadprog` | Same method (Goldfarb-Idnani), our code about 1.4x slower |
+| Quadratic programming | quadprog, DAQP, qpOASES | From scratch equal to the fastest (DAQP) from 50 unknowns, up to 1.9x slower below 20. In sequences of similar programs, as in control, the warm start (`QpSequence`) is 1.6-5.2x faster than `solve_qp`, but DAQP is still 2.0-3.4x faster. Correct on 1800 difficult programs, where quadprog fails on redundant equations (`docs/QP_SOLVERS.md`) |
+| Smoothing of mortality tables (Whittaker-Henderson) | the R package WH, LAPACK band Cholesky | Same fits. Equal speed on one dimension, 1.4-2.3x slower on two (`docs/WHITTAKER_HENDERSON.md`) |
+| Symmetric indefinite systems, iterative | MINRES | Not faster: to reach the same error `fridman` needs about 12% more products (median, 109 SuiteSparse matrices). The best error it can reach is at least 10x smaller in 62 of 218 systems with diagonal scaling only (10x larger in 11); with an incomplete factorisation as preconditioner it is the opposite (5 against 22) (`docs/CONJUGATE_TYPE.md`) |
 | Ill-conditioned iterative problems | CG, LSQR | Converges where they stall. Full re-orthogonalisation does the same for less |
 | Linear programming, nearly dependent constraints | refined Cholesky | More accurate with Huang's method; 2-3x slower, no gain on 13 of 14 Netlib problems |
 | Two equations per step | implicit LX, one equation | Same accuracy and cost, if the pair is combined by a rotation. The published scaling loses digits, and the claimed gain in accuracy did not show |
 | Optimally conditioned scaling (Spedicato-Yang 1990) | Huang with reprojection, implicit LX | No gain on the methods in use. It recovers many digits only with arbitrary parameters, which remain worse than Huang |
 | Random right-hand side | exact propagation of the covariance | A new capability more than a contest: the law of the solution for any ABS method. Huang gives the smallest total variance; implicit LX 1.3-9 times more (median, random matrices) |
 | Linear inequalities | our Goldfarb-Idnani | Slower (134 ms against 22 ms, 2000 inequalities in 100 unknowns). It adds a checked certificate when there is no solution |
-| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122) |
+| Nonlinear least squares | Levenberg-Marquardt | Cheaper when the residual at the minimum is large (188 against 298 evaluations, median, random problems in 10 unknowns). 6% more work on 23 classic problems. The option `second_order` learns the neglected term and brings both to about the same, much lower, cost (122). On 62 larger problems from far starting points the damped ABS methods solve 48 and 55, Levenberg-Marquardt 56: it is the default |
 | Nonlinear equations | Newton, Broyden | Fewer derivatives on some problems. From 600 random starting points the damped ABS methods solve 477 and 479, damped Newton 454, MINPACK 395; Newton is much better on the ill-conditioned Watson problems. Quasi-Newton ABS with the same safeguards solves 442 to 507 (Broyden 447), usually with one Jacobian |
 | Sparse direct solves | UMFPACK | Clearly worse: 20 to 140x slower on generated matrices, 1.5 to 78x (median 13) on the public Harwell-Boeing matrices (`docs/MEASUREMENTS.md`) |
 | Integer (Diophantine) systems | FLINT, PARI | Exact, all integer solutions. Without lattice reduction the numbers outgrow 64 bits at 20 unknowns. Fine up to about 20 unknowns; with 80 PARI and FLINT are 30 to 130 times faster (`docs/INTEGER_ABS.md`). Smith form: 350 times slower than PARI at n = 20 (`docs/SMITH_NORMAL_FORM.md`) |
@@ -190,7 +192,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 
 All code is commented for readers who do not know the ABS literature.
 
-## Tests (`ctest`, 33 programs for the C++ core plus those of the compiled library)
+## Tests (`ctest`, 44 programs for the C++ core plus those of the compiled library)
 
 * `test_core`: the invariants of the theory on every method (`H A^T V = 0`, `V^T A P` lower
   triangular, `H` idempotent with trace `n - rank`, `A^-1 = P L^-1 V^T`, general solution `x + H^T q`),
@@ -227,6 +229,7 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
 * `test_truncated`: truncated ABS methods against textbook Kaczmarz, Gauss-Seidel and De la Garza (memory 1) and against the direct methods (full memory).
 * `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX.
+* `test_nonlinear_block`: one block = Newton, blocks of one = the methods of `nonlinear.hpp`, one cycle solves a linear system, quadratic convergence with and without scaling.
 * `test_nonlinear_quasi_newton`: same iterates as the plain methods near a solution, ||F|| never increases, singular Jacobian at the start, no solution, regions where F is not defined.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
 * `test_nonlinear_difference`: equal to literal transcriptions of algorithms N4 and N5, number of evaluations, measured order 2 and t+2, only 1 with a constant large step.
@@ -567,10 +570,11 @@ whether it can be done with the material available or what is missing. The main 
 - Generalised symmetric and pseudosymmetric ABS algorithms ([#54](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/54)): defined in works we do not have (`papers/WISHLIST.md`).
 - Nonlinear ABS: truncated methods and the published ordering rule ([#61](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/61)).
 - The original Fortran codes as a regression reference ([#58](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/58)): needs the permission of the authors.
-- Python and R: the methods added in 2.2 ([Python #6](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/6),
-  [R #3](https://github.com/spedygiorgio/abs-numerical-methods-rstat/issues/3)), more ready-made Python packages
+- Python and R: more ready-made Python packages
   ([Python #7](https://github.com/spedygiorgio/abs-numerical-methods-python/issues/7)), CRAN
   ([R #4](https://github.com/spedygiorgio/abs-numerical-methods-rstat/issues/4)).
+
+The comparisons with other software, made and still to make, are in section 5 of `papers/WISHLIST.md`.
 
 Without an issue yet: preconditioned ABS forms of the iterative methods (H_1 = M^-1) other than the one for sparse quadratic
 programming ([#52](https://github.com/spedygiorgio/abs-numerical-methods-core/issues/52)), a sparse version of nonlinear least squares and constraints for it (`docs/NONLINEAR_LEAST_SQUARES.md`),
