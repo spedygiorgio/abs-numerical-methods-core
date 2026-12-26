@@ -51,8 +51,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dsparse_minimize` (2.2) | minimise a smooth `f(x)` of many unknowns with a sparse Hessian | trust region with the updates above, or differences of gradients |
 | `absp_version`, `absp_blas`, `absp_status_string`, `absp_last_error` | information | |
 
-Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, and those marked 2.2 from 2.2.0, `>= 20200`.
-Those marked 2.3 are on `main`, `>= 20300`, and not in a release yet.
+Those marked 2.1 exist from version 2.1.0, `absp_version() >= 20100`, those marked 2.2 from 2.2.0, `>= 20200`, and those marked 2.3 from 2.3.0, `>= 20300`.
 Some methods are available only from C++, through `absla/absla.hpp`: among them the multistep and the discretized nonlinear
 methods, the explicit solution of inequalities, and the WZ and ZW factorizations. They can be added later without disturbing what is there.
 

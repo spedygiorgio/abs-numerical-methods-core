@@ -4,7 +4,7 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
-## 2.3.0 (not yet released)
+## 2.3.0
 
 The C interface of 2.2.0 is unchanged; seven functions and two methods are new.
 
@@ -13,8 +13,11 @@ The C interface of 2.2.0 is unchanged; seven functions and two methods are new.
   `solve_bordered` and `solve_banded_rows`, in Rust `BandShape`.
 * `absp_dsparse_lstsq`, `absp_dsparse_minnorm`: least squares and minimum norm for sparse matrices whose nonzeros are close together, by
   orthogonal transformations. In C++ `banded_qr.hpp`, in Rust `Sparse::lstsq` and `Sparse::min_norm`.
+* `absp_?minnorm` and `absp_?lstsq`: a matrix whose first rows (or, for least squares of deficient rank, first columns) are
+  ill-conditioned all together could be refused as incompatible although it is not, or give a solution of minimum norm that was
+  wrong, with a rank too large. The basis is now checked and, when it is doubtful, chosen again with pivoting. In these cases the
+  computation takes longer (a 2000 x 500 staircase matrix: about 0.6 s on our machine); elsewhere the time does not change.
 * `docs/BANDED.md`: comparisons for the functions above, and tables 1 and 2 of Abaffy (1991) computed again.
-
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
 * C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned

@@ -195,3 +195,12 @@ The CI repeats the tests under the sanitizers and under Valgrind at every change
 - `absp_isolve` answers "no integer solution" as soon as one equation proves it, even if a later one contradicts
   the others and there is not even a real solution.
 - The methods of the C++ headers alone keep the given order: for the rank, what was said of the streams applies.
+
+**A basis chosen in the order of the rows** (from 2.3.0; `dminnorm`, `dlstsq` and the other three types). Huang's method takes
+the rows as they come, postponing those that are almost combinations of the previous ones. This does not see a basis that is
+almost dependent only as a whole, as happens with the first rows of a staircase matrix: the other equations are then solved badly.
+On 300 compatible staircase systems of 200 x 30 (six real numbers in each row), 27 were refused as incompatible; with one row and
+one column in seven proportional to the one before, 145 had a wrong rank and solution. The smallest singular value of the basis is
+now estimated, and if it is small the factorization is repeated in the order given by Gram-Schmidt with column pivoting; all the
+600 cases are then right. The test is `test_staircase` in `cpp/tests/test_c_api.c`. `absp_dsolve`, which uses implicit LX, is not
+affected by this change.
