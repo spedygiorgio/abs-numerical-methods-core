@@ -17,6 +17,7 @@ The C interface of 2.2.0 is unchanged; seven functions and two methods are new.
   ill-conditioned all together could be refused as incompatible although it is not, or give a solution of minimum norm that was
   wrong, with a rank too large. The basis is now checked and, when it is doubtful, chosen again with pivoting. In these cases the
   computation takes longer (a 2000 x 500 staircase matrix: about 0.6 s on our machine); elsewhere the time does not change.
+* The Rust package `abspack` is on [crates.io](https://crates.io/crates/abspack): `cargo add abspack`.
 * `docs/BANDED.md`: comparisons for the functions above, and tables 1 and 2 of Abaffy (1991) computed again.
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
