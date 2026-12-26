@@ -596,6 +596,6 @@ attribution in `NOTICE`. The licence covers the code and documents of this repos
 they cite; the site typeface has its own licence (`site/fonts/OFL.txt`).
 
 If you use the library in published work, please cite it: DOI [10.5281/zenodo.25554865](https://doi.org/10.5281/zenodo.25554865),
-which always leads to the latest version (2.2.0 alone is [10.5281/zenodo.25605253](https://doi.org/10.5281/zenodo.25605253)).
+which always leads to the latest version (2.3.0 alone is [10.5281/zenodo.25666756](https://doi.org/10.5281/zenodo.25666756)).
 The full reference is in `CITATION.cff`. What each version contains is in
 `CHANGELOG.md`.
