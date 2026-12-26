@@ -25,14 +25,6 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | 5 | 93-116 | 7, the scaled class | tests of further theorems |
 | 6 | 181-191 | 12, error analysis | mostly documentation |
 
-## Other paper books at hand
-
-Pages only need to be photographed; photographs are never committed to the repository.
-
-| Book | Pages | What it is for |
-|---|---|---|
-| Spedicato (ed.), *Computer Algorithms for Solving Linear Algebraic Equations*, NATO ASI F77, Springer 1991 | 111-132 (Abaffy, *ABS algorithms for sparse linear systems*), then 93-110 (Spedicato, general systems) | sparse ABS methods, possibly the ones of the package of number 28 |
-
 ## 1. Needed by open work
 
 | # | Work | Where | What it is for |
@@ -87,6 +79,7 @@ The listings of 1989-2004 are found, so the older ones are less urgent than befo
 | 26 | Abaffy, Broyden, Spedicato (1984), *A class of direct methods of quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome. Code | IAC-CNR |
 | 27 | Bodon (1987), *Algoritmi ABS per minimi quadrati ed equazioni nonlineari*, PhD dissertation, University of Genoa. The other known listing of **nonlinear** codes is number 9 | University of Genoa |
 | 28 | Abaffy (1987), *The description of a package for sparse linear systems using six algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield | University of Hertfordshire |
+| 41 | Hatfield reports cited by AB91: Abaffy, Dixon (1987), *On solving sparse band systems with three algorithms of the ABS family*, TR 191; Zhu (1987), TR 196, and Deng (1987), TR 197, on the implicit LL^T algorithm for nested dissection systems | University of Hertfordshire |
 | 29 | Galántai (2004), *Projectors and Projection Methods*, Kluwer | book |
 
 ## 4. Found
@@ -96,6 +89,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 | Work | Key | Found |
 |---|---|---|
 | Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152), chapter 13 (pp. 192-207) and the references. It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
+| Two chapters of Spedicato (ed.) (1991), NATO ASI F77: Spedicato on general linear systems (pp. 93-109) and Abaffy on sparse systems (pp. 111-131) | SPE91, AB91 | 2026-12-26 |
 | Three chapters of Winter Althaus, Spedicato (eds) (1998), NATO ASI C508: Broyden on look-ahead block CG (pp. 197-215), Brezinski, Redivo Zaglia, Sadok on breakdowns of Lanczos-type methods (pp. 255-270) and the ABS review (pp. 291-319) | BRO98, BRS98, SXZM98 | 2026-12-26 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |

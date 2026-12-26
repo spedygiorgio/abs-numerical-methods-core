@@ -48,6 +48,13 @@ Photographs kept outside the repository.
 | BRS98 | Brezinski, Redivo Zaglia, Sadok, *Problems of breakdown and near-breakdown in Lanczos-based algorithms*, pp. 255-270 | not ABS: how to jump over the breakdowns of BiCG and CGS; `bicg` here only stops and says so |
 | BRO98 | Broyden, *Look-ahead block-CG algorithms*, pp. 197-215 | not ABS: when a look-ahead block CG can break down; the author suggests avoiding look-ahead with the Lanczos forms of the conjugate residual (symmetric indefinite) and biconjugate residual (nonsymmetric) algorithms, breakdown-free in theory and, as far as the author knew, never tested; neither is here in that form |
 
+From E. Spedicato (ed.), *Computer Algorithms for Solving Linear Algebraic Equations*, NATO ASI F77, Springer 1991.
+
+| Key | Reference | Use |
+|---|---|---|
+| SPE91 | Spedicato, *ABS algorithms for general linear systems*, pp. 93-109 | survey: basic, scaled and block algorithms, subclasses, least squares, pseudoinverse |
+| AB91 | Abaffy, *ABS algorithms for sparse linear systems*, pp. 111-131 | structure of the Abaffian for nested dissection, band, upper band, bordered and cyclic matrices (implicit LL^T, LU, QR, Huang); tables 1-2 on Harwell-Boeing GRE matrices in single precision |
+
 ## Academia.edu download (2026-12-21)
 
 Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also
