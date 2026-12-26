@@ -12,8 +12,8 @@ abstract: >-
   the methods against the theory, and benchmarks compare them with standard solvers.
 # This DOI covers all the versions and leads to the latest; Zenodo also gives one to each version.
 doi: 10.5281/zenodo.25554865
-version: 2.2.0
-date-released: 2026-12-24
+version: 2.3.0
+date-released: 2026-12-26
 authors:
   - family-names: Spedicato
     given-names: Giorgio Alfredo
