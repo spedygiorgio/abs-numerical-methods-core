@@ -78,6 +78,8 @@ target_link_libraries(benchmark_craig absla)
 # Chapter 8 of the 1989 book: Fridman, BiCG, Voyevodin (conjugate_type.hpp) against MINRES, GMRES, LSQR
 add_executable(benchmark_conjugate_type benchmark_conjugate_type.cpp)
 target_link_libraries(benchmark_conjugate_type absla)
+add_executable(benchmark_reprojection benchmark_reprojection.cpp)
+target_link_libraries(benchmark_reprojection absla)
 
 # Nonlinear ABS class (nonlinear.hpp) and its comparison with Newton
 add_executable(benchmark_nonlinear benchmark_nonlinear.cpp)

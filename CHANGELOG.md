@@ -20,6 +20,10 @@ The C interface of 2.2.0 is unchanged; seven functions and two methods are new.
 * `docs/BANDED.md`: comparisons for the functions above, and tables 1 and 2 of Abaffy (1991) computed again.
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.
+* `ABSP_ABS_CRAIG`: far more reliable on ill-conditioned systems (350 of 360 test systems solved, before 221). A direction is projected
+  a second time where rounding errors require it, and the method starts again from the point reached when no direction is left.
+  On well-conditioned systems it takes up to 13% more products. In C++ `IterativeOptions::reproject_kappa` and `Options::reproject_kappa`,
+  the "twice is enough" rule of Abaffy (2016, 2017) and of Abaffy and Moriggia (2024): `docs/REPROJECTION.md`.
 * C++: `conjugate_type.hpp`, the methods of chapter 8 of the book by Abaffy and Spedicato (1989) that were missing, preconditioned
   conjugate gradients among them.
 * C++: `nonlinear_block.hpp`, the scaled block nonlinear ABS algorithm of chapter 13 of the same book

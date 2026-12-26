@@ -14,6 +14,7 @@ foreach(name
     test_kkt_sparse
     test_craig
     test_conjugate_type         # Abaffy and Spedicato 1989, chapter 8
+    test_reprojection           # Abaffy 2016 and 2017, Abaffy and Moriggia 2024
     test_nonlinear
     test_nonlinear_block
     test_nonlinear_multistep

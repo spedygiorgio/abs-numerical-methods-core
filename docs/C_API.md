@@ -41,7 +41,7 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_dbanded_solve` (2.3) | `A x = b`, band matrix of any shape and rank, also with full rows and columns at the end | implicit LX, moving window; see `BANDED.md` |
 | `absp_dbanded_rows` (2.3) | the same, with the rows supplied one at a time and not stored | the same |
 | `absp_dsparse_lstsq`, `absp_dsparse_minnorm` (2.3) | least squares and minimum norm for band and staircase matrices | Householder reflections; see `BANDED.md` |
-| `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms; Fridman and BiCG (2.3), see `CONJUGATE_TYPE.md` |
+| `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms; Fridman and BiCG (2.3), see `CONJUGATE_TYPE.md`; ABS-Craig improved in 2.3, see `REPROJECTION.md` |
 | `absp_dkrylov` (2.2) | the same, with `A` known only through its products | the same |
 | `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang, preconditioned by an incomplete Cholesky factorization of `G` |
 | `absp_dnonlinear` (2.2) | `F(x) = 0` | nonlinear implicit LU (Brown), Huang (Brent), quasi-Newton ABS, Newton; see `NONLINEAR_ROBUST.md` |

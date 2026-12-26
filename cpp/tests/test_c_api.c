@@ -1028,6 +1028,29 @@ static void test_krylov(void) {
         check(absp_dsparse_krylov(ABSP_CG, 2, 2, r2, c1, sign, one, 0, 0, 0, x, NULL, NULL, NULL) ==
               ABSP_NOT_POSITIVE_DEFINITE, "krylov: indefinite matrix");
     }
+    {
+        /* Singular values from 1 to 1e-9: A = (I - 2 u u'/u'u) D (I - 2 v v'/v'v), all its elements stored. */
+        enum { K = 60 };
+        static double full[K * K], rhs[K], y[K];
+        static absp_int start[K + 1], column[K * K];
+        double u[K], w[K], uu = 0, ww = 0;
+        int i, j, k;
+        for (i = 0; i < K; ++i) u[i] = 1 + i % 3, w[i] = 1 + i % 5, uu += u[i] * u[i], ww += w[i] * w[i];
+        for (i = 0; i < K; ++i) {
+            start[i + 1] = (i + 1) * K;
+            rhs[i] = 0;
+            for (j = 0; j < K; ++j) {
+                double s = 0;
+                for (k = 0; k < K; ++k)
+                    s += ((i == k) - 2 * u[i] * u[k] / uu) * pow(1e-9, k / (K - 1.0)) * ((k == j) - 2 * w[k] * w[j] / ww);
+                column[i * K + j] = j;
+                full[i * K + j] = s;
+                rhs[i] += s * (1 + j % 2);
+            }
+        }
+        check(absp_dsparse_krylov(ABSP_ABS_CRAIG, K, K, start, column, full, rhs, 1e-8, 0, 0, y, &iterations, &residual, NULL) == 0 &&
+              residual <= 1e-7 && iterations < 2 * K, "krylov: ABS Craig, ill-conditioned matrix");
+    }
 }
 
 static void test_sparse_kkt(void) {
