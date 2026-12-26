@@ -1,6 +1,6 @@
 # Wish list: literature to recover, comparisons to make
 
-Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
+Updated on 2026-12-26. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
 would let us do. What we have is in `LITERATURE.md`; section 4 says what has been found since the first version of this list. Section 5 lists the
 comparisons with other software, made and still to make.
 A work that is found leaves its number free: the other numbers do not change.
@@ -24,6 +24,14 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | 4 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
 | 5 | 93-116 | 7, the scaled class | tests of further theorems |
 | 6 | 181-191 | 12, error analysis | mostly documentation |
+
+## Other paper books at hand
+
+Pages only need to be photographed; photographs are never committed to the repository.
+
+| Book | Pages | What it is for |
+|---|---|---|
+| Spedicato (ed.), *Computer Algorithms for Solving Linear Algebraic Equations*, NATO ASI F77, Springer 1991 | 111-132 (Abaffy, *ABS algorithms for sparse linear systems*), then 93-110 (Spedicato, general systems) | sparse ABS methods, possibly the ones of the package of number 28 |
 
 ## 1. Needed by open work
 
@@ -64,6 +72,9 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | 34 | Cosnard (1975), Report TR 239, University of Grenoble; Spedicato (1977), Report IAC III/29, Rome | cited by AS89 | the definitions of the test problems of Table 13.1; our trigonometric function is not theirs |
 | 35 | Abaffy, Galantai (1986), *Conjugate direction methods for linear and nonlinear systems of algebraic equations*, Colloq. Math. Soc. Janos Bolyai 50, 481-502 | proceedings | the original block nonlinear algorithm and the proof of Theorem 13.3 |
 | 36 | Abaffy (1988), *Reorthogonalized methods in the ABSg class*, DMSIA 17/88 | Bergamo, 88.17 | stability of the generalised class |
+| 37 | Mirnia (1996), *Iterative refinement in ABS methods*, DMSIA 32/96 | Bergamo, 96.32 | the experiments behind table 5.1 of SXZM98 (implicit LX and modified Huang with refinement) |
+| 38 | Spedicato, Chen, Bodon (1996), *ABS methods for KT equations*, in Di Pillo, Giannessi (eds), *Nonlinear Optimization and Applications*, Plenum; Bodon et al. (2000), *Computational experiments with ABS algorithms for KKT linear systems*, DMSIA 20/2000 | book; Bergamo, 2000.20 | the full results behind tables 6.1-6.5 of SXZM98 |
+| 39 | Yang Zhao (1989), *ABS algorithms for solving certain systems of indefinite equations*, DMSIA 6/89 | Bergamo, 89.6 | special methods for KT-type indefinite systems |
 
 ## 3. Historical, or older code
 
@@ -84,6 +95,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 | Work | Key | Found |
 |---|---|---|
 | Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152), chapter 13 (pp. 192-207) and the references. It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
+| Two chapters of Winter Althaus, Spedicato (eds) (1998), NATO ASI C508: the ABS review (pp. 291-319) and Brezinski, Redivo Zaglia, Sadok on breakdowns of Lanczos-type methods (pp. 255-270) | SXZM98, BRS98 | 2026-12-26 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |

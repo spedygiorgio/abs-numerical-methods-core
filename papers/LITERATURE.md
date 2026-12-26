@@ -37,6 +37,16 @@ listings need permission before they can be published. Findings and plan: `docs/
 | BOD02 | Bodon, *ABS codes for linear least squares*, DMSIA 3/2002 | refinement, minimum-norm solutions |
 | SB04 | Spedicato, Bodon, *Abspack1: a package of ABS algorithms for solving linear determined, underdetermined and overdetermined systems*, DMSIA 10/2004, 153 pp. | whole package: theory, 25 codes, tables, stopping rules; the listings are printed twice in the scan (PDF pages 17-85 and 86-153) |
 
+## Chapters photographed from books at hand (2026-12-26)
+
+From G. Winter Althaus, E. Spedicato (eds), *Algorithms for Large Scale Linear Algebraic Systems*, NATO ASI C508, Kluwer 1998.
+Photographs kept outside the repository.
+
+| Key | Reference | Use |
+|---|---|---|
+| SXZM98 | Spedicato, Xia, Zhang, Mirnia, *ABS algorithms for linear equations and applications to optimization*, pp. 291-319 | review: implicit LU and LX, column exchange for the simplex method (formula 4.9, the one in `simplex_lx.hpp`), iterative refinement, KT equations, feasible directions |
+| BRS98 | Brezinski, Redivo Zaglia, Sadok, *Problems of breakdown and near-breakdown in Lanczos-based algorithms*, pp. 255-270 | not ABS: how to jump over the breakdowns of BiCG and CGS; `bicg` here only stops and says so |
+
 ## Academia.edu download (2026-12-21)
 
 Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also
