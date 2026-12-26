@@ -46,6 +46,7 @@ Photographs kept outside the repository.
 |---|---|---|
 | SXZM98 | Spedicato, Xia, Zhang, Mirnia, *ABS algorithms for linear equations and applications to optimization*, pp. 291-319 | review: implicit LU and LX, column exchange for the simplex method (formula 4.9, the one in `simplex_lx.hpp`), iterative refinement, KT equations, feasible directions |
 | BRS98 | Brezinski, Redivo Zaglia, Sadok, *Problems of breakdown and near-breakdown in Lanczos-based algorithms*, pp. 255-270 | not ABS: how to jump over the breakdowns of BiCG and CGS; `bicg` here only stops and says so |
+| BRO98 | Broyden, *Look-ahead block-CG algorithms*, pp. 197-215 | not ABS: when a look-ahead block CG can break down; the author suggests avoiding look-ahead with the Lanczos forms of the conjugate residual (symmetric indefinite) and biconjugate residual (nonsymmetric) algorithms, breakdown-free in theory and, as far as the author knew, never tested; neither is here in that form |
 
 ## Academia.edu download (2026-12-21)
 

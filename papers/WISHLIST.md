@@ -75,6 +75,7 @@ Pages only need to be photographed; photographs are never committed to the repos
 | 37 | Mirnia (1996), *Iterative refinement in ABS methods*, DMSIA 32/96 | Bergamo, 96.32 | the experiments behind table 5.1 of SXZM98 (implicit LX and modified Huang with refinement) |
 | 38 | Spedicato, Chen, Bodon (1996), *ABS methods for KT equations*, in Di Pillo, Giannessi (eds), *Nonlinear Optimization and Applications*, Plenum; Bodon et al. (2000), *Computational experiments with ABS algorithms for KKT linear systems*, DMSIA 20/2000 | book; Bergamo, 2000.20 | the full results behind tables 6.1-6.5 of SXZM98 |
 | 39 | Yang Zhao (1989), *ABS algorithms for solving certain systems of indefinite equations*, DMSIA 6/89 | Bergamo, 89.6 | special methods for KT-type indefinite systems |
+| 40 | Broyden (1996), *A breakdown of the block CG method*, Optim. Methods Softw. 7, 41-55 | journal | cited by BRO98 for the Lanczos forms of the conjugate residual and biconjugate residual algorithms being breakdown-free |
 
 ## 3. Historical, or older code
 
@@ -95,7 +96,7 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 | Work | Key | Found |
 |---|---|---|
 | Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152), chapter 13 (pp. 192-207) and the references. It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
-| Two chapters of Winter Althaus, Spedicato (eds) (1998), NATO ASI C508: the ABS review (pp. 291-319) and Brezinski, Redivo Zaglia, Sadok on breakdowns of Lanczos-type methods (pp. 255-270) | SXZM98, BRS98 | 2026-12-26 |
+| Three chapters of Winter Althaus, Spedicato (eds) (1998), NATO ASI C508: Broyden on look-ahead block CG (pp. 197-215), Brezinski, Redivo Zaglia, Sadok on breakdowns of Lanczos-type methods (pp. 255-270) and the ABS review (pp. 291-319) | BRO98, BRS98, SXZM98 | 2026-12-26 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
