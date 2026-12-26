@@ -23,6 +23,7 @@ foreach(name
     test_randomised
     test_truncated
     test_banded
+    test_banded_qr
     test_nonlinear_quasi_newton
     test_nonlinear_least_squares
     test_plss    # PLSS (Brust-Saunders 2023) = scaled ABS method

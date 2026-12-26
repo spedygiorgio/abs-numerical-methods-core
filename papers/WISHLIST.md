@@ -1,6 +1,6 @@
 # Wish list: literature to recover, comparisons to make
 
-Updated on 2026-12-25. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
+Updated on 2026-12-26. Only works that we do **not** have are listed in sections 1-3 (and the pages of the 1989 book, before them), most useful first, with what each one
 would let us do. What we have is in `LITERATURE.md`; section 4 says what has been found since the first version of this list. Section 5 lists the
 comparisons with other software, made and still to make.
 A work that is found leaves its number free: the other numbers do not change.
@@ -19,7 +19,7 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | Order | Pages | Chapter | What it is for |
 |---|---|---|---|
 | 1 | from 218 | subject index | whether the algorithms of issue #54 are treated somewhere |
-| 2 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have |
+| 2 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have (the band part is covered by AB91, `docs/BANDED.md`) |
 | 3 | 153-171 | 9 and 10, least squares, performance of modified Huang | to repeat the experiments of the book |
 | 4 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
 | 5 | 93-116 | 7, the scaled class | tests of further theorems |
@@ -64,6 +64,10 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | 34 | Cosnard (1975), Report TR 239, University of Grenoble; Spedicato (1977), Report IAC III/29, Rome | cited by AS89 | the definitions of the test problems of Table 13.1; our trigonometric function is not theirs |
 | 35 | Abaffy, Galantai (1986), *Conjugate direction methods for linear and nonlinear systems of algebraic equations*, Colloq. Math. Soc. Janos Bolyai 50, 481-502 | proceedings | the original block nonlinear algorithm and the proof of Theorem 13.3 |
 | 36 | Abaffy (1988), *Reorthogonalized methods in the ABSg class*, DMSIA 17/88 | Bergamo, 88.17 | stability of the generalised class |
+| 37 | Mirnia (1996), *Iterative refinement in ABS methods*, DMSIA 32/96 | Bergamo, 96.32 | the experiments behind table 5.1 of SXZM98 (implicit LX and modified Huang with refinement) |
+| 38 | Spedicato, Chen, Bodon (1996), *ABS methods for KT equations*, in Di Pillo, Giannessi (eds), *Nonlinear Optimization and Applications*, Plenum; Bodon et al. (2000), *Computational experiments with ABS algorithms for KKT linear systems*, DMSIA 20/2000 | book; Bergamo, 2000.20 | the full results behind tables 6.1-6.5 of SXZM98 |
+| 39 | Yang Zhao (1989), *ABS algorithms for solving certain systems of indefinite equations*, DMSIA 6/89 | Bergamo, 89.6 | special methods for KT-type indefinite systems |
+| 40 | Broyden (1996), *A breakdown of the block CG method*, Optim. Methods Softw. 7, 41-55 | journal | cited by BRO98 for the Lanczos forms of the conjugate residual and biconjugate residual algorithms being breakdown-free |
 
 ## 3. Historical, or older code
 
@@ -75,6 +79,7 @@ The listings of 1989-2004 are found, so the older ones are less urgent than befo
 | 26 | Abaffy, Broyden, Spedicato (1984), *A class of direct methods of quasi-Newton type for general linear systems*, Monografia di Software Matematico 33, IAC, Rome. Code | IAC-CNR |
 | 27 | Bodon (1987), *Algoritmi ABS per minimi quadrati ed equazioni nonlineari*, PhD dissertation, University of Genoa. The other known listing of **nonlinear** codes is number 9 | University of Genoa |
 | 28 | Abaffy (1987), *The description of a package for sparse linear systems using six algorithms in the ABSg class*, Report 192, Numerical Optimisation Centre, Hatfield | University of Hertfordshire |
+| 41 | Hatfield reports cited by AB91: Abaffy, Dixon (1987), *On solving sparse band systems with three algorithms of the ABS family*, TR 191; Zhu (1987), TR 196, and Deng (1987), TR 197, on the implicit LL^T algorithm for nested dissection systems | University of Hertfordshire |
 | 29 | Galántai (2004), *Projectors and Projection Methods*, Kluwer | book |
 
 ## 4. Found
@@ -84,6 +89,8 @@ Keys are those of `LITERATURE.md`. None of these files is in the repository.
 | Work | Key | Found |
 |---|---|---|
 | Abaffy, Spedicato (1989), *ABS Projection Algorithms*: paper copy. Read so far: chapter 8 (pp. 117-152), chapter 13 (pp. 192-207) and the references. It does not define the generalised symmetric and pseudosymmetric algorithms of issue #54. The pages still to read are listed above, before section 1. The table of contents has no section on those algorithms outside chapter 8 | AS89 | 2026-12-25 |
+| Two chapters of Spedicato (ed.) (1991), NATO ASI F77: Spedicato on general linear systems (pp. 93-109) and Abaffy on sparse systems (pp. 111-131) | SPE91, AB91 | 2026-12-26 |
+| Three chapters of Winter Althaus, Spedicato (eds) (1998), NATO ASI C508: Broyden on look-ahead block CG (pp. 197-215), Brezinski, Redivo Zaglia, Sadok on breakdowns of Lanczos-type methods (pp. 255-270) and the ABS review (pp. 291-319) | BRO98, BRS98, SXZM98 | 2026-12-26 |
 | Bodon, Luksan, Spedicato (2001), nonlinear least squares, DMSIA 27/2001: text and the first table of the appendix | BLS01 | 2026-12-24 |
 | Spedicato, Huang (1992), nonlinear least squares, Optim. Methods Softw. 1, 233-242 | SH92 | 2026-12-23 |
 | Spedicato, Zhao (1993), sparse quasi-Newton, Optim. Methods Softw. 2, 311-319 | SZ93 | 2026-12-23 |
@@ -113,6 +120,8 @@ The question is always the same: is there a use for which an ABS code is the one
 | Linear inequalities | HiGHS | Goldfarb-Idnani with the Huang matrix is faster on small dense problems; large sparse ones not tried | `docs/LINEAR_INEQUALITIES.md` |
 | Sparse direct solution | UMFPACK | 20 to 140 times slower | `README.md`, `docs/MEASUREMENTS.md` |
 | Band matrices | LAPACK `dgbsv` | 1.1 to 1.4 times faster with up to 2 diagonals on each side, slower from 5 | `README.md` |
+| Band matrices with full rows and columns at the end | `dgbsv` and Schur complement, KLU | up to 1.5 times slower than LAPACK, more accurate when the band is ill-conditioned, works when it is singular | `docs/BANDED.md` |
+| Least squares and minimum norm, band matrices | SuiteSparseQR, normal equations | same accuracy as SuiteSparseQR and about 2 times faster (Householder reflections) | `docs/BANDED.md` |
 | Iterative methods | CG, GMRES, LSQR | converge where the others stall; full re-orthogonalisation does the same for less | `README.md` |
 | Symmetric indefinite systems | MINRES | not faster: about 12% more products to reach the same error (median, 109 SuiteSparse matrices). With diagonal scaling only, the best error it can reach is at least 10 times smaller in 62 of 218 systems and 10 times larger in 11; with an incomplete factorisation, 5 against 22 | `docs/CONJUGATE_TYPE.md` |
 | Randomised methods | LSQR, randomised Kaczmarz | better than LSQR only on dense matrices with many more rows than columns | `docs/RANDOMISED.md` |

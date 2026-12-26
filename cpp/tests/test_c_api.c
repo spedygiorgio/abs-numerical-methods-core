@@ -835,6 +835,97 @@ static void test_sparse(void) {
     }
 }
 
+/* A cyclic matrix: 2.5 on the diagonal, -1 beside it and in the two corners.  As a band with a border of one row and one column. */
+static int cyclic_row(absp_int i, double *a, void *data) {
+    const absp_int n = *(absp_int *)data;
+    if (n < 0) return 1;
+    a[i] = 2.5;
+    a[(i + 1) % n] = -1;
+    a[(i + n - 1) % n] = -1;
+    return 0;
+}
+static int nan_row(absp_int i, double *a, void *data) {
+    (void)data;
+    a[0] = i == 1 ? sqrt(-1.0) : 1;
+    return 0;
+}
+static void test_banded(void) {
+    enum { n = 50 };
+    double ab[4 * (n - 1)], last_col[n], last_row[2 * n], x0[n], b[n], x[n], y[n];
+    absp_int rank = -1, size = n, stop = -1;
+    int i;
+    fill(x0, n);
+    for (i = 0; i < n; ++i) b[i] = 2.5 * x0[i] - x0[(i + 1) % n] - x0[(i + n - 1) % n];
+    for (i = 0; i < 4 * (n - 1); ++i) ab[i] = sqrt(-1.0);             /* the places out of the matrix are not read */
+    for (i = 0; i < n - 1; ++i) {
+        ab[4 * i + 1] = 2.5;
+        if (i > 0) ab[4 * i] = -1;
+        if (i < n - 2) ab[4 * i + 2] = -1;
+        last_col[i] = i == 0 || i == n - 2 ? -1 : 0;
+    }
+    for (i = 0; i < n; ++i) last_row[2 * i] = i == n - 1 ? 2.5 : i == 0 || i == n - 2 ? -1 : 0;
+    check(absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 4, last_col, n, last_row, 2, b, -1, -1, x, &rank) == 0 && rank == n &&
+          distance(x, x0, n) < 1e-13, "banded: cyclic system");
+    check(absp_dbanded_rows(n, n, 1, 1, 1, 1, cyclic_row, &size, b, -1, -1, y, &rank) == 0 && rank == n && distance(x, y, n) == 0,
+          "banded: the same, one row at a time");
+    check(absp_dbanded_rows(n, n, n, n, 0, 0, cyclic_row, &size, b, -1, -1, y, NULL) == 0 && distance(x0, y, n) < 1e-13,
+          "banded: kl and ku as large as the matrix");
+    y[0] = 77;
+    check(absp_dbanded_rows(n, n, 1, 1, 1, 1, cyclic_row, &stop, b, -1, -1, y, NULL) == ABSP_STOPPED && y[0] == 77, "banded: stopped");
+    check(absp_dbanded_rows(n, n, 1, 1, 0, 0, nan_row, NULL, b, -1, -1, y, NULL) == ABSP_NOT_CONVERGED && y[0] != y[0], "banded: NaN in a row");
+    {
+        /* [1 1; 1 1]: redundant or contradictory. */
+        const double one[] = {0, 1, 1, 1, 1, 0}, good[] = {2, 2}, bad[] = {2, 3};
+        check(absp_dbanded_solve(2, 2, 1, 1, 0, 0, one, 3, NULL, 2, NULL, 1, good, -1, -1, x, &rank) == 0 && rank == 1 && x[0] + x[1] == 2,
+              "banded: redundant equation");
+        check(absp_dbanded_solve(2, 2, 1, 1, 0, 0, one, 3, NULL, 2, NULL, 1, bad, -1, -1, x, &rank) == ABSP_INCOMPATIBLE && x[0] != x[0],
+              "banded: incompatible");
+    }
+    {
+        /* Two equations that hold only up to the overflow of the elimination: never a wrong answer declared right. */
+        const double wide[] = {0, 1e-300, 1e300, 1e300, 1e300, 0}, rhs[] = {1e300, 1};
+        const int status = absp_dbanded_solve(2, 2, 1, 1, 0, 0, wide, 3, NULL, 2, NULL, 1, rhs, -1, -1, x, NULL);
+        check(status >= 0, "banded: very different sizes");
+    }
+    check(absp_dbanded_solve(0, 0, 0, 0, 0, 0, NULL, 1, NULL, 1, NULL, 1, NULL, -1, -1, NULL, &rank) == 0 && rank == 0, "banded: empty");
+    check(absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 2, last_col, n, last_row, 2, b, -1, -1, x, NULL) == -8 &&
+          absp_dbanded_solve(n, n, 1, 1, 1, 1, NULL, 4, last_col, n, last_row, 2, b, -1, -1, x, NULL) == -7 &&
+          absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 4, NULL, n, last_row, 2, b, -1, -1, x, NULL) == -9 &&
+          absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 4, last_col, 3, last_row, 2, b, -1, -1, x, NULL) == -10 &&
+          absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 4, last_col, n, NULL, 2, b, -1, -1, x, NULL) == -11 &&
+          absp_dbanded_solve(n, n, 1, 1, 1, 1, ab, 4, last_col, n, last_row, 0, b, -1, -1, x, NULL) == -12 &&
+          absp_dbanded_solve(n, n, 1, 1, n + 1, 1, ab, 4, last_col, n, last_row, 2, b, -1, -1, x, NULL) == -5 &&
+          absp_dbanded_solve(n, n, -1, 1, 1, 1, ab, 4, last_col, n, last_row, 2, b, -1, -1, x, NULL) == -3 &&
+          absp_dbanded_rows(n, n, 1, 1, 1, 1, NULL, NULL, b, -1, -1, x, NULL) == -7 &&
+          absp_dbanded_rows(n, n, 1, 1, 1, 1, cyclic_row, &size, NULL, -1, -1, x, NULL) == -9, "banded: invalid arguments");
+}
+
+static void test_sparse_direct(void) {
+    /* Rows x1, x2, x1 + x2, 0 of three unknowns (the third does not appear).  Least squares for b = (1, 2, 6, 5): x = (2, 3, 0). */
+    const absp_int r[] = {0, 1, 2, 4, 4}, c[] = {0, 1, 0, 1};
+    const double v[] = {1, 1, 1, 1}, b[] = {1, 2, 6, 5}, good[] = {1, 2, 3, 0}, nan = sqrt(-1.0);
+    double x[4], residual = -1;
+    absp_int rank = -1;
+    check(absp_dsparse_lstsq(4, 3, r, c, v, b, -1, x, &residual, &rank) == 0 && rank == 2 && fabs(x[0] - 2) + fabs(x[1] - 3) + fabs(x[2]) < 1e-14 &&
+          fabs(residual - sqrt(28.0)) < 1e-14, "sparse least squares, direct");
+    check(absp_dsparse_minnorm(4, 3, r, c, v, good, -1, -1, x, &residual, &rank) == 0 && rank == 2 &&
+          fabs(x[0] - 1) + fabs(x[1] - 2) + fabs(x[2]) < 1e-14 && residual < 1e-14, "sparse minimum norm, redundant equation");
+    check(absp_dsparse_minnorm(4, 3, r, c, v, b, -1, -1, x, NULL, NULL) == ABSP_INCOMPATIBLE && x[0] != x[0], "sparse minimum norm, incompatible");
+    {
+        /* x1 + x2 = 2, x2 + x3 = 2 and minimum norm: (2, 4, 2) / 3. */
+        const absp_int r2[] = {0, 2, 4}, c2[] = {0, 1, 1, 2};
+        const double b2[] = {2, 2}, huge[] = {1e308, 1e308, 1e308, 1e308};
+        check(absp_dsparse_minnorm(2, 3, r2, c2, v, b2, -1, -1, x, NULL, NULL) == 0 &&
+              fabs(3 * x[0] - 2) + fabs(3 * x[1] - 4) + fabs(3 * x[2] - 2) < 1e-14, "sparse minimum norm");
+        check(absp_dsparse_minnorm(2, 3, r2, c2, huge, b2, -1, -1, x, NULL, NULL) >= 0, "sparse minimum norm, near the overflow");
+    }
+    check(absp_dsparse_lstsq(4, 3, r, c, v, NULL, -1, x, NULL, NULL) == -6 && absp_dsparse_lstsq(4, 1, r, c, v, b, -1, x, NULL, NULL) == -4 &&
+          absp_dsparse_lstsq(4, 3, r, c, v, b, nan, x, NULL, NULL) == -7 && absp_dsparse_lstsq(4, 3, r, c, v, b, -1, NULL, NULL, NULL) == -8 &&
+          absp_dsparse_minnorm(4, 3, r, c, v, b, -1, nan, x, NULL, NULL) == -8 &&
+          absp_dsparse_minnorm(4, 3, r, c, v, b, -1, -1, NULL, NULL, NULL) == -9, "sparse direct: invalid arguments");
+    check(absp_dsparse_lstsq(0, 0, zero_rows, NULL, NULL, NULL, -1, NULL, NULL, &rank) == 0 && rank == 0, "sparse direct: empty");
+}
+
 static void test_krylov(void) {
     static sparse S, U, K;
     double x0[60], b[60], x[60], y[60], history[201], residual;
@@ -1168,6 +1259,8 @@ int main(void) {
     test_sparse_minimize();
     test_stochastic();
     test_sparse();
+    test_banded();
+    test_sparse_direct();
     test_krylov();
     test_sparse_kkt();
     test_nonlinear();

@@ -21,6 +21,7 @@ pub struct AbspIntegers {
     _private: [u8; 0],
 }
 pub type Product = unsafe extern "C" fn(c_int, *const f64, *mut f64, *mut c_void) -> c_int;
+pub type Row = unsafe extern "C" fn(Int, *mut f64, *mut c_void) -> c_int;
 pub type Equations = unsafe extern "C" fn(Int, *const f64, *mut f64, *mut c_void) -> c_int;
 pub type Residuals = unsafe extern "C" fn(*const f64, *const f64, *mut f64, *mut c_void) -> c_int;
 pub type Objective = unsafe extern "C" fn(*const f64, *mut f64, *mut f64, *mut c_void) -> c_int;
@@ -106,6 +107,22 @@ extern "C" {
     pub fn absp_dsparse_solve(
         m: Int, n: Int, row_ptr: *const Int, col: *const Int, val: *const f64, b: *const f64, pivoting: c_int, dep_tol: f64,
         res_tol: f64, x: *mut f64, rank: *mut Int, entries: *mut Int,
+    ) -> c_int;
+    pub fn absp_dbanded_solve(
+        m: Int, n: Int, kl: Int, ku: Int, border_rows: Int, border_cols: Int, ab: *const f64, ldab: Int, last_cols: *const f64,
+        ldc: Int, last_rows: *const f64, ldr: Int, b: *const f64, dep_tol: f64, res_tol: f64, x: *mut f64, rank: *mut Int,
+    ) -> c_int;
+    pub fn absp_dbanded_rows(
+        m: Int, n: Int, kl: Int, ku: Int, border_rows: Int, border_cols: Int, row: Row, data: *mut c_void, b: *const f64,
+        dep_tol: f64, res_tol: f64, x: *mut f64, rank: *mut Int,
+    ) -> c_int;
+    pub fn absp_dsparse_lstsq(
+        m: Int, n: Int, row_ptr: *const Int, col: *const Int, val: *const f64, b: *const f64, dep_tol: f64, x: *mut f64,
+        residual: *mut f64, rank: *mut Int,
+    ) -> c_int;
+    pub fn absp_dsparse_minnorm(
+        m: Int, n: Int, row_ptr: *const Int, col: *const Int, val: *const f64, b: *const f64, dep_tol: f64, res_tol: f64,
+        x: *mut f64, residual: *mut f64, rank: *mut Int,
     ) -> c_int;
     pub fn absp_dsparse_krylov(
         method: c_int, m: Int, n: Int, row_ptr: *const Int, col: *const Int, val: *const f64, b: *const f64, tol: f64,

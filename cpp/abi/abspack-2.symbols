@@ -3,6 +3,8 @@ absp_clstsq
 absp_cminnorm
 absp_cnullspace
 absp_csolve
+absp_dbanded_rows
+absp_dbanded_solve
 absp_dfeasible
 absp_dkkt
 absp_dkrylov
@@ -21,7 +23,9 @@ absp_dqp_next
 absp_dsolve
 absp_dsparse_kkt
 absp_dsparse_krylov
+absp_dsparse_lstsq
 absp_dsparse_minimize
+absp_dsparse_minnorm
 absp_dsparse_secant
 absp_dsparse_solve
 absp_dstochastic

@@ -6,7 +6,14 @@ versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface on
 
 ## 2.3.0 (not yet released)
 
-The C interface of 2.2.0 is unchanged; three functions and two methods are new.
+The C interface of 2.2.0 is unchanged; seven functions and two methods are new.
+
+* `absp_dbanded_solve`: band matrices of any shape and rank, also with some full rows and columns at the end; the band part may be singular.
+  `absp_dbanded_rows`: the same with the rows supplied one at a time and never stored, for matrices full below the diagonal. In C++
+  `solve_bordered` and `solve_banded_rows`, in Rust `BandShape`.
+* `absp_dsparse_lstsq`, `absp_dsparse_minnorm`: least squares and minimum norm for sparse matrices whose nonzeros are close together, by
+  orthogonal transformations. In C++ `banded_qr.hpp`, in Rust `Sparse::lstsq` and `Sparse::min_norm`.
+* `docs/BANDED.md`: comparisons for the functions above, and tables 1 and 2 of Abaffy (1991) computed again.
 
 * `absp_dsparse_krylov` and `absp_dkrylov`: two new methods that store no vectors. `ABSP_FRIDMAN` for symmetric matrices, also
   indefinite, and `ABSP_BICG` for any square matrix (`docs/CONJUGATE_TYPE.md`). In Rust: `Krylov::Fridman` and `Krylov::Bicg`.

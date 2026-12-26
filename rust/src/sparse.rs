@@ -84,6 +84,51 @@ impl Sparse {
             Err(e) => Err(e.with_best(x)),
         }
     }
+    /// Minimises `||A x - b||` by orthogonal transformations, for a matrix whose rows have their non-zeros close together (bands,
+    /// splines).  Any shape and rank: of all the solutions, the one of minimum norm.  Also returns `||A x - b||`.
+    pub fn lstsq(&self, b: &[f64], tol: Tolerances) -> Result<(Solution<f64>, f64)> {
+        require(b.len() == self.rows, "b must have one element for each row")?;
+        let (mut x, mut rank, mut residual) = (vec![0.0; self.cols], 0i64, 0.0);
+        // SAFETY: the arrays were checked by new().
+        check(unsafe {
+            ffi::absp_dsparse_lstsq(
+                self.rows as i64,
+                self.cols as i64,
+                self.row_ptr.as_ptr(),
+                self.col.as_ptr(),
+                self.val.as_ptr(),
+                b.as_ptr(),
+                tol.dep(),
+                x.as_mut_ptr(),
+                &mut residual,
+                &mut rank,
+            )
+        })?;
+        Ok((Solution { x, rank: rank as usize }, residual))
+    }
+    /// The solution of `A x = b` of minimum norm, by orthogonal transformations, for a matrix whose columns have their non-zeros
+    /// close together (bands, differences).  Any shape and rank.
+    pub fn min_norm(&self, b: &[f64], tol: Tolerances) -> Result<Solution<f64>> {
+        require(b.len() == self.rows, "b must have one element for each row")?;
+        let (mut x, mut rank) = (vec![0.0; self.cols], 0i64);
+        // SAFETY: the arrays were checked by new().
+        check(unsafe {
+            ffi::absp_dsparse_minnorm(
+                self.rows as i64,
+                self.cols as i64,
+                self.row_ptr.as_ptr(),
+                self.col.as_ptr(),
+                self.val.as_ptr(),
+                b.as_ptr(),
+                tol.dep(),
+                tol.res(),
+                x.as_mut_ptr(),
+                null_mut(),
+                &mut rank,
+            )
+        })?;
+        Ok(Solution { x, rank: rank as usize })
+    }
     /// Solves `A x = b`, or the least-squares problem, by an iterative method.
     pub fn krylov(&self, method: Krylov, b: &[f64], opt: KrylovOptions) -> Result<Iterative> {
         require(b.len() == self.rows, "b must have one element for each row")?;
@@ -294,5 +339,103 @@ pub fn krylov(
     match error {
         None => Ok(r),
         Some(e) => Err(e.with_best(r.x)),
+    }
+}
+
+/// The shape of a bordered band matrix: the last `border_rows` rows and the last `border_cols` columns are full, the rest has `kl`
+/// diagonals below the main one and `ku` above.  Both can be larger than the matrix.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BandShape {
+    /// Rows, the full ones included.
+    pub rows: usize,
+    /// Columns, the full ones included.
+    pub cols: usize,
+    /// Diagonals below the main one.
+    pub kl: usize,
+    /// Diagonals above the main one.
+    pub ku: usize,
+    /// Full rows at the end.
+    pub border_rows: usize,
+    /// Full columns at the end.
+    pub border_cols: usize,
+}
+struct Rows<'a> {
+    f: &'a mut (dyn FnMut(usize, &mut [f64]) + 'a),
+    n: usize,
+    guard: Guard,
+}
+unsafe extern "C" fn band_row(i: i64, a: *mut f64, data: *mut c_void) -> c_int {
+    // SAFETY: data is the Rows below, alive during the call; the library passes an array of n elements.
+    let rows = &mut *(data as *mut Rows<'_>);
+    let a = std::slice::from_raw_parts_mut(a, rows.n);
+    let f = &mut rows.f;
+    rows.guard.run(|| f(i as usize, a))
+}
+impl BandShape {
+    /// Solves `A x = b` for any rank, by the implicit LX algorithm with a moving window.  `band` is stored as in LAPACK, by columns:
+    /// element (i, j) at `ku + i - j + j (kl + ku + 1)`.  `last_cols` has the full columns, without the full rows; `last_rows` the full
+    /// rows, all their elements; both by columns, empty if there are none.
+    pub fn solve(&self, band: &[f64], last_cols: &[f64], last_rows: &[f64], b: &[f64], tol: Tolerances) -> Result<Solution<f64>> {
+        require(self.border_rows <= self.rows && self.border_cols <= self.cols, "the border is larger than the matrix")?;
+        let (m, n, ld) = (self.rows - self.border_rows, self.cols - self.border_cols, self.kl + self.ku + 1);
+        require(band.len() == ld * n, "band must have kl + ku + 1 elements for each column")?;
+        require(last_cols.len() == m * self.border_cols, "last_cols has the wrong size")?;
+        require(last_rows.len() == self.border_rows * self.cols, "last_rows has the wrong size")?;
+        require(b.len() == self.rows, "b must have one element for each row")?;
+        let (mut x, mut rank) = (vec![0.0; self.cols], 0i64);
+        // SAFETY: sizes checked above.
+        let status = unsafe {
+            ffi::absp_dbanded_solve(
+                self.rows as i64,
+                self.cols as i64,
+                self.kl as i64,
+                self.ku as i64,
+                self.border_rows as i64,
+                self.border_cols as i64,
+                band.as_ptr(),
+                ld as i64,
+                last_cols.as_ptr(),
+                m.max(1) as i64,
+                last_rows.as_ptr(),
+                self.border_rows.max(1) as i64,
+                b.as_ptr(),
+                tol.dep(),
+                tol.res(),
+                x.as_mut_ptr(),
+                &mut rank,
+            )
+        };
+        match check(status) {
+            Ok(()) => Ok(Solution { x, rank: rank as usize }),
+            Err(e) => Err(e.with_best(x)),
+        }
+    }
+    /// The same with the rows supplied one at a time and never stored, except the full ones: `row(i, a)` writes the elements of row
+    /// i in `a`, at the place of their column.  Meant for matrices full below the diagonal (`kl = rows`) with few diagonals above.
+    pub fn solve_rows(&self, mut row: impl FnMut(usize, &mut [f64]), b: &[f64], tol: Tolerances) -> Result<Solution<f64>> {
+        require(b.len() == self.rows, "b must have one element for each row")?;
+        let mut rows = Rows { f: &mut row, n: self.cols, guard: Guard::default() };
+        let (mut x, mut rank) = (vec![0.0; self.cols], 0i64);
+        // SAFETY: `band_row` receives `rows`, which outlives the call; b and x have the sizes declared.
+        let status = unsafe {
+            ffi::absp_dbanded_rows(
+                self.rows as i64,
+                self.cols as i64,
+                self.kl as i64,
+                self.ku as i64,
+                self.border_rows as i64,
+                self.border_cols as i64,
+                band_row,
+                &mut rows as *mut Rows<'_> as *mut c_void,
+                b.as_ptr(),
+                tol.dep(),
+                tol.res(),
+                x.as_mut_ptr(),
+                &mut rank,
+            )
+        };
+        rows.guard.resume();
+        check(status)?;
+        Ok(Solution { x, rank: rank as usize })
     }
 }

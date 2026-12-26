@@ -117,7 +117,7 @@
 </section>
 <section>
   <h2>Sparse direct solves</h2>
-  <p>This is where ABS loses clearly. Its search directions fill up with non-zeros even when the matrix is banded, and no ordering of the equations we tried removes the problem.</p>
+  <p>This is where ABS loses clearly. Its search directions fill up with non-zeros even when the matrix is banded, and no ordering of the equations we tried removes the problem. For band matrices there is a separate code that never stores those directions: it is level with LAPACK on narrow bands, and also accepts full rows and columns at the end (<a href="https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/BANDED.md">measurements</a>).</p>
   <div class="scroll"><table class="wide">
     <thead><tr><th>Matrix</th><th>ABS LX with AMD ordering</th><th>UMFPACK</th></tr></thead>
     <tbody>

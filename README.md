@@ -10,7 +10,7 @@ C.G. Broyden, E. Spedicato and many co-authors (Bergamo, Dalian, Prague, Tehran.
 
 ## Honest summary: where ABS stands
 
-State of `main` on 25 December 2026 (2.3.0, not yet released). ABS is a unifying framework that is as accurate as the standard
+State of `main` on 26 December 2026 (2.3.0, not yet released). ABS is a unifying framework that is as accurate as the standard
 solvers. It is rarely faster. It pays off when a problem changes a little and must be solved again, and
 in a few ill-conditioned cases.
 
@@ -20,6 +20,8 @@ in a few ill-conditioned cases.
 | Equations added one at a time | QR from scratch | 100x or more cheaper per equation. A row-updated QR has the same order of cost |
 | Constraint added or removed, rank-one change | our own solve from scratch | 20 to 290x cheaper. The same algebra as known update formulas. After many changes call `solve(b)`: the carried solution drifts |
 | Quadratic programming | quadprog, DAQP, qpOASES | From scratch equal to the fastest (DAQP) from 50 unknowns, up to 1.9x slower below 20. In sequences of similar programs, as in control, the warm start (`QpSequence`) is 1.6-5.2x faster than `solve_qp`, but DAQP is still 2.0-3.4x faster. Correct on 1800 difficult programs, where quadprog fails on redundant equations (`docs/QP_SOLVERS.md`) |
+| Band matrices with full rows and columns at the end | LAPACK `dgbsv` and a Schur complement, KLU | Up to 1.5x slower than LAPACK, 4 to 160x more accurate when the band is ill-conditioned, and works when it is singular (`docs/BANDED.md`) |
+| Least squares and minimum norm, band matrices | SuiteSparseQR, normal equations | Same accuracy as SuiteSparseQR, about 2x faster. With Householder reflections: the ABS formulas as published lose digits. The normal equations are faster still, and less accurate (`docs/BANDED.md`) |
 | Smoothing of mortality tables (Whittaker-Henderson) | the R package WH, LAPACK band Cholesky | Same fits. Equal speed on one dimension, 1.4-2.3x slower on two (`docs/WHITTAKER_HENDERSON.md`) |
 | Symmetric indefinite systems, iterative | MINRES | Not faster: to reach the same error `fridman` needs about 12% more products (median, 109 SuiteSparse matrices). The best error it can reach is at least 10x smaller in 62 of 218 systems with diagonal scaling only (10x larger in 11); with an incomplete factorisation as preconditioner it is the opposite (5 against 22) (`docs/CONJUGATE_TYPE.md`) |
 | Ill-conditioned iterative problems | CG, LSQR | Converges where they stall. Full re-orthogonalisation does the same for less |
@@ -173,7 +175,8 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 | `krylov.hpp` | textbook CG and Craig (optionally with full or limited re-orthogonalisation), GMRES(k), LSQR, and the ABS forms ABS-CG, ABS-GMRES, ABS-LSQR in operator form (dense, sparse or user-defined matrix), with restart or sliding window |
 | `conjugate_type.hpp` | methods with short recurrences from the 1989 book: **symmetric indefinite systems** (`fridman`), nonsymmetric ones (`bicg`), preconditioned CG and the class of Voyevodin. Results, and misprints of the book, in `docs/CONJUGATE_TYPE.md` |
 | `truncated.hpp` | ABS methods that keep only the last K directions (`solve_truncated`): K = 1 gives Kaczmarz, Gauss-Seidel and De la Garza, K = n the direct methods. Results in `docs/TRUNCATED.md` |
-| `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed |
+| `banded.hpp` | banded and tridiagonal systems (`solve_banded`, `solve_tridiagonal`): implicit LX with a moving window, O(n kl ku) operations, redundant equations allowed; also with full rows and columns at the end (`solve_bordered`), or with the rows supplied one at a time (`solve_banded_rows`) |
+| `banded_qr.hpp` | least squares and minimum norm for band and staircase matrices of any rank, by Householder reflections: O((m + n) w^2) operations |
 | `sparse.hpp` | CSR sparse matrix, Matrix Market reader/writer, model problems (2D Poisson, convection-diffusion, banded, random sparse) |
 | `randomised.hpp` | scaled Huang with random scaling vectors and limited memory (`solve_randomised`), from randomised Kaczmarz to finite termination, for compatible systems. Comparison with LSQR in `docs/RANDOMISED.md` |
 | `sparse_lx.hpp` | implicit LU/LX for sparse matrices (`solve_sparse_lx`): natural, largest and Markowitz-threshold pivots, fill-in and growth statistics |
@@ -228,7 +231,8 @@ All code is commented for readers who do not know the ABS literature.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
 * `test_nonlinear_multistep`: t = 0 equals the plain nonlinear ABS, one block equals Shamanskii-Newton, measured order t+2, N7 = N9, inverse and QR Broyden agree.
 * `test_truncated`: truncated ABS methods against textbook Kaczmarz, Gauss-Seidel and De la Garza (memory 1) and against the direct methods (full memory).
-* `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX.
+* `test_banded`: 14,000 random banded and tridiagonal systems, many of deficient rank or incompatible, against the dense implicit LX; 20,000 bordered ones, periodic systems whose band is singular, rows one at a time.
+* `test_banded_qr`: 8,000 random band, staircase and irregular systems, half of them with redundant equations: the normal equations hold, x is in the space of the rows, rank and compatibility as in the dense method.
 * `test_nonlinear_block`: one block = Newton, blocks of one = the methods of `nonlinear.hpp`, one cycle solves a linear system, quadratic convergence with and without scaling.
 * `test_nonlinear_quasi_newton`: same iterates as the plain methods near a solution, ||F|| never increases, singular Jacobian at the start, no solution, regions where F is not defined.
 * `test_nonlinear_robust`: damped sweep = damped Newton step up to O(lambda^2), a point where a plain line search on the ABS step must fail, ||F|| decreases at every iteration, result independent of the order of the equations, MINPACK problems against an independent transcription.
@@ -498,6 +502,7 @@ not move). Errors are of the same order in all the cases. Full output: `docs/res
   3.5 times at 100, where it works by blocks. Compiled with `ABSLA_NATIVE` ABS stays ahead or equal up to about 10.
 * `dgbsv` keeps its factors for other right-hand sides; `solve_banded` does not. `solve_banded` accepts matrices of any shape and
   redundant equations, and tells whether they are compatible.
+* Full rows and columns at the end, matrices full below the diagonal, least squares and minimum norm, and the tables of Abaffy (1991): `docs/BANDED.md`.
 * Compared with `solve_sparse_lx` (0.86 s for a tridiagonal matrix of order 8000) the time is now proportional to n.
 
 ## Craig's method: textbook vs ABS optimally stable form (`examples/benchmark_craig.cpp`)

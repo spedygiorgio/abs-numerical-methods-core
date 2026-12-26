@@ -37,6 +37,24 @@ listings need permission before they can be published. Findings and plan: `docs/
 | BOD02 | Bodon, *ABS codes for linear least squares*, DMSIA 3/2002 | refinement, minimum-norm solutions |
 | SB04 | Spedicato, Bodon, *Abspack1: a package of ABS algorithms for solving linear determined, underdetermined and overdetermined systems*, DMSIA 10/2004, 153 pp. | whole package: theory, 25 codes, tables, stopping rules; the listings are printed twice in the scan (PDF pages 17-85 and 86-153) |
 
+## Chapters photographed from books at hand (2026-12-26)
+
+From G. Winter Althaus, E. Spedicato (eds), *Algorithms for Large Scale Linear Algebraic Systems*, NATO ASI C508, Kluwer 1998.
+Photographs kept outside the repository.
+
+| Key | Reference | Use |
+|---|---|---|
+| SXZM98 | Spedicato, Xia, Zhang, Mirnia, *ABS algorithms for linear equations and applications to optimization*, pp. 291-319 | review: implicit LU and LX, column exchange for the simplex method (formula 4.9, the one in `simplex_lx.hpp`), iterative refinement, KT equations, feasible directions |
+| BRS98 | Brezinski, Redivo Zaglia, Sadok, *Problems of breakdown and near-breakdown in Lanczos-based algorithms*, pp. 255-270 | not ABS: how to jump over the breakdowns of BiCG and CGS; `bicg` here only stops and says so |
+| BRO98 | Broyden, *Look-ahead block-CG algorithms*, pp. 197-215 | not ABS: when a look-ahead block CG can break down; the author suggests avoiding look-ahead with the Lanczos forms of the conjugate residual (symmetric indefinite) and biconjugate residual (nonsymmetric) algorithms, breakdown-free in theory and, as far as the author knew, never tested; neither is here in that form |
+
+From E. Spedicato (ed.), *Computer Algorithms for Solving Linear Algebraic Equations*, NATO ASI F77, Springer 1991.
+
+| Key | Reference | Use |
+|---|---|---|
+| SPE91 | Spedicato, *ABS algorithms for general linear systems*, pp. 93-109 | survey: basic, scaled and block algorithms, subclasses, least squares, pseudoinverse |
+| AB91 | Abaffy, *ABS algorithms for sparse linear systems*, pp. 111-131 | structure of the Abaffian for nested dissection, band, upper band, bordered and cyclic matrices (implicit LL^T, LU, QR, Huang); tables 1-2 on Harwell-Boeing GRE matrices in single precision |
+
 ## Academia.edu download (2026-12-21)
 
 Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also
