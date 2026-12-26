@@ -10,6 +10,7 @@
 //! | a general function under linear constraints | [`minimize`], [`minimize_with_gradient`] |
 //! | random right-hand side | [`stochastic`] |
 //! | sparse matrices and matrices known by their products | [`Sparse`], [`krylov`] |
+//! | band matrices, also with full rows and columns at the end or given one row at a time | [`BandShape`] |
 //! | nonlinear equations and least squares | [`nonlinear`], [`nonlinear_by_equation`], [`nonlinear_lstsq`] |
 //! | minimum of a function of many unknowns with a sparse Hessian, sparse quasi-Newton updates | [`minimize_sparse`], [`Sparse::secant`] |
 //! | integer solutions, exact, of any size | [`integer_solve`], [`hermite`], [`integer_inequalities`], [`integer_program`] |

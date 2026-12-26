@@ -39,6 +39,7 @@
 //   truncated.hpp      ABS methods that keep only the last vectors: Kaczmarz, Gauss-Seidel, De la Garza and what lies between
 //                      them and the direct methods
 //   banded.hpp         banded and tridiagonal systems, implicit LX with a moving window, O(n kl ku) operations
+//   banded_qr.hpp      least squares and minimum norm for band and staircase matrices, orthogonal transformations
 //   sparse_lx.hpp      implicit LU/LX for sparse matrices, with fill-in and growth statistics
 //   sparse_secant.hpp  quasi-Newton updates with sparsity and symmetry, minimisation with a sparse Hessian
 //   incomplete_cholesky.hpp  incomplete L L^T of a sparse matrix, to choose H_1 = M^-1 in krylov.hpp and kkt_sparse.hpp
@@ -85,6 +86,7 @@
 #include "forward_ad.hpp"
 #include "implicit_lx.hpp"
 #include "banded.hpp"
+#include "banded_qr.hpp"
 #include "bigint.hpp"
 #include "blocked_lx.hpp"
 #include "block_huang.hpp"

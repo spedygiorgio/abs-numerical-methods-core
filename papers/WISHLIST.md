@@ -19,7 +19,7 @@ titles. Chapters 1-4 are not needed. Photographs are never committed to the repo
 | Order | Pages | Chapter | What it is for |
 |---|---|---|---|
 | 1 | from 218 | subject index | whether the algorithms of issue #54 are treated somewhere |
-| 2 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have |
+| 2 | 172-180 | 11, sparse ND and banded matrices | implicit LU on ND (nested dissection) matrices, which the library does not have (the band part is covered by AB91, `docs/BANDED.md`) |
 | 3 | 153-171 | 9 and 10, least squares, performance of modified Huang | to repeat the experiments of the book |
 | 4 | 50-92 | 5 and 6, Huang, implicit LU and LL^T | variants and relations with other methods (Pyle, Sloboda, computing the inverse) |
 | 5 | 93-116 | 7, the scaled class | tests of further theorems |
@@ -120,6 +120,8 @@ The question is always the same: is there a use for which an ABS code is the one
 | Linear inequalities | HiGHS | Goldfarb-Idnani with the Huang matrix is faster on small dense problems; large sparse ones not tried | `docs/LINEAR_INEQUALITIES.md` |
 | Sparse direct solution | UMFPACK | 20 to 140 times slower | `README.md`, `docs/MEASUREMENTS.md` |
 | Band matrices | LAPACK `dgbsv` | 1.1 to 1.4 times faster with up to 2 diagonals on each side, slower from 5 | `README.md` |
+| Band matrices with full rows and columns at the end | `dgbsv` and Schur complement, KLU | up to 1.5 times slower than LAPACK, more accurate when the band is ill-conditioned, works when it is singular | `docs/BANDED.md` |
+| Least squares and minimum norm, band matrices | SuiteSparseQR, normal equations | same accuracy as SuiteSparseQR and 2 to 3 times faster (Householder reflections) | `docs/BANDED.md` |
 | Iterative methods | CG, GMRES, LSQR | converge where the others stall; full re-orthogonalisation does the same for less | `README.md` |
 | Symmetric indefinite systems | MINRES | not faster: about 12% more products to reach the same error (median, 109 SuiteSparse matrices). With diagonal scaling only, the best error it can reach is at least 10 times smaller in 62 of 218 systems and 10 times larger in 11; with an incomplete factorisation, 5 against 22 | `docs/CONJUGATE_TYPE.md` |
 | Randomised methods | LSQR, randomised Kaczmarz | better than LSQR only on dense matrices with many more rows than columns | `docs/RANDOMISED.md` |

@@ -309,6 +309,45 @@ fn integer_inequalities_and_programs() {
 }
 
 #[test]
+fn band_matrices() {
+    // Cyclic: 3 on the diagonal, -1 beside it and in the corners.
+    let n = 30;
+    let row = |i: usize, a: &mut [f64]| {
+        a[i] = 3.0;
+        a[(i + 1) % n] = -1.0;
+        a[(i + n - 1) % n] = -1.0;
+    };
+    let x0: Vec<f64> = (0..n).map(|i| (i as f64).sin()).collect();
+    let b: Vec<f64> = (0..n).map(|i| 3.0 * x0[i] - x0[(i + 1) % n] - x0[(i + n - 1) % n]).collect();
+    let shape = BandShape { rows: n, cols: n, kl: 1, ku: 1, border_rows: 1, border_cols: 1 };
+    let r = shape.solve_rows(row, &b, Tolerances::default()).unwrap();
+    assert!(r.rank == n && r.x.iter().zip(&x0).all(|(x, y)| (x - y).abs() < 1e-13));
+    let (mut band, mut last_cols, mut last_rows) = (vec![0.0; 3 * (n - 1)], vec![0.0; n - 1], vec![0.0; n]);
+    for j in 0..n - 1 {
+        band[3 * j + 1] = 3.0;
+        band[3 * j] = -1.0;
+        band[3 * j + 2] = -1.0;
+    }
+    last_cols[0] = -1.0;
+    last_cols[n - 2] = -1.0;
+    row(n - 1, &mut last_rows);
+    assert_eq!(shape.solve(&band, &last_cols, &last_rows, &b, Tolerances::default()).unwrap().x, r.x);
+    assert!(shape.solve(&band, &[], &last_rows, &b, Tolerances::default()).is_err());
+    assert!(std::panic::catch_unwind(|| shape.solve_rows(|_, _| panic!("mine"), &b, Tolerances::default())).is_err());
+}
+
+#[test]
+fn sparse_direct() {
+    // x1 + x2 = 2, x2 + x3 = 2: minimum norm (2, 4, 2) / 3.  The transposed, least squares.
+    let a = Sparse::from_triplets(2, 3, &[(0, 0, 1.0), (0, 1, 1.0), (1, 1, 1.0), (1, 2, 1.0)]).unwrap();
+    let r = a.min_norm(&[2.0, 2.0], Tolerances::default()).unwrap();
+    assert!(r.rank == 2 && r.x.iter().zip([2.0, 4.0, 2.0]).all(|(x, y)| (3.0 * x - y).abs() < 1e-14));
+    let t = Sparse::from_triplets(3, 2, &[(0, 0, 1.0), (1, 0, 1.0), (1, 1, 1.0), (2, 1, 1.0)]).unwrap();
+    let (r, residual) = t.lstsq(&[1.0, 0.0, 1.0], Tolerances::default()).unwrap();
+    assert!(r.x.iter().all(|x| (x - 1.0 / 3.0).abs() < 1e-14) && (residual - (4.0f64 / 3.0).sqrt()).abs() < 1e-14);
+}
+
+#[test]
 fn sparse_quasi_newton() {
     let entries = [(0, 0, 1.0), (0, 1, 0.0), (1, 0, 0.0), (1, 1, 1.0), (1, 2, 2.0), (2, 1, 2.0), (2, 2, 1.0)];
     let b = Sparse::from_triplets(3, 3, &entries).unwrap();

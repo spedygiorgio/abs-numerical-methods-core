@@ -38,6 +38,9 @@ be made. The header is the reference: it documents every argument. This page exp
 | `absp_ilp` (2.2) | minimise `c'x` with `A x <= b`, x integer, m <= n | integer ABS method, then search or shortest path in a group, exact |
 | `absp_integers_*` (2.1) | reading results made of integers of any size | |
 | `absp_dsparse_solve` (2.2) | `A x = b`, sparse `A` of any shape and rank | implicit LX on sparse rows |
+| `absp_dbanded_solve` (2.3) | `A x = b`, band matrix of any shape and rank, also with full rows and columns at the end | implicit LX, moving window; see `BANDED.md` |
+| `absp_dbanded_rows` (2.3) | the same, with the rows supplied one at a time and not stored | the same |
+| `absp_dsparse_lstsq`, `absp_dsparse_minnorm` (2.3) | least squares and minimum norm for band and staircase matrices | Householder reflections; see `BANDED.md` |
 | `absp_dsparse_krylov` (2.2) | sparse `A x = b`, least squares, minimum norm | CG, GMRES, LSQR, Craig and their ABS forms; Fridman and BiCG (2.3), see `CONJUGATE_TYPE.md` |
 | `absp_dkrylov` (2.2) | the same, with `A` known only through its products | the same |
 | `absp_dsparse_kkt` (2.2) | sparse quadratic programming with few equality constraints | conjugate gradients projected by Huang, preconditioned by an incomplete Cholesky factorization of `G` |
@@ -172,7 +175,7 @@ methods, 10 times the tolerance).
 
 ### Functions of the caller
 
-`absp_dkrylov`, `absp_dnonlinear`, `absp_dnonlinear_lstsq`, `absp_dminimize` and `absp_dsparse_minimize` call functions of the program that uses them. Each returns 0 to go on and
+`absp_dkrylov`, `absp_dbanded_rows`, `absp_dnonlinear`, `absp_dnonlinear_lstsq`, `absp_dminimize` and `absp_dsparse_minimize` call functions of the program that uses them. Each returns 0 to go on and
 another number to stop, and receives an address `data` that the library does not touch:
 
 ```c

@@ -14,6 +14,7 @@
 #include <new>
 
 #include "absla/banded.hpp"
+#include "absla/banded_qr.hpp"
 #include "absla/blocked_lx.hpp"
 #include "absla/diophantine.hpp"
 #include "absla/incomplete_cholesky.hpp"

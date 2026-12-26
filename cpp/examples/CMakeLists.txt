@@ -218,6 +218,39 @@ if(LAPACKE_LIB AND LAPACK_LIB)
   target_compile_definitions(benchmark_banded PRIVATE HAVE_LAPACKE)
 endif()
 
+# Band matrices with full rows and columns at the end, and matrices full below the diagonal, against LAPACK and KLU
+add_executable(benchmark_bordered benchmark_bordered.cpp)
+target_link_libraries(benchmark_bordered absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_bordered ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_bordered PRIVATE HAVE_LAPACKE)
+endif()
+find_library(KLU_LIB klu)
+if(UMFPACK_INCLUDE_DIR AND KLU_LIB)   # klu.h is in the same directory as umfpack.h
+  target_include_directories(benchmark_bordered PRIVATE ${UMFPACK_INCLUDE_DIR})
+  target_link_libraries(benchmark_bordered ${KLU_LIB})
+  target_compile_definitions(benchmark_bordered PRIVATE HAVE_KLU)
+endif()
+
+# Least squares and minimum norm on band matrices, against LAPACK and SuiteSparseQR
+add_executable(benchmark_banded_qr benchmark_banded_qr.cpp)
+target_link_libraries(benchmark_banded_qr absla)
+if(LAPACKE_LIB AND LAPACK_LIB)
+  target_link_libraries(benchmark_banded_qr ${LAPACKE_LIB} ${LAPACK_LIB})
+  target_compile_definitions(benchmark_banded_qr PRIVATE HAVE_LAPACKE)
+endif()
+find_library(SPQR_LIB spqr)
+find_library(CHOLMOD_LIB cholmod)
+if(UMFPACK_INCLUDE_DIR AND SPQR_LIB AND CHOLMOD_LIB)
+  target_include_directories(benchmark_banded_qr PRIVATE ${UMFPACK_INCLUDE_DIR})
+  target_link_libraries(benchmark_banded_qr ${SPQR_LIB} ${CHOLMOD_LIB})
+  target_compile_definitions(benchmark_banded_qr PRIVATE HAVE_SPQR)
+endif()
+
+# Tables 1 and 2 of Abaffy (1991) on five Harwell-Boeing matrices
+add_executable(abaffy_harwell_tables abaffy_harwell_tables.cpp)
+target_link_libraries(abaffy_harwell_tables absla)
+
 # From the original Bergamo codes: iterative refinement (iterative_refinement.hpp), implicit QR in Gram-Schmidt form,
 # deficient rank, KKT variants, limited re-orthogonalisation
 add_executable(benchmark_refinement benchmark_refinement.cpp)
