@@ -55,6 +55,16 @@ From E. Spedicato (ed.), *Computer Algorithms for Solving Linear Algebraic Equat
 | SPE91 | Spedicato, *ABS algorithms for general linear systems*, pp. 93-109 | survey: basic, scaled and block algorithms, subclasses, least squares, pseudoinverse |
 | AB91 | Abaffy, *ABS algorithms for sparse linear systems*, pp. 111-131 | structure of the Abaffian for nested dissection, band, upper band, bordered and cyclic matrices (implicit LL^T, LU, QR, Huang); tables 1-2 on Harwell-Boeing GRE matrices in single precision |
 
+## Reprojection of the conjugate directions (2026-12-26)
+
+Free on the web, linked and not copied here.
+
+| Key | Reference | Use |
+|---|---|---|
+| ABA16 | Abaffy, *Reprojection of the conjugate directions in ABS classes, Part I*, Acta Polytechnica Hungarica 13(3) (2016) 7-24, [PDF](https://epa.hu/02400/02461/00065/pdf/EPA02461_acta_polytechnica_hungarica_2016_03_007-024.pdf) | adaptive reprojection ("twice is enough") and its error bound, `docs/REPROJECTION.md` |
+| ABA17 | Abaffy, *Part II*, University of Bergamo, working paper 1/2017, [PDF](https://aisberg.unibg.it/bitstream/10446/86246/1/Binder_wp_meq_q1-2017.pdf) | experiments on 22 conjugate direction methods |
+| AM24 | Abaffy, Moriggia, *Twice is enough method for A^T A conjugate directions and for biconjugate directions*, Miskolc Math. Notes 25 (2024) 5-19, [PDF](https://aisberg.unibg.it/retrieve/39eb6168-32da-415b-958a-0fc5043855b5/MMN.2024.4418_TwiceIsEnough.pdf) (CC BY) | the rule as implemented, `kappa = 1.25` |
+
 ## Academia.edu download (2026-12-21)
 
 Downloaded as an Academia.edu bundle (`Academia.edu_Bundle_-_*.zip`, kept local only; it also

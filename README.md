@@ -148,7 +148,7 @@ absolute value looks like a typo (`--abs` tests the literal formula).
 |---|---|
 | `matrix.hpp` | tiny dense `Matrix` / `Vector` and BLAS-1/2 helpers |
 | `level2.hpp` | the matrix-vector loops shared by the methods that take one equation at a time; the compiled library passes them to the BLAS |
-| `core.hpp` | the generic scaled ABS engine `solve_generic`, `Parameters`, reprojection, `refine` |
+| `core.hpp` | the generic scaled ABS engine `solve_generic`, `Parameters`, reprojection (never, always or only where needed: `docs/REPROJECTION.md`), `refine` |
 | `classic.hpp` | fast fixed methods `solve(A, b, Method::...)` |
 | `implicit_lx.hpp` | **compact** implicit LU / LX (`solve_implicit`): n^3/3 flops, optional factors `P`, `L` and null-space basis `Z` |
 | `subclasses.hpp` | parameter sets for the named subclasses: Huang, weighted Huang, ABS Cholesky, Hestenes-Stiefel (CG), implicit QR, GMRES, optimally stable (Huang, Craig) |
@@ -226,6 +226,7 @@ All code is commented for readers who do not know the ABS literature.
   theory, and the growth monitor flags the unstable Markowitz threshold 0.1.
 * `test_blocked`, `test_incremental`, `test_limited_memory`: blocked LX, streaming LX, limited memory.
 * `test_craig`: ABS-Craig in limited memory = dense optimally stable Craig = textbook Craig, iterate by iterate.
+* `test_reprojection`: the "twice is enough" rule of Abaffy (2016, 2017) in the dense engine, without Abaffian and in the iterative methods.
 * `test_conjugate_type`: the theorems of chapter 8 of the 1989 book, one by one; Fridman, Lanczos, Voyevodin and Hegedüs-Bodócs = scaled ABS methods, iterate by iterate.
 * `test_kkt_sparse`: projected CG with the Huang projector, with and without the incomplete Cholesky preconditioner, against the dense ABS null-space solver.
 * `test_nonlinear`: frozen-row ABS = Newton iterate by iterate, the three Huang forms agree, one sweep solves an affine system, quadratic convergence, Rosenbrock in one sweep (Newton: two), n(n+1)/2 derivatives per sweep with reduced finite differences, dependent rows skipped where Newton+LU breaks down.
@@ -522,6 +523,9 @@ textbook Craig iterate by iterate (differences 1e-16). Consistent 200 x 400 syst
 Same picture as ABS-CG: the Abaffian gives termination in at most m steps where the short
 recurrence fails (cond 1e4), but textbook Craig with explicit re-orthogonalisation achieves the same
 with 6x less memory and half the time. Restarting destroys the advantage.
+
+From 2.3.0 the C interface runs ABS-Craig with adaptive reprojection, which makes it reliable on ill-conditioned systems too: 350 of 360
+solved, 221 before (`docs/REPROJECTION.md`). In C++ it is an option, `reproject_kappa = 2`.
 
 ## Large sparse KKT / QP with few constraints (`kkt_sparse.hpp`, `examples/benchmark_kkt_sparse.cpp`)
 

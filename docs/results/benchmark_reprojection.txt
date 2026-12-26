@@ -1,0 +1,300 @@
+
+1a. random symmetric positive definite, n = 300
+                                   once                  adaptive, kappa = 1.25      adaptive, kappa = 100       always               
+                                   conjug.  resid. steps conjug.  resid. steps  rep. conjug.  resid. steps  rep. conjug.  resid. steps
+  z = r, w = z   (S2rr, S2rp824)   1.3e-02 1.0e-15  167 2.2e-16 1.0e-15  175   406 1.1e-07 1.0e-15  161   376 2.1e-16 1.0e-15  182
+  z = r, w = A p (S2rsz, S2HSsz)   3.0e-02 9.9e-16  300 2.1e-16 1.0e-15  200   381 6.3e-15 9.9e-16  206   313 1.9e-12 1.0e-15  300
+  z = r, w = a   (S2ra)            3.6e-13 1.3e-15  300 3.9e-13 1.2e-15  300   149 3.6e-13 1.3e-15  300     4 4.3e-11 1.2e-15  300
+  z = r, w = e   (S2re)            1.3e-13 1.4e-15  298 1.3e-13 1.4e-15  298   100 1.3e-13 1.4e-15  298    13 1.3e-13 1.4e-15  298
+  z = a, w = z   (S2aa, S2ap824)   2.5e-16 1.3e-15  300 2.5e-16 1.3e-15  300     9 2.5e-16 1.3e-15  300     0 2.5e-16 1.4e-15  300
+  z = a, w = A p (S2a, S2asz)      3.1e-16 1.3e-15  300 3.1e-16 1.3e-15  300   116 3.1e-16 1.3e-15  300     0 1.8e-16 1.2e-15  300
+  z = a, w = e   (S2ae)            1.5e-16 1.3e-15  300 1.5e-16 1.3e-15  300     0 1.5e-16 1.3e-15  300     0 1.5e-16 1.3e-15  300
+  z = e, w = z   (S2ee, S2ep824)   4.9e-17 8.9e-16  300 4.9e-17 8.9e-16  300     0 4.9e-17 8.9e-16  300     0 4.9e-17 8.9e-16  300
+  z = e, w = A p (S2esz, S2LU)     1.1e-16 1.2e-15  300 1.1e-16 1.2e-15  300     0 1.1e-16 1.2e-15  300     0 9.5e-17 1.3e-15  300
+  z = e, w = a   (S2ea)            1.3e-16 1.5e-15  300 1.3e-16 1.5e-15  300     0 1.3e-16 1.5e-15  300     0 9.6e-17 1.5e-15  300
+
+1b. Pascal matrix, n = 10
+                                   once                  adaptive, kappa = 1.25      adaptive, kappa = 100       always               
+                                   conjug.  resid. steps conjug.  resid. steps  rep. conjug.  resid. steps  rep. conjug.  resid. steps
+  z = r, w = z   (S2rr, S2rp824)   8.0e-11 1.2e-16   10 1.1e-11 2.6e-16   10     3 8.0e-11 1.2e-16   10     0 1.7e-10 1.4e-16   10
+  z = r, w = A p (S2rsz, S2HSsz)   6.1e-11 1.2e-16   10 4.1e-11 2.3e-17   10     5 6.1e-11 1.2e-16   10     0 2.1e-10 9.7e-17   10
+  z = r, w = a   (S2ra)            3.9e-08 1.4e-12   10 4.3e-10 1.4e-16   10    14 4.6e-11 4.5e-17   10     6 3.4e-11 5.8e-17   10
+  z = r, w = e   (S2re)            6.6e-11 9.7e-16   10 6.6e-11 9.7e-16   10     3 6.6e-11 9.7e-16   10     1 6.6e-11 9.7e-16   10
+  z = a, w = z   (S2aa, S2ap824)   4.1e-05 6.5e-10   10 5.1e-11 1.1e-17   10     9 5.1e-11 1.1e-17   10     9 1.8e-11 2.3e-17   10
+  z = a, w = A p (S2a, S2asz)      7.2e-01 6.8e-06   10 5.3e-11 3.1e-17   10    15 4.1e-11 1.2e-16   10     8 3.6e-11 2.5e-16   10
+  z = a, w = e   (S2ae)            1.4e-10 1.1e-15   10 1.4e-10 1.1e-15   10     4 1.4e-10 1.1e-15   10     2 1.4e-10 1.1e-15   10
+  z = e, w = z   (S2ee, S2ep824)   0.0e+00 9.0e-14   10 0.0e+00 9.0e-14   10     9 0.0e+00 9.0e-14   10     5 0.0e+00 9.0e-14   10
+  z = e, w = A p (S2esz, S2LU)     1.4e-10 2.3e-14   10 5.8e-11 7.0e-16   10    25 1.5e-11 6.2e-16   10    12 7.1e-11 8.7e-16   10
+  z = e, w = a   (S2ea)            2.5e-06 2.1e-10   10 1.1e-10 9.1e-16   10    24 3.7e-11 8.0e-16   10    17 7.6e-11 1.1e-15   10
+
+1b. Pascal matrix, n = 20
+                                   once                  adaptive, kappa = 1.25      adaptive, kappa = 100       always               
+                                   conjug.  resid. steps conjug.  resid. steps  rep. conjug.  resid. steps  rep. conjug.  resid. steps
+  z = r, w = z   (S2rr, S2rp824)   9.8e-01 4.7e-10   20 4.4e-03 7.0e-16   19    17 3.4e-01 4.1e-15   20    11 6.3e-02 2.8e-15   20
+  z = r, w = A p (S2rsz, S2HSsz)   1.0e+00 5.8e-10   20 2.1e-01 2.9e-14   20    24 1.3e-01 5.8e-15   20    13 4.7e-02 2.7e-15   20
+  z = r, w = a   (S2ra)            8.6e-01 9.7e-09   20 3.0e-03 9.6e-15   15    36 1.0e+00 1.5e-14   20    26 2.2e-04 2.0e-16   18
+  z = r, w = e   (S2re)            1.7e-01 5.8e-09   20 1.7e-01 5.8e-09   20    11 1.7e-01 5.8e-09   20     7 1.7e-01 5.8e-09   20
+  z = a, w = z   (S2aa, S2ap824)   9.6e-01 1.3e-08   20 5.9e-08 1.0e-14   15    24 2.6e-06 6.4e-16   16    23 6.8e-05 2.1e-15   18
+  z = a, w = A p (S2a, S2asz)      9.8e-01 1.3e-08   20 1.3e-08 3.8e-12   12    39 1.9e-08 1.0e-12   13    26 1.3e-01 6.7e-12   20
+  z = a, w = e   (S2ae)            4.5e-02 7.0e-10   20 4.5e-02 7.0e-10   20    10 4.5e-02 7.0e-10   20     6 4.5e-02 7.0e-10   20
+  z = e, w = z   (S2ee, S2ep824)   0.0e+00 2.2e-08   20 0.0e+00 2.2e-08   20    19 0.0e+00 2.2e-08   20    15 0.0e+00 2.2e-08   20
+  z = e, w = A p (S2esz, S2LU)     1.0e+00 1.2e-10   20 2.9e-03 3.7e-15   19    49 3.9e-02 1.3e-15   20    29 6.4e-02 1.4e-14   20
+  z = e, w = a   (S2ea)            9.7e-01 1.3e-06   20 1.7e-04 5.2e-14   18    50 2.1e-04 1.4e-13   18    36 2.5e-04 1.3e-14   18
+
+1c. eigenvalues in geometric progression, cond = 1e+04, n = 200
+                                   once                  adaptive, kappa = 1.25      adaptive, kappa = 100       always               
+                                   conjug.  resid. steps conjug.  resid. steps  rep. conjug.  resid. steps  rep. conjug.  resid. steps
+  z = r, w = z   (S2rr, S2rp824)   3.3e-09 1.4e-15  200 7.0e-14 1.3e-15  200   197 8.7e-14 1.4e-15  200    24 7.0e-14 1.3e-15  200
+  z = r, w = A p (S2rsz, S2HSsz)   1.8e-12 2.5e-15  200 6.7e-14 1.4e-15  200   557 7.6e-14 1.6e-15  200    81 7.0e-14 1.5e-15  200
+  z = r, w = a   (S2ra)            1.4e-09 2.7e-12  200 5.8e-04 1.1e-10  197   303 1.8e-09 3.5e-12  200   122 7.0e-11 6.6e-13  200
+  z = r, w = e   (S2re)            1.8e-13 3.2e-15  200 1.8e-13 3.2e-15  200   130 1.8e-13 3.2e-15  200    17 1.8e-13 3.2e-15  200
+  z = a, w = z   (S2aa, S2ap824)   1.1e-11 1.9e-13  200 9.9e-14 1.3e-15  200   196 1.0e-13 1.7e-15  200   149 1.1e-13 1.3e-15  200
+  z = a, w = A p (S2a, S2asz)      4.1e-10 3.1e-12  200 1.1e-13 1.1e-15  200   215 8.7e-14 1.6e-15  200   161 1.1e-13 1.2e-15  200
+  z = a, w = e   (S2ae)            7.4e-14 1.9e-15  200 7.4e-14 1.9e-15  200   177 7.4e-14 1.9e-15  200    63 7.4e-14 1.9e-15  200
+  z = e, w = z   (S2ee, S2ep824)   8.8e-14 1.6e-15  200 8.8e-14 1.6e-15  200   185 8.8e-14 1.6e-15  200    14 8.8e-14 1.6e-15  200
+  z = e, w = A p (S2esz, S2LU)     1.9e-13 1.9e-14  200 7.2e-14 3.4e-15  200   531 8.5e-14 2.7e-15  200    90 7.3e-14 2.5e-15  200
+  z = e, w = a   (S2ea)            5.4e-12 3.7e-13  200 8.5e-14 2.0e-15  200   505 1.3e-13 3.6e-15  200   192 8.0e-14 2.5e-15  200
+
+2a. ABS-CG, the same matrix, n = 200, tol = 1e-08
+  once              143 it      143 products     0 repeated  residual 7.6e-09  error 5.3e-06    0.0111 s
+  adaptive, 1.25    143 it      284 products   141 repeated  residual 7.6e-09  error 5.3e-06    0.0188 s
+  adaptive, 10      143 it      143 products     0 repeated  residual 7.6e-09  error 5.3e-06    0.0128 s
+  adaptive, 100     143 it      143 products     0 repeated  residual 7.6e-09  error 5.3e-06    0.0128 s
+  always            143 it      143 products     0 repeated  residual 7.6e-09  error 5.3e-06    0.0188 s
+
+2b. ABS-GMRES, the same matrix, n = 200, tol = 1e-08
+  once              141 it      282 products     0 repeated  residual 9.0e-09  error 1.4e-05    0.0146 s
+  adaptive, 1.25    141 it      421 products   139 repeated  residual 9.0e-09  error 1.4e-05    0.0237 s
+  adaptive, 10      141 it      282 products     0 repeated  residual 9.0e-09  error 1.4e-05    0.0146 s
+  adaptive, 100     141 it      282 products     0 repeated  residual 9.0e-09  error 1.4e-05    0.0144 s
+  always            141 it      282 products     0 repeated  residual 9.0e-09  error 1.4e-05    0.0174 s
+
+2c. ABS-LSQR, the same matrix, n = 200, tol = 1e-08
+  once              156 it      469 products     0 repeated  residual 1.8e-05  error 3.1e-02    0.0156 s
+  adaptive, 1.25    156 it      623 products   154 repeated  residual 1.8e-05  error 3.1e-02    0.0245 s
+  adaptive, 10      156 it      469 products     0 repeated  residual 1.8e-05  error 3.1e-02    0.0158 s
+  adaptive, 100     156 it      469 products     0 repeated  residual 1.8e-05  error 3.1e-02    0.0156 s
+  always            156 it      469 products     0 repeated  residual 1.8e-05  error 3.1e-02    0.0220 s
+
+2d. ABS-Craig, the same matrix, n = 200, tol = 1e-08
+  once              184 it      552 products     0 repeated  residual 5.1e-09  error 6.5e-06    0.0251 s
+  adaptive, 1.25    184 it      735 products   183 repeated  residual 5.1e-09  error 6.5e-06    0.0319 s
+  adaptive, 10      184 it      552 products     0 repeated  residual 5.1e-09  error 6.5e-06    0.0252 s
+  adaptive, 100     184 it      552 products     0 repeated  residual 5.1e-09  error 6.5e-06    0.0246 s
+  always            184 it      552 products     0 repeated  residual 5.1e-09  error 6.5e-06    0.0382 s
+
+2a. ABS-CG, the same matrix, n = 200, tol = 1e-12
+  once              167 it      167 products     0 repeated  residual 7.1e-13  error 4.8e-10    0.0163 s
+  adaptive, 1.25    167 it      332 products   165 repeated  residual 7.1e-13  error 4.8e-10    0.0279 s
+  adaptive, 10      167 it      167 products     0 repeated  residual 7.1e-13  error 4.8e-10    0.0162 s
+  adaptive, 100     167 it      167 products     0 repeated  residual 7.1e-13  error 4.8e-10    0.0163 s
+  always            167 it      167 products     0 repeated  residual 7.1e-13  error 4.8e-10    0.0220 s
+
+2b. ABS-GMRES, the same matrix, n = 200, tol = 1e-12
+  once              166 it      332 products     0 repeated  residual 8.7e-13  error 1.4e-09    0.0154 s
+  adaptive, 1.25    166 it      496 products   164 repeated  residual 8.7e-13  error 1.4e-09    0.0252 s
+  adaptive, 10      166 it      332 products     0 repeated  residual 8.7e-13  error 1.4e-09    0.0155 s
+  adaptive, 100     166 it      332 products     0 repeated  residual 8.7e-13  error 1.4e-09    0.0154 s
+  always            166 it      332 products     0 repeated  residual 8.7e-13  error 1.4e-09    0.0225 s
+
+2c. ABS-LSQR, the same matrix, n = 200, tol = 1e-12
+  once              185 it      556 products     0 repeated  residual 2.4e-09  error 4.6e-06    0.0200 s
+  adaptive, 1.25    185 it      739 products   183 repeated  residual 2.4e-09  error 4.6e-06    0.0312 s
+  adaptive, 10      185 it      556 products     0 repeated  residual 2.4e-09  error 4.6e-06    0.0199 s
+  adaptive, 100     185 it      556 products     0 repeated  residual 2.4e-09  error 4.6e-06    0.0197 s
+  always            185 it      556 products     0 repeated  residual 2.4e-09  error 4.6e-06    0.0292 s
+
+2d. ABS-Craig, the same matrix, n = 200, tol = 1e-12
+  once              202 it      606 products     0 repeated  residual 8.9e-13  error 6.7e-13    0.0287 s
+  adaptive, 1.25    195 it      779 products   194 repeated  residual 7.3e-13  error 5.6e-10    0.0346 s
+  adaptive, 10      201 it      618 products    14 repeated  residual 3.7e-13  error 6.2e-13    0.0288 s
+  adaptive, 100     201 it      617 products    13 repeated  residual 3.7e-13  error 6.2e-13    0.0287 s
+  always            195 it      585 products     0 repeated  residual 6.5e-13  error 5.6e-10    0.0369 s
+
+1c. eigenvalues in geometric progression, cond = 1e+08, n = 200
+                                   once                  adaptive, kappa = 1.25      adaptive, kappa = 100       always               
+                                   conjug.  resid. steps conjug.  resid. steps  rep. conjug.  resid. steps  rep. conjug.  resid. steps
+  z = r, w = z   (S2rr, S2rp824)   5.8e-10 1.4e-15  200 4.2e-10 1.5e-15  200   198 5.8e-10 1.4e-15  200    13 4.9e-10 1.3e-15  200
+  z = r, w = A p (S2rsz, S2HSsz)   4.4e-10 2.7e-15  200 3.7e-10 1.3e-15  200   569 4.4e-10 2.3e-15  200    41 4.5e-10 1.5e-15  200
+  z = r, w = a   (S2ra)            2.4e-04 2.9e-09  200 2.9e-02 1.2e-06  135   365 1.0e+00 4.6e-07  200   202 6.2e-09 1.2e-13  200
+  z = r, w = e   (S2re)            4.9e-10 3.8e-14  200 4.9e-10 3.8e-14  200   163 4.9e-10 3.8e-14  200    85 4.9e-10 3.8e-14  200
+  z = a, w = z   (S2aa, S2ap824)   6.4e-06 8.1e-10  200 6.3e-10 9.2e-16  200   199 6.6e-10 1.8e-15  200   176 6.9e-10 1.3e-15  200
+  z = a, w = A p (S2a, S2asz)      7.0e-04 3.1e-08  200 5.3e-10 1.3e-15  200   291 6.8e-10 1.1e-15  200   182 5.3e-10 1.4e-15  200
+  z = a, w = e   (S2ae)            4.5e-10 7.3e-15  200 4.5e-10 7.3e-15  200   188 4.5e-10 7.3e-15  200   127 4.5e-10 7.3e-15  200
+  z = e, w = z   (S2ee, S2ep824)   4.1e-10 4.1e-15  200 4.1e-10 4.1e-15  200   192 4.1e-10 4.1e-15  200   124 4.1e-10 4.1e-15  200
+  z = e, w = A p (S2esz, S2LU)     3.8e-10 2.7e-13  200 4.5e-10 4.8e-14  200   563 5.8e-10 4.9e-14  200   289 4.1e-10 7.5e-14  200
+  z = e, w = a   (S2ea)            1.8e-05 2.2e-08  200 4.8e-10 1.6e-14  200   521 1.0e+00 1.0e-04  200   290 5.0e-10 2.8e-14  200
+
+2a. ABS-CG, the same matrix, n = 200, tol = 1e-08
+  once              156 it      156 products     0 repeated  residual 9.2e-09  error 3.1e-02    0.0125 s
+  adaptive, 1.25    156 it      310 products   154 repeated  residual 9.2e-09  error 3.1e-02    0.0215 s
+  adaptive, 10      156 it      156 products     0 repeated  residual 9.2e-09  error 3.1e-02    0.0125 s
+  adaptive, 100     156 it      156 products     0 repeated  residual 9.2e-09  error 3.1e-02    0.0125 s
+  always            156 it      156 products     0 repeated  residual 9.2e-09  error 3.1e-02    0.0189 s
+
+2b. ABS-GMRES, the same matrix, n = 200, tol = 1e-08
+  once              151 it      302 products     0 repeated  residual 9.5e-09  error 8.6e-02    0.0134 s
+  adaptive, 1.25    151 it      450 products   148 repeated  residual 9.5e-09  error 8.6e-02    0.0219 s
+  adaptive, 10      151 it      302 products     0 repeated  residual 9.5e-09  error 8.6e-02    0.0135 s
+  adaptive, 100     151 it      302 products     0 repeated  residual 9.5e-09  error 8.6e-02    0.0134 s
+  always            151 it      302 products     0 repeated  residual 9.5e-09  error 8.6e-02    0.0196 s
+
+2c. ABS-LSQR, the same matrix, n = 200, tol = 1e-08
+  once               85 it      256 products     0 repeated  residual 5.3e-05  error 5.9e-01    0.0069 s
+  adaptive, 1.25     85 it      339 products    83 repeated  residual 5.3e-05  error 5.9e-01    0.0109 s
+  adaptive, 10       85 it      256 products     0 repeated  residual 5.3e-05  error 5.9e-01    0.0069 s
+  adaptive, 100      85 it      256 products     0 repeated  residual 5.3e-05  error 5.9e-01    0.0069 s
+  always             85 it      256 products     0 repeated  residual 5.3e-05  error 5.9e-01    0.0088 s
+
+2d. ABS-Craig, the same matrix, n = 200, tol = 1e-08
+  once              400 it *   1200 products     0 repeated  residual 1.7e-08  error 6.2e-02    0.0816 s
+  adaptive, 1.25    182 it      727 products   181 repeated  residual 8.2e-09  error 4.0e-02    0.0313 s
+  adaptive, 10      181 it      595 products    52 repeated  residual 9.6e-09  error 4.7e-02    0.0275 s
+  adaptive, 100     181 it      592 products    49 repeated  residual 9.7e-09  error 4.7e-02    0.0273 s
+  always            181 it      543 products     0 repeated  residual 9.9e-09  error 4.7e-02    0.0335 s
+
+2a. ABS-CG, the same matrix, n = 200, tol = 1e-12
+  once              185 it      185 products     0 repeated  residual 6.4e-13  error 4.6e-06    0.0162 s
+  adaptive, 1.25    185 it      368 products   183 repeated  residual 6.4e-13  error 4.6e-06    0.0276 s
+  adaptive, 10      185 it      185 products     0 repeated  residual 6.4e-13  error 4.6e-06    0.0161 s
+  adaptive, 100     185 it      185 products     0 repeated  residual 6.4e-13  error 4.6e-06    0.0160 s
+  always            185 it      185 products     0 repeated  residual 6.4e-13  error 4.6e-06    0.0250 s
+
+2b. ABS-GMRES, the same matrix, n = 200, tol = 1e-12
+  once              185 it      370 products     0 repeated  residual 5.5e-13  error 5.6e-06    0.0181 s
+  adaptive, 1.25    185 it      552 products   182 repeated  residual 5.5e-13  error 5.6e-06    0.0289 s
+  adaptive, 10      185 it      390 products    20 repeated  residual 5.5e-13  error 5.6e-06    0.0194 s
+  adaptive, 100     185 it      386 products    16 repeated  residual 5.5e-13  error 5.6e-06    0.0195 s
+  always            185 it      370 products     0 repeated  residual 5.5e-13  error 5.6e-06    0.0273 s
+
+2c. ABS-LSQR, the same matrix, n = 200, tol = 1e-12
+  once              138 it      415 products     0 repeated  residual 3.6e-07  error 3.5e-01    0.0132 s
+  adaptive, 1.25    138 it      551 products   136 repeated  residual 3.6e-07  error 3.5e-01    0.0208 s
+  adaptive, 10      138 it      428 products    13 repeated  residual 3.6e-07  error 3.5e-01    0.0141 s
+  adaptive, 100     138 it      422 products     7 repeated  residual 3.6e-07  error 3.5e-01    0.0137 s
+  always            138 it      415 products     0 repeated  residual 3.6e-07  error 3.5e-01    0.0181 s
+
+2d. ABS-Craig, the same matrix, n = 200, tol = 1e-12
+  once              400 it *   1200 products     0 repeated  residual 1.7e-08  error 6.2e-02    0.0804 s
+  adaptive, 1.25    259 it     1035 products   257 repeated  residual 9.3e-13  error 2.0e-09    0.0433 s
+  adaptive, 10      262 it      859 products    72 repeated  residual 9.6e-13  error 2.1e-09    0.0389 s
+  adaptive, 100     262 it      856 products    69 repeated  residual 9.8e-13  error 2.0e-09    0.0401 s
+  always            400 it *   1200 products     0 repeated  residual 4.5e-09  error 7.0e-03    0.1284 s
+
+2e. ABS-CG, Poisson 80 x 80, n = 6400, tol = 1e-10
+  once              255 it      255 products     0 repeated  residual 9.5e-11  error 2.3e-09    0.8686 s
+  adaptive, 1.25    255 it      507 products   252 repeated  residual 9.5e-11  error 2.3e-09    1.4439 s
+  adaptive, 10      255 it      255 products     0 repeated  residual 9.5e-11  error 2.3e-09    0.9672 s
+  adaptive, 100     255 it      255 products     0 repeated  residual 9.5e-11  error 2.3e-09    0.9771 s
+  always            255 it      255 products     0 repeated  residual 9.5e-11  error 2.3e-09    1.7343 s
+
+2f. ABS-GMRES, convection-diffusion 60 x 60, n = 3600, tol = 1e-10
+  once              130 it      260 products     0 repeated  residual 8.4e-11  error 7.1e-10    0.1214 s
+  adaptive, 1.25    130 it      276 products    16 repeated  residual 8.4e-11  error 7.1e-10    0.1348 s
+  adaptive, 10      130 it      260 products     0 repeated  residual 8.4e-11  error 7.1e-10    0.1230 s
+  adaptive, 100     130 it      260 products     0 repeated  residual 8.4e-11  error 7.1e-10    0.1233 s
+  always            130 it      260 products     0 repeated  residual 8.4e-11  error 7.1e-10    0.2232 s
+
+2g. ABS-LSQR, convection-diffusion 30 x 30, n = 900, tol = 1e-10
+  once              407 it     1222 products     0 repeated  residual 3.9e-10  error 4.6e-09    0.2706 s
+  adaptive, 1.25    407 it     1627 products   405 repeated  residual 3.9e-10  error 4.6e-09    0.4336 s
+  adaptive, 10      407 it     1222 products     0 repeated  residual 3.9e-10  error 4.6e-09    0.2725 s
+  adaptive, 100     407 it     1222 products     0 repeated  residual 3.9e-10  error 4.6e-09    0.2700 s
+  always            407 it     1222 products     0 repeated  residual 3.9e-10  error 4.6e-09    0.5287 s
+
+2h. ABS-Craig, convection-diffusion 30 x 30, n = 900, tol = 1e-10
+  once              426 it     1278 products     0 repeated  residual 8.9e-11  error 2.2e-10    0.3376 s
+  adaptive, 1.25    426 it     1703 products   425 repeated  residual 8.9e-11  error 2.2e-10    0.4757 s
+  adaptive, 10      426 it     1278 products     0 repeated  residual 8.9e-11  error 2.2e-10    0.3161 s
+  adaptive, 100     426 it     1278 products     0 repeated  residual 8.9e-11  error 2.2e-10    0.2686 s
+  always            426 it     1278 products     0 repeated  residual 8.9e-11  error 2.2e-10    0.6125 s
+
+3. cond = 1e+02, tol = 1e-08, 36 systems
+  ABS-Craig, once              solved 36  iterations   2218  products   6654  0.088 s  mean log10(error)  -7.38
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2218  products   8268  0.103 s  mean log10(error)  -7.38
+  ABS-Craig, adaptive, 2       solved 36  iterations   2218  products   7316  0.093 s  mean log10(error)  -7.38
+  ABS-Craig, adaptive, 100     solved 36  iterations   2218  products   6658  0.086 s  mean log10(error)  -7.38
+  ABS-Craig, always            solved 36  iterations   2218  products   6654  0.112 s  mean log10(error)  -7.38
+  Craig, residuals re-orth.    solved 36  iterations   2218  products   4472  0.049 s  mean log10(error)  -7.38
+  Craig, directions as well    solved 36  iterations   2218  products   4472  0.062 s  mean log10(error)  -7.38
+
+3. cond = 1e+02, tol = 1e-12, 36 systems
+  ABS-Craig, once              solved 36  iterations   2497  products   7491  0.100 s  mean log10(error) -11.69
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2497  products   9165  0.115 s  mean log10(error) -11.70
+  ABS-Craig, adaptive, 2       solved 36  iterations   2497  products   8188  0.107 s  mean log10(error) -11.70
+  ABS-Craig, adaptive, 100     solved 36  iterations   2497  products   7505  0.102 s  mean log10(error) -11.69
+  ABS-Craig, always            solved 36  iterations   2497  products   7491  0.135 s  mean log10(error) -11.70
+  Craig, residuals re-orth.    solved 36  iterations   2497  products   5030  0.056 s  mean log10(error) -11.69
+  Craig, directions as well    solved 36  iterations   2497  products   5030  0.072 s  mean log10(error) -11.70
+
+3. cond = 1e+04, tol = 1e-08, 36 systems
+  ABS-Craig, once              solved 36  iterations   2560  products   7680  0.107 s  mean log10(error)  -6.34
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2560  products   9476  0.127 s  mean log10(error)  -6.34
+  ABS-Craig, adaptive, 2       solved 36  iterations   2560  products   8697  0.120 s  mean log10(error)  -6.34
+  ABS-Craig, adaptive, 100     solved 36  iterations   2560  products   7708  0.110 s  mean log10(error)  -6.34
+  ABS-Craig, always            solved 36  iterations   2560  products   7680  0.142 s  mean log10(error)  -6.34
+  Craig, residuals re-orth.    solved 36  iterations   2560  products   5156  0.062 s  mean log10(error)  -6.34
+  Craig, directions as well    solved 36  iterations   2560  products   5156  0.078 s  mean log10(error)  -6.35
+
+3. cond = 1e+04, tol = 1e-12, 36 systems
+  ABS-Craig, once              solved 25  iterations   5175  products  15525  0.311 s  mean log10(error) -11.85
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2759  products  10198  0.132 s  mean log10(error) -11.33
+  ABS-Craig, adaptive, 2       solved 35  iterations   2798  products   9548  0.126 s  mean log10(error) -11.44
+  ABS-Craig, adaptive, 100     solved 31  iterations   3042  products   9430  0.132 s  mean log10(error) -11.96
+  ABS-Craig, always            solved 31  iterations   3140  products   9420  0.193 s  mean log10(error) -11.49
+  Craig, residuals re-orth.    solved 36  iterations   2724  products   5484  0.060 s  mean log10(error) -11.03
+  Craig, directions as well    solved 36  iterations   2724  products   5484  0.079 s  mean log10(error) -11.10
+
+3. cond = 1e+06, tol = 1e-08, 36 systems
+  ABS-Craig, once              solved 36  iterations   2716  products   8148  0.115 s  mean log10(error)  -4.73
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2716  products  10045  0.135 s  mean log10(error)  -4.73
+  ABS-Craig, adaptive, 2       solved 36  iterations   2716  products   9426  0.129 s  mean log10(error)  -4.73
+  ABS-Craig, adaptive, 100     solved 36  iterations   2716  products   8259  0.116 s  mean log10(error)  -4.73
+  ABS-Craig, always            solved 36  iterations   2716  products   8148  0.147 s  mean log10(error)  -4.73
+  Craig, residuals re-orth.    solved 36  iterations   2716  products   5468  0.059 s  mean log10(error)  -4.73
+  Craig, directions as well    solved 36  iterations   2716  products   5468  0.079 s  mean log10(error)  -4.73
+
+3. cond = 1e+06, tol = 1e-12, 36 systems
+  ABS-Craig, once              solved  0  iterations   9652  products  28956  0.790 s  mean log10(error)  -8.13
+  ABS-Craig, adaptive, 1.25    solved 33  iterations   3647  products  13554  0.199 s  mean log10(error) -10.27
+  ABS-Craig, adaptive, 2       solved 32  iterations   3670  products  12911  0.195 s  mean log10(error) -10.28
+  ABS-Craig, adaptive, 100     solved 25  iterations   3994  products  12669  0.205 s  mean log10(error) -10.14
+  ABS-Craig, always            solved  0  iterations   5646  products  16938  0.570 s  mean log10(error)  -9.89
+  Craig, residuals re-orth.    solved  1  iterations   2888  products   5812  0.071 s  mean log10(error)  -9.26
+  Craig, directions as well    solved 36  iterations   2888  products   5812  0.092 s  mean log10(error)  -9.40
+
+3. cond = 1e+08, tol = 1e-08, 36 systems
+  ABS-Craig, once              solved 22  iterations   5833  products  17499  0.459 s  mean log10(error)  -1.59
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   2537  products   9402  0.147 s  mean log10(error)  -1.44
+  ABS-Craig, adaptive, 2       solved 36  iterations   2559  products   9023  0.143 s  mean log10(error)  -1.53
+  ABS-Craig, adaptive, 100     solved 33  iterations   2768  products   8765  0.144 s  mean log10(error)  -1.51
+  ABS-Craig, always            solved 27  iterations   4084  products  12252  0.417 s  mean log10(error)  -1.30
+  Craig, residuals re-orth.    solved 36  iterations   2364  products   4764  0.062 s  mean log10(error)  -1.13
+  Craig, directions as well    solved 36  iterations   2364  products   4764  0.080 s  mean log10(error)  -1.13
+
+3. cond = 1e+08, tol = 1e-12, 36 systems
+  ABS-Craig, once              solved  0  iterations  10320  products  30960  0.931 s  mean log10(error)  -2.45
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   4406  products  16341  0.253 s  mean log10(error)  -7.54
+  ABS-Craig, adaptive, 2       solved 36  iterations   4395  products  15579  0.248 s  mean log10(error)  -7.57
+  ABS-Craig, adaptive, 100     solved 30  iterations   4436  products  14165  0.238 s  mean log10(error)  -6.68
+  ABS-Craig, always            solved  0  iterations   8272  products  24816  1.126 s  mean log10(error)  -3.30
+  Craig, residuals re-orth.    solved  0  iterations   2977  products   5990  0.083 s  mean log10(error)  -7.08
+  Craig, directions as well    solved 36  iterations   2977  products   5990  0.107 s  mean log10(error)  -7.23
+
+3. cond = 1e+10, tol = 1e-08, 36 systems
+  ABS-Craig, once              solved 30  iterations   2921  products   8763  0.177 s  mean log10(error)  -0.49
+  ABS-Craig, adaptive, 1.25    solved 36  iterations   1898  products   7032  0.091 s  mean log10(error)  -0.87
+  ABS-Craig, adaptive, 2       solved 36  iterations   1924  products   6757  0.089 s  mean log10(error)  -1.12
+  ABS-Craig, adaptive, 100     solved 36  iterations   1959  products   6295  0.089 s  mean log10(error)  -1.39
+  ABS-Craig, always            solved 31  iterations   2585  products   7755  0.209 s  mean log10(error)  -0.49
+  Craig, residuals re-orth.    solved 35  iterations   1777  products   3590  0.038 s  mean log10(error)  -0.49
+  Craig, directions as well    solved 36  iterations   1777  products   3590  0.049 s  mean log10(error)  -0.49
+
+3. cond = 1e+10, tol = 1e-12, 36 systems
+  ABS-Craig, once              solved  0  iterations  10320  products  30960  0.827 s  mean log10(error)  -0.49
+  ABS-Craig, adaptive, 1.25    solved 30  iterations   5189  products  19402  0.263 s  mean log10(error)  -4.31
+  ABS-Craig, adaptive, 2       solved 31  iterations   4968  products  17798  0.245 s  mean log10(error)  -4.44
+  ABS-Craig, adaptive, 100     solved 30  iterations   4877  products  15775  0.234 s  mean log10(error)  -4.50
+  ABS-Craig, always            solved  0  iterations   8585  products  25755  1.053 s  mean log10(error)  -0.49
+  Craig, residuals re-orth.    solved  0  iterations   2871  products   5778  0.070 s  mean log10(error)  -3.17
+  Craig, directions as well    solved 36  iterations   3012  products   6060  0.097 s  mean log10(error)  -5.15
