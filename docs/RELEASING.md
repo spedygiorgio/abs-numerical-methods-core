@@ -23,6 +23,20 @@
    carries the same tag, also when only one of them has changed. They are in other repositories ([Python](https://github.com/spedygiorgio/abs-numerical-methods-python),
    [R](https://github.com/spedygiorgio/abs-numerical-methods-rstat)) and compile this library at a fixed commit: move them to the new
    tag, as their READMEs explain under "Building" and "Development", then publish their own releases.
+9. **Rust package**, after the release of step 6. It is in `rust/` and takes its version from `rust/Cargo.toml`. With the
+   tag checked out, or `main` if only documents have changed since:
+
+   ```
+   cd rust
+   ./package.sh            # check only: nothing is sent
+   cargo login             # asks for a token of https://crates.io/settings/tokens
+   ./package.sh publish
+   cargo logout
+   ```
+
+   On Windows use Git Bash; the Visual Studio C++ tools are needed. The account must have a verified e-mail address. The token
+   needs the scope `publish-new` for the first version and `publish-update` for the others. A published version cannot be
+   replaced or deleted, only withdrawn (`cargo yank`). Then check that <https://docs.rs/abspack> shows the new version.
 
 A DOI cannot be deleted, and the files of an archived version do not change. Zenodo receives the archive made by
 GitHub: what must stay out of it is listed in `.gitattributes` (`export-ignore`). To see what goes in:

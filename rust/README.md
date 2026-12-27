@@ -13,16 +13,13 @@ let s = min_norm(&a, &[6.0, 15.0])?;       // the shortest of the infinitely man
 println!("{:?}, rank {}", s.x, s.rank);     // [1.0, 1.0, 1.0], rank 2
 ```
 
-It is not on crates.io yet. From the repository:
-
-```toml
-[dependencies]
-abspack = { git = "https://github.com/spedygiorgio/abs-numerical-methods-core" }
+```
+cargo add abspack
 ```
 
 A C++17 compiler is needed: the library is compiled with the program and linked statically. Rust 1.70 or later.
 
-* `cargo doc --open` documents every function; `examples/tour.rs` shows some of them.
+* [docs.rs](https://docs.rs/abspack) documents every function; `examples/tour.rs` shows some of them.
 * The numbers can be `f32`, `f64`, `Complex32`, `Complex64` in the linear functions, `f64` in the others.
 * Matrices are stored by columns (`Matrix::from_rows` accepts rows).
 * Errors are values of the type `Error`. An iterative method that did not converge puts there the best point it found. A problem without a solution
@@ -43,4 +40,5 @@ cargo run --release --features blas --example tour
 ## Publishing
 
 `./package.sh` copies the C++ sources beside `Cargo.toml` and checks that the package compiles alone; `./package.sh publish` sends it
-to crates.io. That needs an account, and a version without `-dev`.
+to crates.io. On Windows run it in Git Bash. The steps are in
+[`docs/RELEASING.md`](https://github.com/spedygiorgio/abs-numerical-methods-core/blob/main/docs/RELEASING.md).

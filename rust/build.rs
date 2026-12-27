@@ -5,6 +5,11 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=ABSPACK_BLAS_LIB");
     println!("cargo:rerun-if-env-changed=ABSPACK_BLAS_DIR");
+    println!("cargo:rerun-if-env-changed=DOCS_RS");
+    // docs.rs only reads the Rust sources and links nothing: without the C++ library its build cannot fail or run out of time.
+    if std::env::var_os("DOCS_RS").is_some() {
+        return;
+    }
     // In the repository the sources are in ../cpp, in a published package in cpp.
     let here = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let cpp = [here.join("cpp"), here.join("../cpp")]

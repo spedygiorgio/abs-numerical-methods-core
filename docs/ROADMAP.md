@@ -134,7 +134,7 @@ Later extensions:
 6. **Extensions** (inequalities, Diophantine, nonlinear, optimisation).
 7. **Packaging**: compiled library `abspack` with a stable C interface and CI on three systems
    DONE (`docs/C_API.md`); Python package on top of the C interface DONE (repository `abs-numerical-methods-python`, with `ctypes`);
-   R package DONE (repository `abs-numerical-methods-rstat`); Rust package DONE (`rust/`, not yet on crates.io);
+   R package DONE (repository `abs-numerical-methods-rstat`); Rust package DONE (`rust/`, on crates.io from 2.3.0);
    next: contact with open-source projects depending on where
    ABS shows an advantage.
 

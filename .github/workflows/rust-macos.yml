@@ -1,0 +1,31 @@
+# The tests of rust.yml, on macOS.  In a workflow of its own for the reason written in library-macos.yml: a run
+# "cancelled" because no macOS machine was free says nothing about the code.
+name: rust-macos
+on:
+  push:
+    branches: [main]
+    paths: ["rust/**", "cpp/src/**", "cpp/include/**", ".github/workflows/rust-macos.yml"]
+  pull_request:
+    paths: ["rust/**", "cpp/src/**", "cpp/include/**", ".github/workflows/rust-macos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: rust-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Rust, macOS
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test
+        run: cargo test
+      - name: With Accelerate
+        run: cargo test --features blas
