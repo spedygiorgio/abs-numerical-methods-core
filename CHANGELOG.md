@@ -4,6 +4,12 @@ The version number is that of the C interface (`cpp/include/abspack.h`). What st
 versions 2.x is stated in `docs/C_API.md`. The promise covers the C interface only: the C++ headers
 `absla/*.hpp` may still change.
 
+## Not yet released
+
+* `absp_dlstsq_refined` (and `solve_refined`, `least_squares_refined` in C++): with a condition number of 1e13 or more, some right-hand
+  sides were refused as not converged although the iteration works: 1 in some hundreds at 1e13, 1 in 20 at 5e14. Now they are solved.
+  No wrong solution was given, before or now.
+
 ## 2.3.0
 
 The C interface of 2.2.0 is unchanged; seven functions and two methods are new.

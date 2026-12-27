@@ -414,6 +414,12 @@ bool refine_loop(const RefinedOptions& opt, Vector& history, std::size_t& iterat
     // long as the others are not settled, because it depends on their last digits: only then must `given` decrease too.
     // Its numerator is compared, not the ratio, because meanwhile x can change completely.
     constexpr double rounding = 1e-14;
+    //   One correction that does not decrease is forgiven, if it is small.  The size of a correction also depends on luck: when
+    // the errors of a solution happen to cancel, its correction is much smaller than usual and the next one, of usual size,
+    // seems not to decrease although the iteration works.  With cond(A) = 1e13 it happens to one right-hand side in some hundreds.
+    // This cannot make a wrong x pass for right: the conditions for returning true do not change.
+    constexpr double small = 1e-2;
+    bool forgiven = false;
     RelativeChange previous{1.0, 1.0, std::numeric_limits<double>::infinity()};
     for (std::size_t k = 0; k < opt.max_iter; ++k) {
         const RelativeChange now = correction();
@@ -421,9 +427,14 @@ bool refine_loop(const RefinedOptions& opt, Vector& history, std::size_t& iterat
         if (now.largest() == 0.0) { history.push_back(0.0); return true; }
         if (!std::isfinite(now.given)) return false;
         if (!(now.scaled <= 0.5 * previous.scaled)) {
-            if (k == 0 || !(previous.scaled <= rounding)) return false;
-            if (!(now.given_size <= 0.5 * previous.given_size)) return previous.given <= rounding;
-            if (!(now.scaled <= rounding)) return false;
+            if (k == 0) return false;
+            if (previous.scaled <= rounding) {
+                if (!(now.given_size <= 0.5 * previous.given_size)) return previous.given <= rounding;
+                if (!(now.scaled <= rounding)) return false;
+            } else {
+                if (forgiven || !(now.scaled <= small)) return false;
+                forgiven = true;
+            }
         }
         history.push_back(now.largest());
         apply();

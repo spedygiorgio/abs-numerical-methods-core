@@ -152,6 +152,36 @@ static void test_staircase(int m, int n, int deficient) {
 }
 
 /* Integer data with a known solution: the Hilbert matrix of order 8 times 360360, cond 1.5e10. */
+/* cond 1e13 and 5e14, with 2000 right-hand sides.  For some of them the first solution is by chance much better than the others, and
+   its second correction is not smaller than the first: the iteration must go on. */
+static void test_refined_many(absp_int n, double lcm) {      /* lcm: least common multiple of 1, ..., 2 n - 1 */
+    enum { K = 2000, MAX = 11 };
+    static double A[2 * MAX * MAX], B[2 * MAX * K], X[MAX * K], Y[MAX * K];
+    const absp_int m = 2 * n;
+    absp_int i, j, k, rank = 0;
+    unsigned long g = 1;
+    double worst = 0;
+    int status;
+    for (i = 0; i < n; ++i)
+        for (j = 0; j < n; ++j) A[i + j * m] = A[i + n + j * m] = lcm / (double)(i + j + 1);        /* integers */
+    for (k = 0; k < K; ++k) {
+        for (j = 0; j < n; ++j) {
+            g = (1103515245UL * g + 12345UL) & 0x7fffffffUL;
+            X[j + k * n] = 1.0 + (double)((g >> 16) % 8);
+        }
+        for (i = 0; i < n; ++i) {                                  /* the residual (s, -s) is orthogonal to the columns */
+            double sum = 0, s;
+            g = (1103515245UL * g + 12345UL) & 0x7fffffffUL;
+            s = (double)((g >> 16) % 2001) - 1000.0;
+            for (j = 0; j < n; ++j) sum += A[i + j * m] * X[j + k * n];
+            B[i + k * m] = sum + s, B[i + n + k * m] = sum - s;
+        }
+    }
+    status = absp_dlstsq_refined(m, n, K, A, m, B, m, -1, Y, n, &rank, NULL);
+    for (i = 0; i < n * K; ++i) worst = fmax(worst, fabs(Y[i] / X[i] - 1));
+    check(status == ABSP_OK && rank == n && worst < 1e-14, "refined least squares, 2000 right-hand sides, cond above 1e13");
+}
+
 static void test_refined(void) {
     enum { N = 8 };
     double A[2 * N * N], b[2 * N], x[2 * N], change, before = 0, after = 0;
@@ -1313,6 +1343,8 @@ int main(void) {
     test_staircase(200, 30, 1);
     test_staircase(25, 60, 1);
     test_refined();
+    test_refined_many(10, 232792560.0);
+    test_refined_many(11, 232792560.0);
     test_small();
     test_deficient(60, 60, 30);
     test_deficient(200, 200, 130);
